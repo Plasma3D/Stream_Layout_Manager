@@ -2,6 +2,14 @@
 
 An animated tournament overlay for Street Fighter 6 in OBS, with a desktop app to run it.
 
+![In-game overlay](screenshots/1-in-game.png)
+![Break screen](screenshots/2-break-screen.png)
+
+<details><summary>Control app</summary>
+
+![Control app](screenshots/3-control-app.png)
+</details>
+
 ## Start it (every stream)
 
 Open `dist\SF6 Overlay Studio-win32-x64\SF6 Overlay Studio.exe`.

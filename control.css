@@ -28,6 +28,7 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 5
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 10px; cursor: pointer; user-select: none;
   border: 1px solid var(--line); background: var(--card2); font-weight: 600; transition: transform .12s, background .2s, border-color .2s, box-shadow .2s; white-space: nowrap; }
+a.btn { color: var(--text); text-decoration: none; }
 .btn:hover { border-color: #44445c; background: #23233a; }
 .btn:active { transform: scale(.96); }
 .btn.sm { height: 32px; padding: 0 12px; font-size: 13px; }

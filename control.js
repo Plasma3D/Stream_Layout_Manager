@@ -50,7 +50,7 @@
   function setPreview(scene) {
     previewScene = scene;
     $$('#previewSeg button').forEach(b => b.classList.toggle('on', b.dataset.scene === scene));
-    $('#previewFrame').src = `overlay.html?scene=${scene}&preview=1${$('#refBg').checked ? '&bg=sf6' : ''}`;
+    $('#previewFrame').src = `overlay.html?scene=${scene}&preview=1${$('#refBg').checked ? '&bg=sf6' : ''}${/[?&]snap=1/.test(location.search) ? '&snap=1' : ''}`;
   }
   $('#refBg').addEventListener('change', () => setPreview(previewScene));
   if (/Electron/.test(navigator.userAgent)) document.body.classList.add('app');
