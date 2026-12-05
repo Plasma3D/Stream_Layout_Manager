@@ -13,8 +13,9 @@
     pip1: [760, 30, 842, 52], pip2: [1078, 30, 1162, 52],
     timer: [915, 50, 1005, 125],
   };
-  const isP1Fill = (r, g, b) => r >= 110 && r - g >= 70 && r - b >= 40;   // pink-red bar
-  const isP2Fill = (r, g, b) => b >= 120 && b - r >= 70;                   // blue bar
+  // Health is read as "lit" vs "empty", never by colour: the bar changes colour at low health,
+  // but an empty bar is always the dark track (max channel ~35-60). Only a fully dark bar is a K.O.
+  const isLit = (r, g, b) => Math.max(r, g, b) >= 85;
   const isPurple = (r, g, b) => b >= 110 && r >= 90 && g < 0.7 * Math.min(r, b); // pips + timer
 
   const PIP_ON = 0.05; // lit pip reads 0.10-0.14, empty reads 0
@@ -38,7 +39,7 @@
     const timer = frac(box(R.timer), isPurple);
     const res = {
       hud: timer > 0.08,
-      hp: [bar(R.hp1, isP1Fill), bar(R.hp2, isP2Fill)],
+      hp: [bar(R.hp1, isLit), bar(R.hp2, isLit)],
       pipF: [frac(box(R.pip1), isPurple), frac(box(R.pip2), isPurple)],
       timer,
     };
