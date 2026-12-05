@@ -169,3 +169,14 @@ body.app .keys .app-only { display: block; }
 .toast { position: fixed; top: 70px; left: 50%; transform: translate(-50%, -20px); opacity: 0; pointer-events: none; padding: 10px 16px; border-radius: 10px; background: #23233a; border: 1px solid var(--line); font-weight: 600; transition: all .3s; z-index: 30; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .tl-thumb.ph { width: 32px; height: 40px; } .tl-thumb.ph img { width: 100%; height: 100%; object-fit: cover; }
+
+.pedit { padding: 12px; margin-bottom: 12px; border-radius: 12px; background: #0f0f18; border: 1px solid var(--accent); }
+.pedit-head { margin-bottom: 10px; font: 800 18px 'Saira Condensed', sans-serif; text-transform: uppercase; }
+.pedit .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pedit .row-btns { flex-wrap: wrap; }
+.danger-txt { color: #ff6b6b !important; margin-left: auto; }
+.prow .pinfo { cursor: pointer; border-radius: 6px; }
+.prow .pinfo:hover b { color: var(--accent); }
+.prow .pphoto { width: 24px; height: 30px; object-fit: cover; border-radius: 4px; flex: none; background: #1a1a26; }
+.prow .pphoto:not([src]) { visibility: hidden; }
+.plist { max-height: 420px; }

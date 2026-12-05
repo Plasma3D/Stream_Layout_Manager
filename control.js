@@ -93,11 +93,11 @@
     }
     if (changed) saveProfiles();
   }
-  function loadProfile(p, prof) {
+  function loadProfile(p, prof, quiet) {
     for (const f of PROFILE_FIELDS) { dirty.delete(`${p}.${f}`); const i = $(`input[data-k="${p}.${f}"]`); if (i) i.classList.remove('dirty'); }
     $('#applyBar').classList.toggle('show', dirty.size > 0);
     update({ [p]: Object.fromEntries(PROFILE_FIELDS.map(f => [f, prof[f] || ''])) });
-    toast(`${prof.name} → ${p.toUpperCase()}`);
+    if (!quiet) toast(`${prof.name} → ${p.toUpperCase()}`);
   }
   function renderProfiles() {
     const q = ($('#profileSearch')?.value || '').trim().toLowerCase();
@@ -113,7 +113,10 @@
       const b = document.createElement('b'); b.textContent = prof.name; info.append(b);
       if (prof.team) { const t = document.createElement('span'); t.textContent = prof.team; info.append(t); }
       const mkBtn = (cls, txt, fn) => { const x = document.createElement('button'); x.className = cls; x.textContent = txt; x.addEventListener('click', fn); return x; };
-      row.append(flag, info,
+      const ph = document.createElement('img'); ph.className = 'pphoto'; ph.alt = '';
+      if (prof.photo) ph.src = prof.photo;
+      info.title = 'Edit player'; info.addEventListener('click', () => openEditor(prof));
+      row.append(ph, flag, info,
         mkBtn('to1', '→ P1', () => loadProfile('p1', prof)),
         mkBtn('to2', '→ P2', () => loadProfile('p2', prof)),
         mkBtn('del', '✕', () => { if (confirm(`Delete saved player "${prof.name}"?`)) { delete profiles[prof.name.toLowerCase()]; saveProfiles(); } }));
@@ -121,6 +124,71 @@
     }
   }
   $('#profileSearch').addEventListener('input', renderProfiles);
+
+  // ---------- player editor (add / edit without putting them on screen) ----------
+  const pe = { key: null, teamLogo: '', photo: '' };
+  const peThumbs = () => {
+    for (const [id, u] of [['#peLogoThumb', pe.teamLogo], ['#pePhotoThumb', pe.photo]]) {
+      const img = $(id); if (u) img.src = u; else img.removeAttribute('src');
+    }
+  };
+  function openEditor(prof) {
+    pe.key = prof ? prof.name.trim().toLowerCase() : null;
+    pe.teamLogo = prof?.teamLogo || ''; pe.photo = prof?.photo || '';
+    $('#peTitle').textContent = prof ? `Edit ${prof.name}` : 'New player';
+    $('#peName').value = prof?.name || ''; $('#peTeam').value = prof?.team || ''; $('#pePronouns').value = prof?.pronouns || '';
+    const c = prof?.country && byCode.get(prof.country);
+    $('#peCountry').value = c ? label(c) : (prof?.country || '');
+    $('#peDelete').hidden = !prof;
+    peThumbs();
+    const box = $('#profileEdit'); box.hidden = false;
+    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    $('#peName').focus();
+  }
+  function closeEditor() { $('#profileEdit').hidden = true; pe.key = null; }
+  for (const [file, field, slot] of [['#peLogoFile', 'teamLogo', 'rosterteam'], ['#pePhotoFile', 'photo', 'rosterphoto']]) {
+    $(file).addEventListener('change', async e => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (!f || !f.type.startsWith('image/')) return toast('That is not an image file');
+      try { pe[field] = await Sync.upload(f, slot); peThumbs(); } catch (err) { toast('Upload failed: ' + err.message); }
+    });
+  }
+  $('#peLogoClear').addEventListener('click', () => { pe.teamLogo = ''; peThumbs(); });
+  $('#pePhotoClear').addEventListener('click', () => { pe.photo = ''; peThumbs(); });
+  function saveEditor(side) {
+    const name = $('#peName').value.trim();
+    if (!name) { toast('Type a name first'); $('#peName').focus(); return; }
+    const key = name.toLowerCase();
+    if (key !== pe.key && profiles[key] && !confirm(`"${profiles[key].name}" is already saved. Replace them?`)) return;
+    const cv = $('#peCountry').value.trim();
+    const prof = { name, team: $('#peTeam').value.trim(), pronouns: $('#pePronouns').value.trim(),
+      country: cv ? (countryCode(cv) || '') : '', teamLogo: pe.teamLogo, photo: pe.photo };
+    if (cv && !prof.country) { toast('Pick a country from the list'); $('#peCountry').focus(); return; }
+    const oldKey = pe.key;
+    if (oldKey && oldKey !== key) delete profiles[oldKey];
+    profiles[key] = Object.fromEntries(PROFILE_FIELDS.map(f => [f, prof[f] || '']));
+    if (prof.team) remember('teams', prof.team);
+    // if this player is on screen right now, update the overlay too
+    for (const p of ['p1', 'p2']) {
+      const cur = String(st[p].name || '').trim().toLowerCase();
+      if (p !== side && (cur === oldKey || cur === key)) loadProfile(p, profiles[key], true);
+    }
+    saveProfiles();
+    closeEditor();
+    if (side) loadProfile(side, profiles[key]); else toast(`Saved ${name}`);
+  }
+  $('#peSave').addEventListener('click', () => saveEditor());
+  $('#peSave1').addEventListener('click', () => saveEditor('p1'));
+  $('#peSave2').addEventListener('click', () => saveEditor('p2'));
+  $('#peCancel').addEventListener('click', closeEditor);
+  $('#peDelete').addEventListener('click', () => {
+    if (!pe.key || !confirm(`Delete saved player "${profiles[pe.key]?.name || pe.key}"?`)) return;
+    delete profiles[pe.key]; saveProfiles(); closeEditor();
+  });
+  $('#profileEdit').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); saveEditor(); }
+    if (e.key === 'Escape') closeEditor();
+  });
   $('#importProfiles').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try {
@@ -222,6 +290,7 @@
 
   const ACTIONS = {
     apply, revert, swap, resetScores, nextSet,
+    newProfile: () => openEditor(null),
     exportProfiles: () => {
       const blob = new Blob([JSON.stringify(Object.values(profiles), null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sf6-players.json'; a.click();
@@ -416,6 +485,7 @@
   function countryCode(v) {
     v = String(v || '').trim().toLowerCase(); if (!v) return '';
     if (byCode.has(v)) return v;
+    const m = v.match(/\(([a-z-]+)\)$/); if (m && byCode.has(m[1])) return m[1];
     if (COUNTRY_ALIAS[v]) return COUNTRY_ALIAS[v];
     return COUNTRIES.find(c => c.name.toLowerCase() === v)?.code || '';
   }

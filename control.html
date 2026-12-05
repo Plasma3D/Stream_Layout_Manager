@@ -195,13 +195,40 @@
   <section class="card">
     <div class="card-head"><h2>Saved players</h2>
       <div class="head-actions">
+        <button class="btn sm" data-act="newProfile">+ Add player</button>
         <button class="btn ghost sm" data-act="exportProfiles">Export</button>
         <label class="btn ghost sm">Import<input type="file" id="importProfiles" accept=".json,application/json" hidden></label>
       </div>
     </div>
     <div class="fld"><input id="profileSearch" placeholder="Search saved players…" autocomplete="off"></div>
+    <div class="pedit" id="profileEdit" hidden>
+      <div class="pedit-head"><b id="peTitle">New player</b></div>
+      <label class="fld"><span>Name</span><input id="peName" placeholder="Player name" autocomplete="off"></label>
+      <div class="two">
+        <label class="fld"><span>Team / sponsor</span><input id="peTeam" list="teamHistory" placeholder="Optional" autocomplete="off"></label>
+        <label class="fld"><span>Pronouns</span><input id="pePronouns" placeholder="Optional" autocomplete="off"></label>
+      </div>
+      <label class="fld"><span>Country</span><input id="peCountry" list="countryList" placeholder="Search country…" autocomplete="off"></label>
+      <div class="two">
+        <div class="fld"><span class="fld-label">Team logo</span>
+          <div class="tl-row"><div class="tl-thumb"><img id="peLogoThumb" alt=""></div>
+            <label class="btn sm">Upload<input type="file" accept="image/*" id="peLogoFile" hidden></label>
+            <button class="btn ghost sm" id="peLogoClear" title="Remove team logo">✕</button></div></div>
+        <div class="fld"><span class="fld-label">Photo</span>
+          <div class="tl-row"><div class="tl-thumb ph"><img id="pePhotoThumb" alt=""></div>
+            <label class="btn sm">Upload<input type="file" accept="image/*" id="pePhotoFile" hidden></label>
+            <button class="btn ghost sm" id="pePhotoClear" title="Remove photo">✕</button></div></div>
+      </div>
+      <div class="row-btns">
+        <button class="btn sm" id="peSave">Save</button>
+        <button class="btn ghost sm" id="peSave1">Save → P1</button>
+        <button class="btn ghost sm" id="peSave2">Save → P2</button>
+        <button class="btn ghost sm" id="peCancel">Cancel</button>
+        <button class="btn ghost sm danger-txt" id="peDelete">Delete</button>
+      </div>
+    </div>
     <div class="plist" id="profileList"></div>
-    <div class="obs-hint">Players save automatically (name, team, pronouns, country, team logo, photo). Typing a saved name and pressing Enter fills in the rest.</div>
+    <div class="obs-hint">Click a player to edit them. Players you type in the Match card are saved here too, and edits there update the list.</div>
   </section>
 
   <!-- THEME -->
