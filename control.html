@@ -144,6 +144,27 @@
     </div>
   </section>
 
+  <!-- AUTO SCORE -->
+  <section class="card" id="autoCard">
+    <div class="card-head"><h2>Auto score</h2><span class="auto-pill" id="autoStatus">Off</span></div>
+    <label class="switch"><input type="checkbox" id="autoOn"><i></i><span>Add games to the score automatically</span></label>
+    <div class="fld-2 even">
+      <label class="fld"><span>OBS WebSocket</span><input id="autoUrl" placeholder="ws://127.0.0.1:4455" autocomplete="off"></label>
+      <label class="fld"><span>Password</span><input id="autoPass" type="password" placeholder="From OBS" autocomplete="off"></label>
+    </div>
+    <div class="fld-2">
+      <label class="fld"><span>Game source in OBS</span><select id="autoSource"><option value="">Connect to pick…</option></select></label>
+      <button class="btn sm" id="autoConnect" style="margin-bottom:10px">Connect</button>
+    </div>
+    <div class="auto-read" id="autoRead">
+      <div><span>P1 health</span><b id="arHp1">–</b></div>
+      <div><span>Rounds</span><b id="arRounds">0 – 0</b></div>
+      <div><span>P2 health</span><b id="arHp2">–</b></div>
+    </div>
+    <div class="obs-hint">Reads SF6's own health bars and round markers from your game capture. When a player wins 2 rounds, they get +1 (up to the BO limit). If it is not sure, it asks you instead. Keep the overlay sides the same as in-game (use <b>Swap</b>).<br>
+    In OBS: <b>Tools → WebSocket Server Settings → Enable</b>, then copy the password here. It is saved only on this PC.</div>
+  </section>
+
   <!-- EVENT -->
   <section class="card">
     <div class="card-head"><h2>Event</h2></div>
@@ -250,6 +271,7 @@
   </section>
 </main>
 
+<div class="autobar" id="autoBar" hidden><span id="autoMsg"></span><span class="autobar-btns" id="autoBtns"></span></div>
 <div class="applybar" id="applyBar">
   <span>Unsaved text changes</span>
   <button class="btn primary" data-act="apply">Update overlay <kbd>Enter</kbd></button>
@@ -275,5 +297,7 @@
 <script src="countries.js"></script>
 <script src="sync.js"></script>
 <script src="control.js"></script>
+<script src="autoscore.js"></script>
+<script src="autoscore-ui.js"></script>
 </body>
 </html>

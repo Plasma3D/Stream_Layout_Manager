@@ -36,7 +36,7 @@ Start it **before** OBS (or refresh the browser sources once it is open).
 
 ## Where things sit (built around the SF6 HUD)
 
-- **Above the health bars (y 0–46):** flag, team logo, `TEAM | NAME [W]`, and the score.
+- **Above the health bars (y 0–46):** flag, team logo, `TEAM | NAME [W]`, and the score. They stop at x 750 / 1170 so SF6's own round-win markers ("1 Win" and the round pips) stay visible.
 - **Above the timer:** round and BO. This switches to **MATCH PT** when someone is one game from winning.
 - **Bottom edge (26 px, between the super meters):** event logo and name, plus optional commentators (left) and social handle (right). You can turn either off in *Layout*.
 
@@ -62,6 +62,23 @@ Color presets and pickers work with both.
 
 - Text fields update the overlay on **Enter** or **Update overlay**.
 - **Saved players:** every player you use is remembered (team, pronouns, country, team logo, photo). Type a saved name and press Enter, or use **→ P1 / → P2** in *Saved players*. You can export and import the list as JSON.
+
+## Auto score
+
+The app can add games to the score by itself, by reading SF6's own HUD from your OBS game capture.
+
+1. In OBS: **Tools → WebSocket Server Settings → Enable WebSocket server**. Click **Show Connect Info** and copy the password.
+2. In the app's **Auto score** card, paste the password, click **Connect** and check your game capture is the selected source.
+3. Turn on **Add games to the score automatically**.
+
+How it decides:
+
+- **K.O.:** one health bar empty while the other still has health = that round goes to the other player. This also covers the game-winning round, where SF6 does not light the round marker.
+- **Time-out:** the round marker that lights up tells who won.
+- **Two rounds = one game.** It stops at the BO limit, and every auto point shows an **Undo** button.
+- **Not sure** (for example a final-round time-out): it asks you who won instead of guessing.
+
+Keep the overlay sides the same as in-game (use **Swap**). The capture must be a full 16:9 picture.
 
 ## start.gg
 

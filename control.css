@@ -180,3 +180,17 @@ body.app .keys .app-only { display: block; }
 .prow .pphoto { width: 24px; height: 30px; object-fit: cover; border-radius: 4px; flex: none; background: #1a1a26; }
 .prow .pphoto:not([src]) { visibility: hidden; }
 .plist { max-height: 420px; }
+
+/* auto score */
+#autoCard select { width: 100%; height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: #0b0b12; color: var(--text); }
+.auto-pill { margin-left: auto; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #2a2a3b; color: var(--mute); }
+.auto-pill.ok { background: rgba(46,204,113,.15); color: var(--ok); }
+.auto-pill.warn { background: rgba(255,214,0,.12); color: var(--accent); }
+.auto-pill.err { background: rgba(255,80,80,.14); color: #ff6b6b; }
+.auto-read { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; margin: 4px 0 10px; padding: 8px 12px; border-radius: 10px; background: #0f0f18; border: 1px solid var(--line); font-size: 12px; color: var(--mute); }
+.auto-read div { display: flex; flex-direction: column; } .auto-read div:nth-child(2) { align-items: center; } .auto-read div:nth-child(3) { align-items: flex-end; }
+.auto-read b { font: 800 20px 'Saira Condensed', sans-serif; color: var(--text); }
+.autobar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 18px; border-radius: 14px; background: #16161f; border: 1px solid var(--accent); box-shadow: 0 10px 40px rgba(0,0,0,.6); font-weight: 600; }
+.autobar[hidden] { display: none; }
+.autobar-btns { display: flex; gap: 6px; }
+.fld-2.even { grid-template-columns: 1fr 1fr; }

@@ -44,7 +44,7 @@ body.bg-sf6.scene-game #stage { background: url(assets/sf6-hud-reference.webp) c
 .p1 { --c: var(--p1); --crgb: var(--p1rgb); --wash-dir: 270deg; }
 .p2 { --c: var(--p2); --crgb: var(--p2rgb); --wash-dir: 90deg; }
 
-.tp .plate { position: relative; width: 568px; height: 100%; overflow: hidden; }
+.tp .plate { position: relative; width: 418px; /* ends at x 750: keeps SF6 round-win pips (x 762-830 / 1090-1158) visible */ height: 100%; overflow: hidden; }
 .tp.p1 .plate { clip-path: polygon(0 0, 100% 0, 100% 100%, 22px 100%); }
 .tp.p2 .plate { clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); }
 .plate-bg { position: absolute; inset: 0; background: linear-gradient(180deg, #0c0c14, var(--plate) 45%, var(--plate2)); }

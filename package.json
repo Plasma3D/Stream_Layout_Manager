@@ -1,7 +1,7 @@
 {
   "name": "sf6-overlay-studio",
   "productName": "SF6 Overlay Studio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Animated SF6 tournament overlay for OBS with a desktop control app",
   "main": "main.js",
   "private": true,
