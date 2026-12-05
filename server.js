@@ -3,6 +3,8 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+const os = require('os');
 
 const PORT = Number(process.env.PORT) || 3005;
 const ROOT = __dirname; // app files (may be inside the desktop app's archive, read-only)
@@ -57,12 +59,99 @@ function applyOps(ops) {
   }
 }
 
-// only this app's own pages may change the overlay (blocks other websites open on the PC)
+// only this app's own pages may change the overlay (blocks other websites open on the PC).
+// A phone on the Wi-Fi opens the panel by the PC's IP, so an IP-literal Host is its own origin
+// (a hostname is never accepted there: that blocks DNS-rebinding tricks).
 function sameOrigin(req) {
   const o = req.headers.origin;
   if (!o) return true;
-  return o === `http://localhost:${PORT}` || o === `http://127.0.0.1:${PORT}`;
+  if (o === `http://localhost:${PORT}` || o === `http://127.0.0.1:${PORT}`) return true;
+  const host = req.headers.host || '';
+  return /^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(host) && o === `http://${host}`;
 }
+
+// ---------- phone access (control panel over the local Wi-Fi, behind a PIN) ----------
+// Off by default. When on, the server also listens on the PC's LAN addresses; every request that
+// does not come from this PC itself needs the login cookie, which is only given for the right PIN.
+const PHONE_FILE = path.join(DATA_DIR, 'phone.json');
+let phone = { on: false, pin: '', secret: '' };
+try { phone = { ...phone, ...JSON.parse(fs.readFileSync(PHONE_FILE, 'utf8')) }; } catch { }
+const newPin = () => String(crypto.randomInt(0, 1e6)).padStart(6, '0');
+function savePhone() {
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(PHONE_FILE, JSON.stringify(phone, null, 2)); } catch (e) { console.error('Could not save phone settings:', e.message); }
+}
+if (!phone.pin || !phone.secret) { phone.pin = phone.pin || newPin(); phone.secret = phone.secret || crypto.randomBytes(24).toString('hex'); savePhone(); }
+const phoneToken = () => crypto.createHmac('sha256', phone.secret).update(phone.pin).digest('hex');
+const isLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+function lanIps() {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces())) for (const a of list || [])
+    if ((a.family === 'IPv4' || a.family === 4) && !a.internal && !a.address.startsWith('169.254.')) out.push(a.address);
+  return out;
+}
+function cookie(req, name) {
+  const m = (req.headers.cookie || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+  return m ? decodeURIComponent(m[1]) : '';
+}
+const tries = new Map(); // ip -> { n, until }: 5 wrong PINs = 60 s lockout
+const LOGIN_PAGE = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b12"><title>SF6 Overlay · Phone</title><style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b12;color:#ecebf5;font:15px system-ui,sans-serif}
+form{width:min(320px,90vw);text-align:center}h1{font:900 italic 26px system-ui;letter-spacing:1px;text-transform:uppercase;margin:0 0 6px}
+p{color:#8d8ca6;margin:0 0 18px}input{width:100%;box-sizing:border-box;height:58px;border-radius:12px;border:1px solid #2a2a3b;background:#14141e;color:#fff;
+font:700 30px system-ui;letter-spacing:10px;text-align:center;outline:none}input:focus{border-color:#ffd600}
+button{margin-top:12px;width:100%;height:50px;border:0;border-radius:12px;background:#ffd600;color:#0b0b12;font:800 16px system-ui;cursor:pointer}
+#err{color:#ff6b6b;min-height:20px;margin-top:10px}</style></head><body>
+<form id="f"><h1>SF6 Overlay</h1><p>Enter the PIN shown in the app on your PC<br>(OBS tab → Phone remote)</p>
+<input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" autofocus>
+<button>Open control panel</button><div id="err"></div></form>
+<script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();
+const r=await fetch('/api/pin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:document.getElementById('pin').value.trim()})});
+if(r.ok)location.replace('/control.html');else document.getElementById('err').textContent=(await r.json().catch(()=>({}))).error||'Wrong PIN';};</script></body></html>`;
+const OFF_PAGE = `<!DOCTYPE html><meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b12;color:#ecebf5;font:15px system-ui;text-align:center;padding:20px">Phone access is off.<br>Turn it on in the app on your PC: OBS tab → Phone remote.</body>`;
+
+// returns true when the request was answered here (login page, PIN check, refusal)
+async function phoneGate(req, res, url) {
+  if (isLocal(req)) return false;
+  if (!phone.on) { send(res, 403, OFF_PAGE, 'text/html; charset=utf-8'); return true; }
+  if (url.pathname === '/api/pin' && req.method === 'POST') {
+    const ip = req.socket.remoteAddress, t = tries.get(ip) || { n: 0, until: 0 };
+    if (Date.now() < t.until) { send(res, 429, { error: 'Too many wrong PINs. Wait a minute.' }); return true; }
+    let pin = '';
+    try { pin = String(JSON.parse((await readBody(req, 1e3)).toString('utf8') || '{}').pin || ''); } catch { }
+    const a = Buffer.from(pin.padEnd(6).slice(0, 12)), b = Buffer.from(phone.pin.padEnd(6).slice(0, 12));
+    if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+      tries.delete(ip);
+      send(res, 200, { ok: true }, undefined, { 'Set-Cookie': `sf6pin=${phoneToken()}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Strict` });
+    } else {
+      t.n++; if (t.n >= 5) { t.n = 0; t.until = Date.now() + 60000; } tries.set(ip, t);
+      send(res, 401, { error: 'Wrong PIN' });
+    }
+    return true;
+  }
+  const tok = cookie(req, 'sf6pin'), good = phoneToken();
+  if (tok.length === good.length && crypto.timingSafeEqual(Buffer.from(tok), Buffer.from(good))) {
+    if (url.pathname.startsWith('/api/phone')) { send(res, 403, { error: 'Only from the PC' }); return true; }
+    return false;
+  }
+  if (url.pathname.startsWith('/api/')) send(res, 401, { error: 'PIN needed' });
+  else if (url.pathname === '/' || url.pathname.endsWith('.html')) send(res, 200, LOGIN_PAGE, 'text/html; charset=utf-8');
+  else send(res, 401, 'PIN needed', 'text/plain');
+  return true;
+}
+
+const lanServers = [];
+function setLan(on) {
+  while (lanServers.length) lanServers.pop().close();
+  if (!on) return;
+  for (const ip of lanIps()) {
+    const s = http.createServer(handler);
+    s.on('error', e => console.error(`Phone access: could not listen on ${ip}:${PORT} (${e.code})`));
+    s.listen(PORT, ip);
+    lanServers.push(s);
+  }
+}
+const phoneInfo = () => ({ on: phone.on, pin: phone.pin, urls: lanIps().map(ip => `http://${ip}:${PORT}/`) });
 
 const clients = new Set();
 function broadcast(meta) {
@@ -85,9 +174,20 @@ function send(res, code, body, type = 'application/json; charset=utf-8', extra =
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
-const server = http.createServer(async (req, res) => {
+async function handler(req, res) {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   try {
+    if (await phoneGate(req, res, url)) return;
+    if (url.pathname === '/api/phone') { // phone access settings: this PC only (phoneGate refuses others)
+      if (req.method === 'POST') {
+        if (!sameOrigin(req)) return send(res, 403, { error: 'Forbidden origin' });
+        const body = JSON.parse((await readBody(req, 1e3)).toString('utf8') || '{}');
+        if (body.newPin) { phone.pin = newPin(); } // also logs out every phone (the cookie depends on the PIN)
+        if (typeof body.on === 'boolean' && body.on !== phone.on) { phone.on = body.on; setLan(phone.on); }
+        savePhone();
+      }
+      return send(res, 200, phoneInfo());
+    }
     if (url.pathname === '/api/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
       res.write(`retry: 1000\ndata: ${JSON.stringify({ state })}\n\n`);
@@ -152,7 +252,8 @@ const server = http.createServer(async (req, res) => {
   } catch (e) {
     send(res, e.status || 500, { error: String(e.message || e) });
   }
-});
+}
+const server = http.createServer(handler);
 
 function start({ quiet = false, open = false } = {}) {
   return new Promise((resolve, reject) => {
@@ -174,6 +275,7 @@ function start({ quiet = false, open = false } = {}) {
    Keep this window open while streaming.
   ===========================================
 `);
+      if (phone.on) setLan(true);
       if (open && process.platform === 'win32') require('child_process').exec(`start "" "http://localhost:${PORT}/control.html"`);
       resolve({ port: PORT, already: false });
     });

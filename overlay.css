@@ -34,8 +34,8 @@ body.bg-sf6.scene-game #stage { background: url(assets/sf6-hud-reference.webp) c
    - timer box starts at y ~48 between x 896-1024
    - super art gauges sit at y 950-1025 (x 100-405 / 1520-1820)
    Everything here stays inside those gaps. */
-#top, #bottom, #cam, .corner-info { will-change: transform; }
-#top.hidden, #bottom.hidden, #cam.hidden, .corner-info.hidden { visibility: hidden; }
+#top, #bottom, .cam-frame, .corner-info { will-change: transform; }
+#top.hidden, #bottom.hidden, .cam-frame.hidden, .corner-info.hidden { visibility: hidden; }
 
 #top { position: absolute; left: 0; top: 0; width: 1920px; height: 56px; }
 .tp { position: absolute; top: 0; height: 46px; display: flex; filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)); }
@@ -132,7 +132,8 @@ body.bg-sf6.scene-game #stage { background: url(assets/sf6-hud-reference.webp) c
 .corner-info.empty { display: none; }
 
 /* ======================= CAMERA FRAME ======================= */
-#cam { --x: 40px; --y: 640px; --w: 400px; --h: 225px; position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); }
+.cam-frame { --x: 40px; --y: 640px; --w: 400px; --h: 225px; position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); }
+.cam-frame.p1 { --c: var(--p1); } .cam-frame.p2 { --c: var(--p2); }
 .cam-glow { position: absolute; inset: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.15), 0 0 30px rgba(var(--accrgb), .35); }
 .edge { position: absolute; background: linear-gradient(90deg, var(--p1), var(--accent), var(--p2)); background-size: 300% 100%; animation: edgeflow 6s linear infinite; }
 .edge.t, .edge.b { left: 0; right: 0; height: 3px; } .edge.t { top: -3px; transform-origin: 0 50%; } .edge.b { bottom: -3px; transform-origin: 100% 50%; }
@@ -153,7 +154,10 @@ body.bg-sf6.scene-game #stage { background: url(assets/sf6-hud-reference.webp) c
 .cam-tab.empty { display: none; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: #ff1f3d; box-shadow: 0 0 0 2px rgba(0,0,0,.25); animation: livedot 1.2s ease-in-out infinite; }
 @keyframes livedot { 50% { opacity: .25; transform: scale(.7); } }
-#cam.tab-top .cam-tab { bottom: auto; top: -40px; }
+.cam-frame .corner { border-color: var(--c); filter: drop-shadow(0 0 6px var(--c)); }
+.cam-frame .cam-tab { background: var(--c); }
+.cam-frame.p2 .cam-tab { left: auto; right: 14px; clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%); padding: 0 12px 0 18px; }
+.cam-frame.tab-top .cam-tab { bottom: auto; top: -40px; }
 
 /* ======================= BREAK / VERSUS SCENE ======================= */
 #break { position: absolute; inset: 0; --camW: 500px; --camH: 640px; --cam1x: 170px; --cam2x: 1250px; --camY: 222px; --plateW: 600px; }
@@ -199,7 +203,7 @@ body.bg-sf6.scene-game #stage { background: url(assets/sf6-hud-reference.webp) c
 .b-head { position: absolute; left: 60px; right: 60px; top: 40px; height: 170px; display: flex; align-items: center; justify-content: space-between; }
 .b-brand { display: flex; align-items: center; gap: 22px; width: 520px; }
 .b-logo { width: 150px; height: 150px; display: grid; place-items: center; flex: none; border-radius: 50%;
-  background: radial-gradient(circle at 50% 30%, #2a2a3d, #0b0b12 70%); box-shadow: 0 0 0 4px rgba(255,255,255,.06), 0 0 0 7px var(--accent), 0 0 40px rgba(var(--accrgb), .5); }
+  background: radial-gradient(circle at 50% 30%, #2a2a3d, #0b0b12 70%); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
 .b-logo .logo-fallback { font-size: 44px; }
 .b-event { flex: 1; height: 60px; font-size: 44px; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 1px; }
 .b-status { position: absolute; left: 50%; top: 20px; width: 760px; margin-left: -380px; text-align: center; }

@@ -13,9 +13,10 @@
     pip1: [760, 30, 842, 52], pip2: [1078, 30, 1162, 52],
     timer: [915, 50, 1005, 125],
   };
-  // Health is read as "lit" vs "empty", never by colour: the bar changes colour at low health,
-  // but an empty bar is always the dark track (max channel ~35-60). Only a fully dark bar is a K.O.
-  const isLit = (r, g, b) => Math.max(r, g, b) >= 85;
+  // Health = strongly coloured pixels, whatever the colour (pink, blue, low-health yellow...).
+  // The empty track is semi-transparent grey: dark on dark stages, but up to ~110 bright on bright
+  // stages, always dull (channel spread < 30). Only a bar with no vivid colour left is a K.O.
+  const isLit = (r, g, b) => { const mx = Math.max(r, g, b); return mx >= 120 && mx - Math.min(r, g, b) >= 70; };
   const isPurple = (r, g, b) => b >= 110 && r >= 90 && g < 0.7 * Math.min(r, b); // pips + timer
 
   const PIP_ON = 0.05; // lit pip reads 0.10-0.14, empty reads 0
@@ -52,7 +53,7 @@
   //   onRound(side, wins)  a round went to side (0 = left / P1, 1 = right / P2)
   //   onGame(side)         side won the game (2 rounds)
   //   onUnsure(wins)       back from the result screen, but the last game was never decided
-  function createTracker({ onRound, onGame, onUnsure, need = 3, away = 24 }) {
+  function createTracker({ onRound, onGame, onUnsure, onFight, need = 3, away = 24 }) {
     // away: samples without the fight HUD (~6 s) that mean we left the match (result screen, menus)
     const T = { wins: [0, 0], lock: true, pips: [0, 0], fullN: 0, ko: null, koN: 0, pipC: null, pipN: 0, goneN: 0, checkNew: false };
     function award(side) {
@@ -68,10 +69,10 @@
         return;
       }
       T.goneN = 0;
-      const full = s.hp[0] > 0.9 && s.hp[1] > 0.9;
+      const full = s.hp[0] > 0.85 && s.hp[1] > 0.85;
       // unlock once a new round starts (both bars full for a moment)
       T.fullN = full ? T.fullN + 1 : 0;
-      if (T.lock && T.fullN >= need) T.lock = false;
+      if (T.lock && T.fullN >= need) { T.lock = false; onFight && onFight(); }
       // back from a long gap (result screen / rematch): with no lit pips it is a new game.
       // If rounds were still counted, the last game ended without a K.O. we could see
       // (e.g. a final-round time-out), so ask. Lit pips = same game resumed (e.g. a pause).
@@ -123,11 +124,12 @@
         },
         close() { try { ws.close(); } catch { } },
         onclose: null,
+        onevent: null, // (eventType, eventData)
       };
       ws.onmessage = async ev => {
         const m = JSON.parse(ev.data);
         if (m.op === 0) { // Hello
-          const d = { rpcVersion: 1, eventSubscriptions: 0 };
+          const d = { rpcVersion: 1, eventSubscriptions: 4 }; // 4 = scene events
           if (m.d.authentication) {
             if (!password) { ws.close(); return reject(new Error('OBS needs the WebSocket password')); }
             const secret = await sha256b64(password + m.d.authentication.salt);
@@ -135,6 +137,7 @@
           }
           ws.send(JSON.stringify({ op: 1, d }));
         } else if (m.op === 2) { ready = true; resolve(client); }
+        else if (m.op === 5) { client.onevent && client.onevent(m.d.eventType, m.d.eventData || {}); }
         else if (m.op === 7) {
           const p = pending.get(m.d.requestId); if (!p) return; pending.delete(m.d.requestId);
           if (m.d.requestStatus.result) p.res(m.d.responseData || {}); else p.rej(new Error(m.d.requestStatus.comment || 'OBS request failed'));

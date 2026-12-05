@@ -5,9 +5,10 @@
 <title>SF6 Overlay</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800;900&family=Rubik+Mono+One&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800;900&family=Rubik+Mono+One&family=Press+Start+2P&family=Barlow:wght@500;600;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="overlay.css">
 <link rel="stylesheet" href="overlay-retro.css">
+<link rel="stylesheet" href="overlay-pro.css">
 </head>
 <body>
 <div id="stage">
@@ -50,7 +51,13 @@
     <div class="corner-info cl hidden empty"><span class="mic"></span><span class="txtbox ci-text"></span></div>
     <div class="corner-info cr hidden empty"><span class="txtbox ci-text"></span></div>
 
-    <div id="cam" class="hidden">
+    <div id="cam" class="cam-frame p1 hidden">
+      <div class="cam-glow"></div>
+      <i class="edge t"></i><i class="edge r"></i><i class="edge b"></i><i class="edge l"></i>
+      <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+      <div class="cam-tab"><span class="dot"></span><span class="cam-label"></span></div>
+    </div>
+    <div id="cam2" class="cam-frame p2 hidden">
       <div class="cam-glow"></div>
       <i class="edge t"></i><i class="edge r"></i><i class="edge b"></i><i class="edge l"></i>
       <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
