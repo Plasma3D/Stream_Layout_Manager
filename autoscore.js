@@ -51,9 +51,10 @@
   // feed() one analysis per sample (~4 per second). Events:
   //   onRound(side, wins)  a round went to side (0 = left / P1, 1 = right / P2)
   //   onGame(side)         side won the game (2 rounds)
-  //   onUnsure(wins)       a new game started but the last one was never decided
-  function createTracker({ onRound, onGame, onUnsure, need = 3 }) {
-    const T = { wins: [0, 0], lock: true, pips: [0, 0], fullN: 0, ko: null, koN: 0, pipC: null, pipN: 0, freshN: 0 };
+  //   onUnsure(wins)       back from the result screen, but the last game was never decided
+  function createTracker({ onRound, onGame, onUnsure, need = 3, away = 24 }) {
+    // away: samples without the fight HUD (~6 s) that mean we left the match (result screen, menus)
+    const T = { wins: [0, 0], lock: true, pips: [0, 0], fullN: 0, ko: null, koN: 0, pipC: null, pipN: 0, goneN: 0, checkNew: false };
     function award(side) {
       T.lock = true; T.ko = null; T.koN = 0;
       T.wins[side]++;
@@ -61,25 +62,35 @@
       else onRound && onRound(side, T.wins.slice());
     }
     function feed(s) {
-      if (!s || !s.hud) { T.ko = null; T.koN = 0; T.fullN = 0; return; }
+      if (!s || !s.hud) {
+        T.ko = null; T.koN = 0; T.fullN = 0;
+        if (++T.goneN === away) T.checkNew = true; // long gap: next fight may be a new game
+        return;
+      }
+      T.goneN = 0;
       const full = s.hp[0] > 0.9 && s.hp[1] > 0.9;
       // unlock once a new round starts (both bars full for a moment)
       T.fullN = full ? T.fullN + 1 : 0;
       if (T.lock && T.fullN >= need) T.lock = false;
-      // a fresh game: full bars and no lit pips for ~1.5 s. Pips start over; if rounds are
-      // still counted, the last game ended without a K.O. we could see (e.g. final-round time-out)
-      T.freshN = full && !s.pips[0] && !s.pips[1] ? T.freshN + 1 : 0;
-      if (T.freshN === need * 2) {
-        T.pips = [0, 0];
-        if (T.wins[0] || T.wins[1]) { const w = T.wins.slice(); T.wins = [0, 0]; onUnsure && onUnsure(w); }
+      // back from a long gap (result screen / rematch): with no lit pips it is a new game.
+      // If rounds were still counted, the last game ended without a K.O. we could see
+      // (e.g. a final-round time-out), so ask. Lit pips = same game resumed (e.g. a pause).
+      if (T.checkNew && T.fullN >= need) {
+        T.checkNew = false;
+        if (!s.pips[0] && !s.pips[1]) {
+          T.pips = [0, 0];
+          if (T.wins[0] || T.wins[1]) { const w = T.wins.slice(); T.wins = [0, 0]; onUnsure && onUnsure(w); }
+        }
       }
-      // pips: a newly lit pip (stable) is a round win. Pips only count up inside a game,
-      // so pips hidden by round intros or menus never count twice.
+      // pips: a newly lit pip (stable) is a round win (catches time-outs). Pips only count up
+      // inside a game, so pips hidden by round intros or menus never count twice. Rounds are
+      // never taken away because a pip is missing: K.O.s are counted from the health bars alone.
       const pk = s.pips.join();
       if (pk === T.pipC) T.pipN++; else { T.pipC = pk; T.pipN = 1; }
       if (T.pipN === need) {
         const prev = T.pips; T.pips = prev.map((v, i) => Math.max(v, s.pips[i]));
-        if (!T.lock) for (const side of [0, 1]) if (T.pips[side] > prev[side]) { award(side); break; }
+        // only when the pips show MORE rounds than already counted (a K.O. may have counted it)
+        if (!T.lock) for (const side of [0, 1]) if (T.pips[side] > prev[side] && T.pips[side] > T.wins[side]) { award(side); break; }
       }
       if (T.lock) return;
       // K.O.: one bar empty while the other still has health (double K.O. is ignored)
@@ -87,7 +98,7 @@
       if (ko !== null && ko === T.ko) T.koN++; else { T.ko = ko; T.koN = ko === null ? 0 : 1; }
       if (T.ko !== null && T.koN >= need) award(T.ko);
     }
-    return { feed, state: T, reset() { T.wins = [0, 0]; T.lock = true; T.ko = null; T.koN = 0; } };
+    return { feed, state: T, reset() { T.wins = [0, 0]; T.pips = [0, 0]; T.lock = true; T.ko = null; T.koN = 0; T.checkNew = false; } };
   }
 
   // ---------------- OBS WebSocket (v5, built into OBS 28+) ----------------
