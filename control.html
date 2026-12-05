@@ -66,6 +66,11 @@
               <label class="btn sm">Upload<input type="file" accept="image/*" data-tl-file="p1" hidden></label>
               <button class="btn ghost sm" data-tl-clear="p1" title="Remove team logo">✕</button></div>
           </div>
+          <div class="fld tl-up"><span class="fld-label">Photo (break screen)</span>
+            <div class="tl-row"><div class="tl-thumb ph"><img data-ph-thumb="p1" alt=""></div>
+              <label class="btn sm">Upload<input type="file" accept="image/*" data-ph-file="p1" hidden></label>
+              <button class="btn ghost sm" data-ph-clear="p1" title="Remove photo">✕</button></div>
+          </div>
         </div>
         <div class="score-ctl">
           <button class="sbtn minus" data-score="p1:-1">−</button>
@@ -86,6 +91,11 @@
             <div class="tl-row"><div class="tl-thumb"><img data-tl-thumb="p2" alt=""></div>
               <label class="btn sm">Upload<input type="file" accept="image/*" data-tl-file="p2" hidden></label>
               <button class="btn ghost sm" data-tl-clear="p2" title="Remove team logo">✕</button></div>
+          </div>
+          <div class="fld tl-up"><span class="fld-label">Photo (break screen)</span>
+            <div class="tl-row"><div class="tl-thumb ph"><img data-ph-thumb="p2" alt=""></div>
+              <label class="btn sm">Upload<input type="file" accept="image/*" data-ph-file="p2" hidden></label>
+              <button class="btn ghost sm" data-ph-clear="p2" title="Remove photo">✕</button></div>
           </div>
         </div>
         <div class="score-ctl">
@@ -178,7 +188,7 @@
 
     <h3>Break screen</h3>
     <label class="switch"><input type="checkbox" data-k="brk.cams" data-live><i></i><span>Player camera holes</span></label>
-    <div class="obs-hint">Put your two player cams under the overlay at <b>150, 250</b> and <b>1050, 250</b>, each <b>720 × 405</b>.</div>
+    <div class="obs-hint">The frames are portrait. Upload a <b>Photo</b> per player, or turn on camera holes and put cams under the overlay at <b>170, 222</b> and <b>1250, 222</b>, each <b>500 × 640</b> (crop to portrait).</div>
   </section>
 
   <!-- SAVED PLAYERS -->
@@ -191,12 +201,16 @@
     </div>
     <div class="fld"><input id="profileSearch" placeholder="Search saved players…" autocomplete="off"></div>
     <div class="plist" id="profileList"></div>
-    <div class="obs-hint">Players save automatically (name, team, pronouns, country, team logo). Typing a saved name and pressing Enter fills in the rest.</div>
+    <div class="obs-hint">Players save automatically (name, team, pronouns, country, team logo, photo). Typing a saved name and pressing Enter fills in the rest.</div>
   </section>
 
   <!-- THEME -->
   <section class="card">
-    <div class="card-head"><h2>Colors</h2></div>
+    <div class="card-head"><h2>Style &amp; colors</h2></div>
+    <div class="fld-row">
+      <span class="fld-label">Style</span>
+      <div class="seg" id="styleSeg"><button data-v="neon">Neon</button><button data-v="retro">16-bit</button></div>
+    </div>
     <div class="colors">
       <label class="color"><input type="color" data-k="theme.p1" data-live><span>Player 1</span></label>
       <label class="color"><input type="color" data-k="theme.p2" data-live><span>Player 2</span></label>

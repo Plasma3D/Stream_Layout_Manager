@@ -20,6 +20,9 @@
     out: 'cubic-bezier(.16,1,.3,1)', back: 'cubic-bezier(.34,1.56,.64,1)',
     in: 'cubic-bezier(.7,0,.84,0)', io: 'cubic-bezier(.65,0,.35,1)', snap: 'cubic-bezier(.2,1.6,.4,1)',
   };
+  const E_SMOOTH = { ...E };
+  const E_PIXEL = { out: 'steps(6, end)', back: 'steps(5, end)', in: 'steps(4, end)', io: 'steps(6, end)', snap: 'steps(4, end)' };
+  let STYLE = '';
   const SNAP = params.get('snap') === '1'; // static screenshot mode: skip animations
   const wait = ms => new Promise(r => setTimeout(r, SNAP ? 0 : ms));
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -85,7 +88,7 @@
       r, name: $('.name', r), team: $('.team', r), digits: $('.digits', r), flash: $('.flash', r), fx: $('.fx', r),
       wl: $('.wl', r), scoreBox: $('.score, .b-score', r), plate: $('.plate, .b-names', r),
       ribbon: $('.win-ribbon', r), initial: $('.initial', r), cam: $('.b-cam', r),
-      flag: $('.flag', r), tlogo: $('.tlogo', r),
+      flag: $('.flag', r), tlogo: $('.tlogo', r), photo: $('.b-photo', r),
     };
   }
   const roundText = $('.round-text', root), bo = $('.bo', root);
@@ -191,7 +194,8 @@
   function setFlag(el, code, animate) {
     if (!el) return;
     code = (code || '').toLowerCase().replace(/[^a-z-]/g, '');
-    if (el._c === code) return; el._c = code;
+    const key = code + '|' + STYLE;
+    if (el._c === key) return; el._c = key;
     const img = $('img', el);
     $('.cc', el).textContent = code.toUpperCase();
     el.classList.toggle('on', !!code);
@@ -199,7 +203,7 @@
     if (!code) { img.removeAttribute('src'); return; }
     img.onload = () => el.classList.add('has-img');
     img.onerror = () => el.classList.remove('has-img');
-    img.src = `https://flagcdn.com/${code}.svg`;
+    img.src = STYLE === 'retro' ? `https://flagcdn.com/w40/${code}.png` : `https://flagcdn.com/${code}.svg`;
     if (animate) A(el, [{ transform: 'skewX(-8deg) scale(0) rotate(-30deg)' }, { transform: 'skewX(-8deg)' }], { duration: 500, easing: E.back });
   }
   function setTeamLogo(el, url, animate) {
@@ -388,6 +392,21 @@
     A($('.b-ticker', brk), [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 700, delay: 1600 });
   }
 
+  // player photo in the portrait frame (falls back to the camera hole / initial)
+  function setPhoto(p, url, animate) {
+    const img = S[p].photo; if (!img) return;
+    url = url || '';
+    if (img._u === url) return; img._u = url;
+    const cam = S[p].cam;
+    if (!url) { cam.classList.remove('has-photo'); img.removeAttribute('src'); return; }
+    img.onload = () => {
+      cam.classList.add('has-photo');
+      if (animate) A(img, [{ clipPath: p === 'p1' ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)', filter: 'brightness(3)' }, { clipPath: 'inset(0 0 0 0)', filter: 'none' }], { duration: 650, easing: E.out });
+    };
+    img.onerror = () => cam.classList.remove('has-photo');
+    img.src = url;
+  }
+
   function renderBreak(st, prev, first) {
     setText($('.status-text', brk), st.status, { animate: !first });
     setText($('.b-event', brk), st.event, { animate: !first });
@@ -398,6 +417,7 @@
     setText($('.casters-text', brk), st.casters, { animate: !first, autoWidth: true });
     setTicker(st.ticker);
     brk.classList.toggle('no-cams', !(st.brk && st.brk.cams));
+    for (const p of ['p1', 'p2']) setPhoto(p, st[p].photo, !first);
     for (const p of ['p1', 'p2']) S[p].initial.textContent = initials(st[p].name || (p === 'p1' ? 'PLAYER 1' : 'PLAYER 2')).slice(0, 1) || '?';
     const od = $('.b-ondeck', brk);
     od.classList.toggle('empty', !st.ondeck);
@@ -412,6 +432,14 @@
   let prev = null;
   function render(st) {
     const first = !prev;
+    const style = (params.get('style') || st.style) === 'retro' ? 'retro' : 'neon';
+    if (style !== STYLE) {
+      STYLE = style;
+      document.body.classList.toggle('style-retro', style === 'retro');
+      Object.assign(E, style === 'retro' ? E_PIXEL : E_SMOOTH);
+      if (!first) { requestAnimationFrame(refitAll); setTimeout(refitAll, 600); }
+      if (document.fonts) document.fonts.ready.then(refitAll);
+    }
     applyTheme(st.theme || {});
     const firstTo = Math.ceil((Number(st.bestOf) || 0) / 2);
     for (const p of ['p1', 'p2']) {

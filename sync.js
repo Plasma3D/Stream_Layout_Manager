@@ -3,8 +3,8 @@
 // File mode (opened straight from disk): localStorage + BroadcastChannel (same browser only).
 (function () {
   const DEFAULT_STATE = {
-    p1: { name: 'PLAYER 1', team: '', pronouns: '', country: '', teamLogo: '', score: 0, tag: '' },
-    p2: { name: 'PLAYER 2', team: '', pronouns: '', country: '', teamLogo: '', score: 0, tag: '' },
+    p1: { name: 'PLAYER 1', team: '', pronouns: '', country: '', teamLogo: '', photo: '', score: 0, tag: '' },
+    p2: { name: 'PLAYER 2', team: '', pronouns: '', country: '', teamLogo: '', photo: '', score: 0, tag: '' },
     round: 'WINNERS ROUND 1',
     bestOf: 3,
     event: 'FIGHT NIGHT',
@@ -17,6 +17,7 @@
     board: { show: true, bottom: true, corners: true },
     cam: { show: false, x: 40, y: 190, w: 384, label: '' },
     brk: { cams: true },
+    style: 'neon',
     theme: { p1: '#ff2e63', p2: '#00d4ff', accent: '#ffd600' },
     sgg: { eventId: '', event: '', tournament: '', logo: '' },
     cmd: { name: '', id: 0 },

@@ -15,7 +15,9 @@
     ['Toxic', '#a3e635', '#f472b6', '#facc15'],
     ['Inferno', '#ff5a1f', '#ffcc00', '#ff2e63'],
     ['Ice', '#7dd3fc', '#a78bfa', '#e0f2fe'],
+    ['16-bit Arcade', '#e83820', '#2860f8', '#f8d838'],
   ];
+  const STYLE_PALETTE = { neon: ['#ff2e63', '#00d4ff', '#ffd600'], retro: ['#e83820', '#2860f8', '#f8d838'] };
 
   let st = Sync.state;
   const dirty = new Map();
@@ -76,7 +78,7 @@
 
   // ---------- saved player profiles ----------
   const PROF = 'sf6ov:profiles';
-  const PROFILE_FIELDS = ['name', 'team', 'pronouns', 'country', 'teamLogo'];
+  const PROFILE_FIELDS = ['name', 'team', 'pronouns', 'country', 'teamLogo', 'photo'];
   let profiles = {};
   try { profiles = JSON.parse(localStorage.getItem(PROF) || '{}') || {}; } catch { profiles = {}; }
   const isDefaultName = n => !n || /^PLAYER [12]$/i.test(n.trim());
@@ -235,6 +237,11 @@
   $$('[data-wl]').forEach(seg => seg.addEventListener('click', e => {
     const b = e.target.closest('button'); if (b) update({ [seg.dataset.wl]: { tag: b.dataset.v } });
   }));
+  $('#styleSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || (st.style || 'neon') === b.dataset.v) return;
+    const [p1, p2, accent] = STYLE_PALETTE[b.dataset.v];
+    update({ style: b.dataset.v, theme: { p1, p2, accent } });
+  });
   $('#boSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) update({ bestOf: Number(b.dataset.v) }); });
 
   // chips
@@ -317,6 +324,14 @@
     catch (e) { toast('Upload failed: ' + e.message); }
   }));
   $$('[data-tl-clear]').forEach(b => b.addEventListener('click', () => update({ [b.dataset.tlClear]: { teamLogo: '' } })));
+  // player photos (break screen portrait frames)
+  $$('[data-ph-file]').forEach(inp => inp.addEventListener('change', async () => {
+    const p = inp.dataset.phFile, file = inp.files[0]; inp.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    try { const url = await Sync.upload(file, p + 'photo'); update({ [p]: { photo: url } }); toast('Photo updated'); }
+    catch (e) { toast('Upload failed: ' + e.message); }
+  }));
+  $$('[data-ph-clear]').forEach(b => b.addEventListener('click', () => update({ [b.dataset.phClear]: { photo: '' } })));
 
   // keyboard shortcuts
   document.addEventListener('keydown', e => {
@@ -363,6 +378,7 @@
       prevScores[p] = s[p].score;
       $$(`[data-wl="${p}"] button`).forEach(b => b.classList.toggle('on', b.dataset.v === (s[p].tag || '')));
     }
+    $$('#styleSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (s.style || 'neon')));
     $$('#boSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.v) === Number(s.bestOf)));
     $$('[data-toggle]').forEach(b => b.classList.toggle('on', !!get(s, b.dataset.toggle)));
     $$('#roundChips button').forEach(b => b.classList.toggle('on', b.dataset.v === String(s.round).toUpperCase()));
@@ -372,6 +388,10 @@
       if (document.activeElement === inp) return;
       const c = byCode.get(s[inp.dataset.country].country);
       inp.value = c ? label(c) : '';
+    });
+    $$('[data-ph-thumb]').forEach(img => {
+      const u = s[img.dataset.phThumb].photo;
+      if (u) { if (img.getAttribute('src') !== u) img.src = u; } else img.removeAttribute('src');
     });
     $$('[data-tl-thumb]').forEach(img => {
       const u = s[img.dataset.tlThumb].teamLogo;
@@ -410,7 +430,7 @@
     const saved = profiles[p.name.toLowerCase()] || {};
     return {
       name: p.name, team: p.team || saved.team || '', pronouns: p.pronouns || saved.pronouns || '',
-      country: countryCode(p.country) || saved.country || '', teamLogo: saved.teamLogo || '',
+      country: countryCode(p.country) || saved.country || '', teamLogo: saved.teamLogo || '', photo: saved.photo || '',
     };
   }
   let sggSets = [], sggTimer = 0;

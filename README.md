@@ -5,6 +5,11 @@ An animated tournament overlay for Street Fighter 6 in OBS, with a desktop app t
 ![In-game overlay](screenshots/1-in-game.png)
 ![Break screen](screenshots/2-break-screen.png)
 
+**16-bit style** (Style & colors → Style: 16-bit):
+
+![16-bit in-game](screenshots/4-retro-in-game.png)
+![16-bit break screen](screenshots/5-retro-break.png)
+
 <details><summary>Control app</summary>
 
 ![Control app](screenshots/3-control-app.png)
@@ -25,7 +30,7 @@ Start it **before** OBS (or refresh the browser sources once it is open).
 | In-game overlay | `http://localhost:3005/overlay.html` | 1920 × 1080, above the game capture |
 | Break / versus screen | `http://localhost:3005/overlay.html?scene=break` | 1920 × 1080 |
 
-- **Break screen player cams:** put them *under* the break source at `150, 250` and `1050, 250`, each `720 × 405`.
+- **Break screen player frames are portrait.** Upload a **Photo** for each player in the app (it is saved with the player). Or turn on *Layout → Player camera holes* and put cams *under* the break source at `170, 222` and `1250, 222`, each `500 × 640` (crop to portrait).
 - **In-game camera:** SF6 has no free space for one. Show cams on the break screen instead. If you must use one, use a portrait preset (192 × 108 over the character portrait).
 - **SF6 settings:** set the in-game player names to match, since SF6 shows them on the health bars.
 
@@ -34,6 +39,15 @@ Start it **before** OBS (or refresh the browser sources once it is open).
 - **Above the health bars (y 0–46):** flag, team logo, `TEAM | NAME [W]`, and the score.
 - **Above the timer:** round and BO. This switches to **MATCH PT** when someone is one game from winning.
 - **Bottom edge (26 px, between the super meters):** event logo and name, plus optional commentators (left) and social handle (right). You can turn either off in *Layout*.
+
+## Styles
+
+*Style & colors → Style* switches the whole overlay live:
+
+- **Neon:** smooth motion, glow, angled plates.
+- **16-bit:** pixel font, pixel window borders, stepped (frame-by-frame) animation, sunset break screen.
+
+Color presets and pickers work with both.
 
 ## Hotkeys
 
@@ -47,7 +61,7 @@ Start it **before** OBS (or refresh the browser sources once it is open).
 | `H` | `Ctrl+Alt+H` | Show/hide scoreboard |
 
 - Text fields update the overlay on **Enter** or **Update overlay**.
-- **Saved players:** every player you use is remembered (team, pronouns, country, team logo). Type a saved name and press Enter, or use **→ P1 / → P2** in *Saved players*. You can export and import the list as JSON.
+- **Saved players:** every player you use is remembered (team, pronouns, country, team logo, photo). Type a saved name and press Enter, or use **→ P1 / → P2** in *Saved players*. You can export and import the list as JSON.
 
 ## start.gg
 

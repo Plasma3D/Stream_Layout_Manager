@@ -138,7 +138,7 @@ const server = http.createServer(async (req, res) => {
     let rel = decodeURIComponent(url.pathname);
     if (rel === '/') rel = '/control.html';
     const isUpload = rel.startsWith('/uploads/');
-    const base = isUpload ? DATA_DIR : ROOT;
+    const base = path.resolve(isUpload ? DATA_DIR : ROOT);
     const file = path.normalize(path.join(base, rel));
     const ext = path.extname(file).toLowerCase();
     // serve only the overlay's own web files: no data, config, dependencies or odd Windows paths
