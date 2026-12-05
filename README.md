@@ -1,0 +1,63 @@
+# SF6 Overlay Studio
+
+An animated tournament overlay for Street Fighter 6 in OBS, with a desktop app to run it.
+
+## Start it (every stream)
+
+Open `dist\SF6 Overlay Studio-win32-x64\SF6 Overlay Studio.exe`.
+Start it **before** OBS (or refresh the browser sources once it is open).
+
+- Tip: right-click the exe → *Send to → Desktop (create shortcut)*.
+- No Node or browser needed. Match data, saved players and logos are kept in `%APPDATA%\sf6-overlay-studio`.
+
+## OBS setup (one time)
+
+| Source | URL | Size |
+|---|---|---|
+| In-game overlay | `http://localhost:3005/overlay.html` | 1920 × 1080, above the game capture |
+| Break / versus screen | `http://localhost:3005/overlay.html?scene=break` | 1920 × 1080 |
+
+- **Break screen player cams:** put them *under* the break source at `150, 250` and `1050, 250`, each `720 × 405`.
+- **In-game camera:** SF6 has no free space for one. Show cams on the break screen instead. If you must use one, use a portrait preset (192 × 108 over the character portrait).
+- **SF6 settings:** set the in-game player names to match, since SF6 shows them on the health bars.
+
+## Where things sit (built around the SF6 HUD)
+
+- **Above the health bars (y 0–46):** flag, team logo, `TEAM | NAME [W]`, and the score.
+- **Above the timer:** round and BO. This switches to **MATCH PT** when someone is one game from winning.
+- **Bottom edge (26 px, between the super meters):** event logo and name, plus optional commentators (left) and social handle (right). You can turn either off in *Layout*.
+
+## Hotkeys
+
+| In the app window | Anywhere (OBS focused, Stream Deck) | Action |
+|---|---|---|
+| `1` / `2` | `Ctrl+Alt+1` / `Ctrl+Alt+2` | P1 / P2 +1 (stops at the BO win count) |
+| `Shift+1` / `Shift+2` | `Ctrl+Alt+Shift+1` / `2` | −1 |
+| `S` | `Ctrl+Alt+S` | Swap sides |
+| `R` | `Ctrl+Alt+R` | Reset scores |
+| `N` | `Ctrl+Alt+N` | Next set (scores + [W]/[L] cleared) |
+| `H` | `Ctrl+Alt+H` | Show/hide scoreboard |
+
+- Text fields update the overlay on **Enter** or **Update overlay**.
+- **Saved players:** every player you use is remembered (team, pronouns, country, team logo). Type a saved name and press Enter, or use **→ P1 / → P2** in *Saved players*. You can export and import the list as JSON.
+
+## start.gg
+
+1. On start.gg, click your profile picture → **Developer Settings** → **Create new token** (https://start.gg/admin/profile/developer).
+2. In the app's **start.gg** card, paste the token and click **Connect**.
+   - The token is saved only on this PC (`%APPDATA%\sf6-overlay-studio\startgg.json`).
+   - It is never sent to OBS.
+3. Paste a tournament or event link and click **Load**. If the tournament has exactly one SF6 event, it is picked automatically.
+4. Open sets refresh every 30 seconds. For each set:
+   - **Load** fills both players (tag, sponsor, country flag, pronouns), the round and BO, and resets the scores. In Grand Finals it also sets [W]/[L].
+   - **On deck** puts the set on the break screen.
+5. **Import all players** adds every entrant to *Saved players*. **Use tournament name + logo** brands the overlay.
+
+Scores are not reported back to start.gg; report results there as usual.
+
+## For developers
+
+- `npm start`: run the app from source.
+- `npm run package`: rebuild the exe into `dist/`.
+- `node server.js --open`: run without the app (browser control panel).
+- Add `?bg=sf6` to the overlay URL to preview it over an SF6 reference frame.

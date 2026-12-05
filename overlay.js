@@ -1,0 +1,461 @@
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const params = new URLSearchParams(location.search);
+  const SCENE = params.get('scene') === 'break' ? 'break' : 'game';
+  document.body.classList.add('scene-' + SCENE);
+  if (params.has('preview')) document.body.classList.add('preview');
+  if (params.get('bg') === 'sf6') document.body.classList.add('bg-sf6');
+
+  // ---------- stage scaling (OBS = 1920x1080, previews get scaled) ----------
+  const stage = $('#stage');
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = Math.abs(s - 1) < 0.001 ? '' : `scale(${s})`;
+  }
+  addEventListener('resize', fit); fit();
+
+  // ---------- animation helpers ----------
+  const E = {
+    out: 'cubic-bezier(.16,1,.3,1)', back: 'cubic-bezier(.34,1.56,.64,1)',
+    in: 'cubic-bezier(.7,0,.84,0)', io: 'cubic-bezier(.65,0,.35,1)', snap: 'cubic-bezier(.2,1.6,.4,1)',
+  };
+  const SNAP = params.get('snap') === '1'; // static screenshot mode: skip animations
+  const wait = ms => new Promise(r => setTimeout(r, SNAP ? 0 : ms));
+  const rand = (a, b) => a + Math.random() * (b - a);
+  function A(el, kf, o = {}) {
+    if (!el || SNAP) return Promise.resolve();
+    const a = el.animate(kf, { duration: 500, easing: E.out, fill: 'backwards', ...o });
+    return a.finished.catch(() => { });
+  }
+  function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function cancelScripted(root) { // cancel our WAAPI animations, keep CSS keyframe loops alive
+    root.getAnimations({ subtree: true }).forEach(a => { if (!('animationName' in a)) a.cancel(); });
+  }
+  function queue() { let q = Promise.resolve(); return fn => (q = q.then(fn, fn)); }
+
+  // ---------- text with animated swap + auto fit ----------
+  function fitText(box, txt) {
+    const inner = txt.firstChild;
+    txt.style.fontSize = '';
+    const avail = box.clientWidth, w = inner.offsetWidth;
+    if (avail && w > avail) {
+      const fs = parseFloat(getComputedStyle(txt).fontSize);
+      txt.style.fontSize = Math.floor(fs * (avail / w) * 0.97) + 'px';
+    }
+  }
+  function setText(box, text, { animate = true, dir = 1, autoWidth = false, html = null } = {}) {
+    if (!box) return false;
+    text = (text ?? '').toString();
+    if (box._t === text) return false;
+    const first = box._t === undefined;
+    box._t = text;
+    const old = box.querySelector('.txt:not(.out)');
+    const nu = mk('span', 'txt'); const inner = mk('span', 'inner', html == null ? text : null);
+    if (html != null) inner.innerHTML = html;
+    nu.append(inner);
+    box.append(nu);
+    if (autoWidth) { box._auto = true; box.style.width = Math.ceil(nu.firstChild.offsetWidth + 6) + 'px'; }
+    fitText(box, nu);
+    if (!animate || first) { if (old) old.remove(); return true; }
+    if (old) {
+      old.classList.add('out');
+      A(old, [{ transform: 'translateY(0)', opacity: 1, filter: 'blur(0)' }, { transform: `translateY(${-dir * 100}%)`, opacity: 0, filter: 'blur(4px)' }],
+        { duration: 260, easing: E.in, fill: 'forwards' }).then(() => old.remove());
+    }
+    A(nu, [{ transform: `translateY(${dir * 100}%) skewX(-12deg)`, opacity: 0 }, { transform: 'translateY(0) skewX(0)', opacity: 1 }],
+      { duration: 560, delay: old ? 140 : 0, easing: E.back });
+    return true;
+  }
+  function refitAll() {
+    $$('.txtbox').forEach(b => {
+      const t = b.querySelector('.txt:not(.out)'); if (!t) return;
+      if (b._auto) { t.style.fontSize = ''; b.style.width = Math.ceil(t.firstChild.offsetWidth + 6) + 'px'; }
+      fitText(b, t);
+    });
+  }
+  if (document.fonts) document.fonts.ready.then(() => { refitAll(); setTimeout(refitAll, 400); });
+
+  // ---------- element map ----------
+  const root = SCENE === 'game' ? $('#game') : $('#break');
+  const S = {};
+  for (const p of ['p1', 'p2']) {
+    const r = $(`[data-side="${p}"]`, root);
+    S[p] = {
+      r, name: $('.name', r), team: $('.team', r), digits: $('.digits', r), flash: $('.flash', r), fx: $('.fx', r),
+      wl: $('.wl', r), scoreBox: $('.score, .b-score', r), plate: $('.plate, .b-names', r),
+      ribbon: $('.win-ribbon', r), initial: $('.initial', r), cam: $('.b-cam', r),
+      flag: $('.flag', r), tlogo: $('.tlogo', r),
+    };
+  }
+  const roundText = $('.round-text', root), bo = $('.bo', root);
+
+  function hexRgb(h) {
+    const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(h || '');
+    return m ? `${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)}` : null;
+  }
+  function applyTheme(t) {
+    const st = document.documentElement.style;
+    for (const [k, v] of [['p1', t.p1], ['p2', t.p2], ['accent', t.accent]]) {
+      const rgb = hexRgb(v); if (!rgb) continue;
+      st.setProperty('--' + k, v);
+      st.setProperty('--' + (k === 'accent' ? 'acc' : k) + 'rgb', rgb);
+    }
+  }
+
+  // ---------- score ----------
+  function setScore(p, val, animate) {
+    const s = S[p], d = s.digits;
+    const old = d.querySelector('.d:not(.out)');
+    const oldVal = old ? Number(old.textContent) : null;
+    if (oldVal === val) return;
+    const nu = mk('span', 'd', String(val));
+    d.append(nu);
+    if (!animate || !old) { if (old) old.remove(); return; }
+    const up = val > oldVal;
+    old.classList.add('out');
+    A(old, [{ transform: 'translateY(0) scale(1)', opacity: 1 }, { transform: `translateY(${up ? -110 : 110}%) scale(.5)`, opacity: 0 }],
+      { duration: 280, easing: E.in, fill: 'forwards' }).then(() => old.remove());
+    A(nu, [{ transform: `translateY(${up ? 120 : -120}%) scale(1.5) rotate(${up ? -8 : 8}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: 620, delay: 80, easing: E.snap });
+    if (up) impact(p); else A(s.scoreBox, [{ filter: 'brightness(.5)' }, { filter: 'none' }], { duration: 500 });
+  }
+
+  function impact(p) {
+    const s = S[p], big = SCENE === 'break' ? 1.7 : 1;
+    A(s.flash, [{ opacity: 1 }, { opacity: 0 }], { duration: 480, easing: 'ease-out' });
+    A(s.scoreBox, [{ transform: 'scale(1)' }, { transform: 'scale(1.28)', offset: 0.12 }, { transform: 'scale(.96)', offset: 0.45 }, { transform: 'scale(1)' }],
+      { duration: 620, easing: 'ease-out' });
+    // hit-stop style shake on the name plate
+    A(s.plate, [{ transform: 'translate(0,0)' }, { transform: 'translate(-8px,2px)' }, { transform: 'translate(7px,-2px)' },
+      { transform: 'translate(-5px,1px)' }, { transform: 'translate(3px,0)' }, { transform: 'translate(0,0)' }],
+      { duration: 340, easing: 'linear', delay: 40 });
+    // shockwave rings
+    for (const [i, col] of [['0', '#fff'], ['1', 'var(--c)']]) {
+      const ring = mk('i', 'ring'); ring.style.setProperty('--col', col); s.fx.append(ring);
+      A(ring, [{ transform: 'scale(.2)', opacity: 1, borderWidth: '8px' }, { transform: `scale(${2.6 * big})`, opacity: 0, borderWidth: '1px' }],
+        { duration: 650, delay: i * 110, fill: 'both' }).then(() => ring.remove());
+    }
+    // speed lines
+    for (const r of [-18, 18]) {
+      const sp = mk('i', 'spark'); s.fx.append(sp);
+      A(sp, [{ transform: `rotate(${r}deg) scaleX(0)`, opacity: 1 }, { transform: `rotate(${r}deg) scaleX(${3.2 * big})`, opacity: 0 }],
+        { duration: 420, fill: 'both' }).then(() => sp.remove());
+    }
+    // shards
+    const cols = ['var(--c)', 'var(--accent)', '#fff'];
+    const n = 22;
+    for (let i = 0; i < n; i++) {
+      const a = i * (360 / n) + rand(-8, 8), dist = rand(60, 140) * big;
+      const el = mk('i', 'shard'); el.style.setProperty('--col', cols[i % 3]);
+      el.style.width = rand(10, 22) * big + 'px';
+      s.fx.append(el);
+      A(el, [{ transform: `rotate(${a}deg) translateX(${12 * big}px) scaleX(1)`, opacity: 1 },
+        { transform: `rotate(${a}deg) translateX(${dist}px) scaleX(.15)`, opacity: 0 }],
+        { duration: rand(450, 800), easing: E.out, fill: 'both' }).then(() => el.remove());
+    }
+    // quick light sweep on the plate
+    const sw = mk('div', 'sheen'); sw.style.animation = 'none'; sw.style.zIndex = 4;
+    s.plate.append(sw);
+    A(sw, [{ transform: 'translateX(-160%) skewX(-20deg)' }, { transform: 'translateX(380%) skewX(-20deg)' }],
+      { duration: 650, easing: E.io, fill: 'both' }).then(() => sw.remove());
+  }
+
+  // ---------- W / L tags, winner ----------
+  function setWL(p, tag, animate) {
+    const el = S[p].wl; if (!el) return;
+    tag = tag === 'W' || tag === 'L' ? tag : '';
+    if (el._t === tag) return; el._t = tag;
+    if (tag) {
+      el.textContent = tag; el.className = 'wl ' + tag;
+      el.style.opacity = 1; el.style.transform = 'scale(1) skewX(-10deg)';
+      if (animate) A(el, [{ transform: 'scale(0) skewX(-10deg) rotate(-120deg)', opacity: 0 }, { transform: 'scale(1) skewX(-10deg)', opacity: 1 }], { duration: 550, easing: E.back });
+    } else {
+      el.style.opacity = 0; el.style.transform = 'scale(0) skewX(-10deg)';
+      if (animate) A(el, [{ transform: 'scale(1) skewX(-10deg)', opacity: 1 }, { transform: 'scale(0) skewX(-10deg)', opacity: 0 }], { duration: 250, easing: E.in, fill: 'none' });
+    }
+  }
+  function setWinner(p, win, animate) {
+    const s = S[p];
+    if (s._win === win) return; s._win = win;
+    s.plate.classList.toggle('winner', win);
+    if (win && animate && s.ribbon) {
+      A(s.ribbon, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', offset: 0.18 }, { clipPath: 'inset(0 0% 0 0)', offset: 0.82 }, { clipPath: 'inset(0 0 0 100%)' }],
+        { duration: 2800, delay: 450, easing: E.io });
+      A($('.win-ribbon', s.r), [{ letterSpacing: '30px' }, { letterSpacing: '8px', offset: 0.25 }, { letterSpacing: '8px' }], { duration: 2800, delay: 450 });
+    }
+  }
+
+  // ---------- flags + team logos ----------
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function setFlag(el, code, animate) {
+    if (!el) return;
+    code = (code || '').toLowerCase().replace(/[^a-z-]/g, '');
+    if (el._c === code) return; el._c = code;
+    const img = $('img', el);
+    $('.cc', el).textContent = code.toUpperCase();
+    el.classList.toggle('on', !!code);
+    el.classList.remove('has-img');
+    if (!code) { img.removeAttribute('src'); return; }
+    img.onload = () => el.classList.add('has-img');
+    img.onerror = () => el.classList.remove('has-img');
+    img.src = `https://flagcdn.com/${code}.svg`;
+    if (animate) A(el, [{ transform: 'skewX(-8deg) scale(0) rotate(-30deg)' }, { transform: 'skewX(-8deg)' }], { duration: 500, easing: E.back });
+  }
+  function setTeamLogo(el, url, animate) {
+    if (!el) return;
+    url = url || '';
+    if (el._u === url) return; el._u = url;
+    const img = $('img', el);
+    el.classList.remove('on');
+    if (!url) { img.removeAttribute('src'); return; }
+    img.onload = () => { el.classList.add('on'); if (animate) A(el, [{ transform: 'scale(0) rotate(90deg)' }, { transform: 'none' }], { duration: 550, easing: E.back }); };
+    img.onerror = () => el.classList.remove('on');
+    img.src = url;
+  }
+
+  // ---------- logo ----------
+  function initials(str) {
+    const w = (str || '').trim().split(/\s+/).filter(Boolean);
+    const first = x => Array.from(x.replace(/[^\p{L}\p{N}]/gu, ''))[0] || '';
+    const out = w.length > 1 ? w.slice(0, 3).map(first).join('') : Array.from((w[0] || '').replace(/[^\p{L}\p{N}]/gu, '')).slice(0, 3).join('');
+    return out.toUpperCase();
+  }
+  function setLogo(url, event, animate) {
+    for (const img of $$('.logo', root)) {
+      const holder = img.parentElement;
+      holder.querySelector('.logo-fallback').textContent = initials(event);
+      if (img._u === url) continue;
+      img._u = url;
+      if (url) {
+        img.onload = () => holder.classList.add('has-logo');
+        img.onerror = () => holder.classList.remove('has-logo');
+        img.src = url;
+      } else { img.removeAttribute('src'); holder.classList.remove('has-logo'); }
+      if (animate) A(holder, [{ transform: 'rotateY(90deg) scale(.8)' }, { transform: 'none' }], { duration: 700, easing: E.back });
+    }
+  }
+
+  // ---------- frame drawing (camera boxes) ----------
+  function drawFrame(frame, delay = 0, slow = 1) {
+    const d = 230 * slow;
+    const seq = [['.edge.t', 'scaleX'], ['.edge.r', 'scaleY'], ['.edge.b', 'scaleX'], ['.edge.l', 'scaleY']];
+    seq.forEach(([sel, ax], i) => A($(sel, frame), [{ transform: `${ax}(0)` }, { transform: `${ax}(1)` }], { duration: d, delay: delay + i * d * 0.8, easing: E.io }));
+    const off = { tl: [-50, -50], tr: [50, -50], bl: [-50, 50], br: [50, 50] };
+    for (const [k, [x, y]] of Object.entries(off)) {
+      A($('.corner.' + k, frame), [{ transform: `translate(${x}px,${y}px) scale(1.8)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+        { duration: 500, delay: delay + d * 2.6, easing: E.back });
+    }
+    return delay + d * 2.6 + 500;
+  }
+
+  // =====================================================================
+  //  IN-GAME SCENE  (top strip above the health bars + slim bottom bar)
+  // =====================================================================
+  const topEl = $('#top'), botEl = $('#bottom'), cam = $('#cam');
+  const cornerL = $('.corner-info.cl'), cornerR = $('.corner-info.cr');
+
+  // show/hide helper: keeps intro/outro animations in order, never overlapping
+  function toggler(el, enter, leave) {
+    let shown = false; const q = queue();
+    const fn = v => {
+      v = !!v; if (v === shown) return; shown = v;
+      q(async () => {
+        if (v) { cancelScripted(el); el.classList.remove('hidden'); await enter(); }
+        else { await leave(); el.classList.add('hidden'); cancelScripted(el); }
+      });
+    };
+    fn.replay = () => { if (shown) q(async () => { await leave(); await wait(120); cancelScripted(el); await enter(); }); };
+    return fn;
+  }
+  const OUT = { fill: 'forwards', easing: E.in };
+
+  const showTop = toggler(topEl, async () => {
+    A($('.tp-center', topEl), [{ transform: 'translateY(-110%)' }, { transform: 'none' }], { duration: 500, easing: E.back });
+    for (const [i, p] of [[0, 'p1'], [1, 'p2']]) {
+      const s = S[p], dx = p === 'p1' ? -1 : 1;
+      A(s.r, [{ transform: 'translateY(-115%)' }, { transform: 'none' }], { duration: 650, delay: 120 + i * 90, easing: E.out });
+      A($('.plate-content', s.r), [{ transform: `translateX(${dx * 60}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 380 + i * 90 });
+      A(s.digits, [{ transform: 'translateY(-100%) scale(1.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: 600, easing: E.snap });
+      A(s.flash, [{ opacity: 0 }, { opacity: 0.9, offset: 0.2 }, { opacity: 0 }], { duration: 600, delay: 600 });
+    }
+    await wait(1250);
+  }, async () => {
+    for (const [i, p] of [[0, 'p1'], [1, 'p2']]) A(S[p].r, [{ transform: 'none' }, { transform: 'translateY(-115%)' }], { ...OUT, duration: 380, delay: i * 60 });
+    await A($('.tp-center', topEl), [{ transform: 'none' }, { transform: 'translateY(-110%)' }], { ...OUT, duration: 300, delay: 200 });
+  });
+
+  const showBottom = toggler(botEl, async () => {
+    A(botEl, [{ transform: 'translateX(-50%) translateY(110%)' }, { transform: 'translateX(-50%)' }], { duration: 650, delay: 250, easing: E.out });
+    A($('.bt-logo', botEl), [{ transform: 'rotate(-270deg) scale(.2)' }, { transform: 'none' }], { duration: 800, delay: 400, easing: E.back });
+    A($('.event-text', botEl), [{ transform: 'translateY(100%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: 550 });
+    await wait(1200);
+  }, async () => {
+    await A(botEl, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(-50%) translateY(110%)' }], { ...OUT, duration: 380 });
+  });
+
+  const cornerToggle = el => toggler(el, async () => {
+    await A(el, [{ transform: 'translateY(140%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 550, delay: 500, easing: E.back });
+  }, async () => {
+    await A(el, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(140%)', opacity: 0 }], { ...OUT, duration: 300 });
+  });
+  const showCornerL = cornerToggle(cornerL), showCornerR = cornerToggle(cornerR);
+
+  const showCam = toggler(cam, async () => {
+    A($('.cam-glow', cam), [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 700 });
+    const end = drawFrame(cam);
+    A($('.cam-tab', cam), [{ transform: 'translateX(-30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: end - 300, easing: E.back });
+    await wait(end);
+  }, async () => {
+    const o = { ...OUT, duration: 280 };
+    A($('.cam-tab', cam), [{ opacity: 1 }, { opacity: 0, transform: 'translateX(-30px)' }], o);
+    $$('.corner', cam).forEach(c => A(c, [{ opacity: 1 }, { opacity: 0, transform: 'scale(1.8)' }], o));
+    A($('.cam-glow', cam), [{ opacity: 1 }, { opacity: 0 }], o);
+    for (const [sel, ax] of [['.edge.t', 'scaleX'], ['.edge.r', 'scaleY'], ['.edge.b', 'scaleX'], ['.edge.l', 'scaleY']])
+      A($(sel, cam), [{ transform: `${ax}(1)` }, { transform: `${ax}(0)` }], { ...o, duration: 380, delay: 120 });
+    await wait(520);
+  });
+
+  function renderGame(st, prev, first) {
+    const b = st.board || {};
+    setText($('.event-text', botEl), st.event || '', { animate: !first, autoWidth: true });
+    for (const [el, text] of [[cornerL, st.casters], [cornerR, st.social]]) {
+      el.classList.toggle('empty', !text);
+      setText($('.ci-text', el), text || '', { animate: !first, autoWidth: true });
+    }
+
+    const c = st.cam || {};
+    const w = Math.max(80, Number(c.w) || 400), h = Math.round(w * 9 / 16);
+    cam.style.setProperty('--x', (Number(c.x) || 0) + 'px');
+    cam.style.setProperty('--y', (Number(c.y) || 0) + 'px');
+    cam.style.setProperty('--w', w + 'px');
+    cam.style.setProperty('--h', h + 'px');
+    cam.classList.toggle('tab-top', (Number(c.y) || 0) + h + 50 > 1080);
+    $('.cam-label', cam).textContent = c.label || '';
+    $('.cam-tab', cam).classList.toggle('empty', !c.label);
+
+    showTop(b.show);
+    showBottom(b.show && b.bottom !== false);
+    showCornerL(b.show && b.corners !== false && !!st.casters);
+    showCornerR(b.show && b.corners !== false && !!st.social);
+    showCam(c.show);
+
+    if (!first && st.cmd?.id !== prev.cmd?.id && st.cmd?.name === 'intro') {
+      [showTop, showBottom, showCornerL, showCornerR, showCam].forEach(t => t.replay());
+    }
+  }
+
+  // =====================================================================
+  //  BREAK SCENE
+  // =====================================================================
+  const brk = $('#break');
+  let tickerText = null;
+  function setTicker(text) {
+    if (text === tickerText) return; tickerText = text;
+    const move = $('.tick-move', brk);
+    const items = (text || '').split('|').map(s => s.trim()).filter(Boolean);
+    move.innerHTML = '';
+    if (!items.length) return;
+    const runA = mk('span', 'run'), runB = mk('span', 'run');
+    move.append(runA, runB);
+    let guard = 0;
+    do { items.forEach(t => runA.append(mk('span', 'item', t))); } while (runA.offsetWidth < 1900 && ++guard < 20);
+    runB.innerHTML = runA.innerHTML;
+    move.style.setProperty('--dur', Math.max(10, runA.offsetWidth / 110) + 's');
+  }
+
+  async function breakIntro() {
+    cancelScripted(brk);
+    A($('.bg', brk), [{ opacity: 0, transform: 'scale(1.15)' }, { opacity: 1, transform: 'none' }], { duration: 1200 });
+    A($('.b-brand', brk), [{ transform: 'translateX(-80px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 800, delay: 200 });
+    A($('.b-round', brk), [{ transform: 'translateX(80px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 800, delay: 250 });
+    A($('.b-status', brk), [{ transform: 'translateY(-60px) scale(1.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 800, delay: 300, easing: E.back });
+    for (const [p, dx] of [['p1', -140], ['p2', 140]]) {
+      const s = S[p];
+      A(s.r, [{ transform: `translateX(${dx}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 900, delay: 350 });
+      drawFrame(s.cam, 450, 1.3);
+      A(s.plate, [{ clipPath: p === 'p1' ? 'polygon(100% 0,100% 0,100% 100%,100% 100%)' : 'polygon(0 0,0 0,0 100%,0 100%)' }, { clipPath: getComputedStyle(s.plate).clipPath }], { duration: 700, delay: 900, easing: E.out });
+      A(s.digits, [{ transform: 'translateY(100%) scale(1.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 1300, easing: E.snap });
+      A(s.flash, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], { duration: 600, delay: 1300 });
+    }
+    // VS slam
+    const vs = $('.vs-text', brk), ring = $('.vs-ring', brk);
+    A(vs, [{ transform: 'scale(5) rotate(-20deg)', opacity: 0 }, { transform: 'scale(.85) rotate(0)', opacity: 1, offset: 0.55 }, { transform: 'scale(1.05)', offset: 0.8 }, { transform: 'none', opacity: 1 }],
+      { duration: 650, delay: 1150, easing: 'cubic-bezier(.5,0,.75,0)' });
+    A(ring, [{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(3)', opacity: 0 }], { duration: 700, delay: 1520, fill: 'none' });
+    A(stage, [{ translate: '0 0' }, { translate: '-10px 6px' }, { translate: '9px -6px' }, { translate: '-6px 3px' }, { translate: '3px 0' }, { translate: '0 0' }], { duration: 380, delay: 1520, easing: 'linear' });
+    A($('.b-casters', brk), [{ transform: 'translateX(-50%) translateY(40px)', opacity: 0 }, { transform: 'translateX(-50%)', opacity: 1 }], { duration: 700, delay: 1500, easing: E.back });
+    A($('.b-ticker', brk), [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 700, delay: 1600 });
+  }
+
+  function renderBreak(st, prev, first) {
+    setText($('.status-text', brk), st.status, { animate: !first });
+    setText($('.b-event', brk), st.event, { animate: !first });
+    const words = `${st.event || ''} • `.repeat(4);
+    $$('.bg-words span', brk).forEach(sp => { sp.textContent = words; });
+    const cs = $('.b-casters', brk);
+    cs.classList.toggle('empty', !st.casters);
+    setText($('.casters-text', brk), st.casters, { animate: !first, autoWidth: true });
+    setTicker(st.ticker);
+    brk.classList.toggle('no-cams', !(st.brk && st.brk.cams));
+    for (const p of ['p1', 'p2']) S[p].initial.textContent = initials(st[p].name || (p === 'p1' ? 'PLAYER 1' : 'PLAYER 2')).slice(0, 1) || '?';
+    const od = $('.b-ondeck', brk);
+    od.classList.toggle('empty', !st.ondeck);
+    setText($('.ondeck-text', brk), st.ondeck || '', { animate: !first, autoWidth: true });
+    if (first) breakIntro();
+    else if (st.cmd?.id !== prev.cmd?.id && st.cmd?.name === 'intro') breakIntro();
+  }
+
+  // =====================================================================
+  //  MAIN RENDER
+  // =====================================================================
+  let prev = null;
+  function render(st) {
+    const first = !prev;
+    applyTheme(st.theme || {});
+    const firstTo = Math.ceil((Number(st.bestOf) || 0) / 2);
+    for (const p of ['p1', 'p2']) {
+      const d = st[p] || {};
+      const name = d.name || (p === 'p1' ? 'PLAYER 1' : 'PLAYER 2');
+      if (SCENE === 'game') {
+        // team tag sits inline before the name: "TEAM | NAME"
+        const tagHtml = d.tag === 'W' || d.tag === 'L' ? `<span class="wlt ${d.tag}">[${d.tag}]</span>` : '';
+        const html = (d.team ? `<span class="tm">${esc(d.team)}</span><span class="sep">|</span>` : '') + esc(name) + tagHtml;
+        setText(S[p].name, JSON.stringify([d.team || '', name, d.tag || '']), { animate: !first, html });
+      } else {
+        const tagHtml = d.tag === 'W' || d.tag === 'L' ? `<span class="wlt ${d.tag}">[${d.tag}]</span>` : '';
+        setText(S[p].name, JSON.stringify([name, d.tag || '']), { animate: !first, html: esc(name) + tagHtml });
+        setText(S[p].team, [d.team, d.pronouns].filter(Boolean).join('  ·  '), { animate: !first });
+        S[p].plate.classList.toggle('no-team', !d.team && !d.pronouns && !d.country && !d.teamLogo);
+      }
+      setFlag(S[p].flag, d.country, !first);
+      setTeamLogo(S[p].tlogo, d.teamLogo, !first);
+      setScore(p, Math.max(0, Number(d.score) || 0), !first);
+      setWL(p, d.tag, !first);
+      setWinner(p, firstTo > 0 && (Number(d.score) || 0) >= firstTo, !first);
+    }
+    setText(roundText, st.round || '', { animate: !first });
+    const boText = st.bestOf ? 'BO' + st.bestOf : (SCENE === 'game' ? 'VS' : '');
+    if (bo.textContent !== boText) {
+      bo.textContent = boText;
+      if (!first) A(bo, [{ transform: 'scale(1.6)', filter: 'brightness(2)' }, { transform: 'none', filter: 'none' }], { duration: 500, easing: E.back });
+    }
+    setLogo(st.logo || '', st.event, !first);
+    const sc = ['p1', 'p2'].map(p => Number(st[p]?.score) || 0);
+    const mp = firstTo > 1 && sc.some(v => v === firstTo - 1) && !sc.some(v => v >= firstTo);
+    const center = $('.tp-center', root);
+    if (center) {
+      const wasMp = center.classList.contains('mp');
+      center.classList.toggle('mp', mp);
+      if (mp && !wasMp && !first) A(center, [{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 500, easing: E.back });
+      const want = mp ? 'MATCH PT' : boText;
+      if (bo.textContent !== want) bo.textContent = want;
+    }
+
+    if (SCENE === 'game') renderGame(st, prev, first);
+    else renderBreak(st, prev, first);
+    prev = st;
+  }
+
+  Sync.on(render);
+})();

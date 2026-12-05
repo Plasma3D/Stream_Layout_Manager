@@ -1,0 +1,528 @@
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const get = (o, path) => path.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+  const patchOf = (path, val) => path.split('.').reduceRight((acc, k) => ({ [k]: acc }), val);
+
+  const ROUNDS = ['Pools', 'Winners Round 1', 'Winners Quarter-Finals', 'Winners Semi-Finals', 'Winners Finals',
+    'Losers Round 1', 'Losers Quarter-Finals', 'Losers Semi-Finals', 'Losers Finals', 'Grand Finals', 'Grand Finals Reset',
+    'Top 8', 'Exhibition', 'Casuals'];
+  const STATUSES = ['UP NEXT', 'STARTING SOON', 'BE RIGHT BACK', 'TECHNICAL PAUSE', 'THANKS FOR WATCHING'];
+  const THEMES = [
+    ['SF6 Neon', '#ff2e63', '#00d4ff', '#ffd600'],
+    ['Classic', '#e8202a', '#1e6bff', '#ffffff'],
+    ['Violet Gold', '#c084fc', '#22d3ee', '#fbbf24'],
+    ['Toxic', '#a3e635', '#f472b6', '#facc15'],
+    ['Inferno', '#ff5a1f', '#ffcc00', '#ff2e63'],
+    ['Ice', '#7dd3fc', '#a78bfa', '#e0f2fe'],
+  ];
+
+  let st = Sync.state;
+  const dirty = new Map();
+  const update = p => Sync.update(p);
+
+  // ---------- toast ----------
+  let toastT;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  // ---------- connection ----------
+  const CONN = {
+    connecting: 'Connecting…', live: 'Live · synced with OBS',
+    offline: 'Server offline · run start-overlay.bat', local: 'Local mode · this browser only',
+  };
+  Sync.onStatus(s => { const c = $('.conn'); c.className = 'conn ' + s; $('.conn-text').textContent = CONN[s] || s; });
+  if (!Sync.serverMode) $('.file-warn').hidden = false;
+
+  // ---------- OBS URLs + preview ----------
+  const urlGame = new URL('overlay.html', location.href).href;
+  const urlBreak = urlGame + '?scene=break';
+  $('#urlGame').textContent = urlGame;
+  $('#urlBreak').textContent = urlBreak;
+  $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    const text = $('#' + b.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); toast('Copied: ' + text); }
+    catch { toast('Copy failed: select the text manually'); }
+  }));
+  let previewScene = 'game';
+  function setPreview(scene) {
+    previewScene = scene;
+    $$('#previewSeg button').forEach(b => b.classList.toggle('on', b.dataset.scene === scene));
+    $('#previewFrame').src = `overlay.html?scene=${scene}&preview=1${$('#refBg').checked ? '&bg=sf6' : ''}`;
+  }
+  $('#refBg').addEventListener('change', () => setPreview(previewScene));
+  if (/Electron/.test(navigator.userAgent)) document.body.classList.add('app');
+  $$('#previewSeg button').forEach(b => b.addEventListener('click', () => setPreview(b.dataset.scene)));
+  setPreview('game');
+
+  // ---------- name history ----------
+  const HIST = 'sf6ov:history';
+  let hist = { names: [], teams: [] };
+  try { hist = { ...hist, ...JSON.parse(localStorage.getItem(HIST) || '{}') }; } catch { }
+  function remember(kind, v) {
+    v = (v || '').trim(); if (!v) return;
+    hist[kind] = [v, ...hist[kind].filter(x => x.toLowerCase() !== v.toLowerCase())].slice(0, 200);
+    localStorage.setItem(HIST, JSON.stringify(hist));
+    fillHistory();
+  }
+  function fillHistory() {
+    const names = [...new Set([...Object.values(typeof profiles === 'object' ? profiles : {}).map(x => x.name), ...hist.names])];
+    $('#nameHistory').innerHTML = names.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+    $('#teamHistory').innerHTML = hist.teams.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+  }
+
+
+  // ---------- saved player profiles ----------
+  const PROF = 'sf6ov:profiles';
+  const PROFILE_FIELDS = ['name', 'team', 'pronouns', 'country', 'teamLogo'];
+  let profiles = {};
+  try { profiles = JSON.parse(localStorage.getItem(PROF) || '{}') || {}; } catch { profiles = {}; }
+  const isDefaultName = n => !n || /^PLAYER [12]$/i.test(n.trim());
+  function saveProfiles() { localStorage.setItem(PROF, JSON.stringify(profiles)); renderProfiles(); fillHistory(); }
+  function learnProfiles(s) { // remember whoever is on screen
+    let changed = false;
+    for (const p of ['p1', 'p2']) {
+      const d = s[p]; if (isDefaultName(d.name)) continue;
+      const key = d.name.trim().toLowerCase();
+      const next = Object.fromEntries(PROFILE_FIELDS.map(f => [f, f === 'name' ? d.name.trim() : (d[f] || '')]));
+      if (JSON.stringify(profiles[key]) !== JSON.stringify(next)) { profiles[key] = next; changed = true; }
+    }
+    if (changed) saveProfiles();
+  }
+  function loadProfile(p, prof) {
+    for (const f of PROFILE_FIELDS) { dirty.delete(`${p}.${f}`); const i = $(`input[data-k="${p}.${f}"]`); if (i) i.classList.remove('dirty'); }
+    $('#applyBar').classList.toggle('show', dirty.size > 0);
+    update({ [p]: Object.fromEntries(PROFILE_FIELDS.map(f => [f, prof[f] || ''])) });
+    toast(`${prof.name} → ${p.toUpperCase()}`);
+  }
+  function renderProfiles() {
+    const q = ($('#profileSearch')?.value || '').trim().toLowerCase();
+    const list = Object.values(profiles).filter(x => !q || x.name.toLowerCase().includes(q) || (x.team || '').toLowerCase().includes(q))
+      .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 100);
+    const el = $('#profileList'); if (!el) return;
+    el.innerHTML = '';
+    for (const prof of list) {
+      const row = document.createElement('div'); row.className = 'prow';
+      const flag = document.createElement('img'); flag.className = 'pflag'; flag.alt = '';
+      if (prof.country) flag.src = `https://flagcdn.com/${prof.country}.svg`;
+      const info = document.createElement('div'); info.className = 'pinfo';
+      const b = document.createElement('b'); b.textContent = prof.name; info.append(b);
+      if (prof.team) { const t = document.createElement('span'); t.textContent = prof.team; info.append(t); }
+      const mkBtn = (cls, txt, fn) => { const x = document.createElement('button'); x.className = cls; x.textContent = txt; x.addEventListener('click', fn); return x; };
+      row.append(flag, info,
+        mkBtn('to1', '→ P1', () => loadProfile('p1', prof)),
+        mkBtn('to2', '→ P2', () => loadProfile('p2', prof)),
+        mkBtn('del', '✕', () => { if (confirm(`Delete saved player "${prof.name}"?`)) { delete profiles[prof.name.toLowerCase()]; saveProfiles(); } }));
+      el.append(row);
+    }
+  }
+  $('#profileSearch').addEventListener('input', renderProfiles);
+  $('#importProfiles').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const arr = JSON.parse(await f.text());
+      let n = 0;
+      for (const x of Array.isArray(arr) ? arr : Object.values(arr)) {
+        if (!x || typeof x.name !== 'string' || !x.name.trim()) continue;
+        profiles[x.name.trim().toLowerCase()] = Object.fromEntries(PROFILE_FIELDS.map(k => [k, String(x[k] || '').trim()]));
+        n++;
+      }
+      saveProfiles(); toast(`Imported ${n} players`);
+    } catch { toast('That file is not a player list'); }
+  });
+
+  // ---------- buffered text fields ----------
+  const textInputs = $$('input[data-k]:not([data-live]):not([type=checkbox])');
+  function markDirty(inp) {
+    const k = inp.dataset.k, cur = get(st, k) ?? '';
+    if (inp.value !== String(cur)) dirty.set(k, inp.value); else dirty.delete(k);
+    inp.classList.toggle('dirty', dirty.has(k));
+    $('#applyBar').classList.toggle('show', dirty.size > 0);
+  }
+  function apply() {
+    if (!dirty.size) return;
+    let patch = {};
+    for (const [k, v] of dirty) {
+      patch = Sync.merge(patch, patchOf(k, v));
+      if (/^p[12]\.name$/.test(k)) remember('names', v);
+      if (/^p[12]\.team$/.test(k)) remember('teams', v);
+    }
+    // new name typed: fill team / pronouns / country / logo from the saved profile,
+    // or clear the previous player's details if it is someone new
+    for (const p of ['p1', 'p2']) {
+      const nm = patch[p]?.name;
+      if (nm == null || nm.trim().toLowerCase() === String(st[p].name).trim().toLowerCase()) continue;
+      const prof = profiles[nm.trim().toLowerCase()];
+      for (const f of PROFILE_FIELDS) {
+        if (f === 'name' || dirty.has(`${p}.${f}`)) continue;
+        patch[p][f] = prof ? (prof[f] ?? '') : '';
+      }
+      if (prof) toast(`Loaded saved player: ${prof.name}`);
+    }
+    dirty.clear();
+    textInputs.forEach(i => i.classList.remove('dirty'));
+    $('#applyBar').classList.remove('show');
+    update(patch);
+  }
+  function revert() {
+    dirty.clear();
+    textInputs.forEach(i => { i.classList.remove('dirty'); i.value = get(st, i.dataset.k) ?? ''; });
+    $('#applyBar').classList.remove('show');
+  }
+  textInputs.forEach(inp => {
+    inp.addEventListener('input', () => markDirty(inp));
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); apply(); inp.blur(); }
+      if (e.key === 'Escape') { revert(); inp.blur(); }
+    });
+  });
+
+  // ---------- live fields (sliders, colours, switches) ----------
+  const pending = {}; let raf = 0;
+  function liveUpdate(k, v) {
+    Object.assign(pending, { [k]: v });
+    if (!raf) raf = requestAnimationFrame(() => {
+      raf = 0; let patch = {};
+      for (const [kk, vv] of Object.entries(pending)) patch = Sync.merge(patch, patchOf(kk, vv));
+      for (const kk of Object.keys(pending)) delete pending[kk];
+      update(patch);
+    });
+  }
+  $$('input[data-k][data-live]').forEach(inp => {
+    const k = inp.dataset.k;
+    if (inp.type === 'checkbox') inp.addEventListener('change', () => update(patchOf(k, inp.checked)));
+    else inp.addEventListener('input', () => liveUpdate(k, inp.dataset.num != null ? Number(inp.value) : inp.value));
+  });
+
+  // ---------- actions ----------
+  const firstTo = () => (Number(st.bestOf) > 0 ? Math.ceil(Number(st.bestOf) / 2) : 99);
+  function addScore(p, d) {
+    const cur = Number(st[p].score) || 0, cap = firstTo();
+    if (d > 0 && cur >= cap) return toast(`${st[p].name} already has ${cap} (BO${st.bestOf})`);
+    if (d < 0 && cur <= 0) return;
+    Sync.add(`${p}.score`, d, 0, cap);
+  }
+  function nextSet() {
+    apply();
+    const gf = /GRAND/i.test(st.round);
+    update({ p1: { score: 0, ...(gf ? {} : { tag: '' }) }, p2: { score: 0, ...(gf ? {} : { tag: '' }) } });
+    toast('Ready for the next set');
+  }
+  function swap() {
+    apply();
+    update({ p1: { ...st.p2 }, p2: { ...st.p1 } });
+    toast('Sides swapped');
+  }
+  function resetScores() { update({ p1: { score: 0 }, p2: { score: 0 } }); toast('Scores reset'); }
+  function toggle(k) { update(patchOf(k, !get(st, k))); }
+
+  const ACTIONS = {
+    apply, revert, swap, resetScores, nextSet,
+    exportProfiles: () => {
+      const blob = new Blob([JSON.stringify(Object.values(profiles), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sf6-players.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    },
+    intro: () => { update({ cmd: { name: 'intro', id: Date.now() } }); toast('Replaying intro'); },
+    clearLogo: () => update({ logo: '' }),
+    resetAll: () => { if (confirm('Reset every field, color and layout setting to defaults?')) { Sync.reset(); toast('Everything reset'); } },
+  };
+  $$('[data-act]').forEach(b => b.addEventListener('click', () => ACTIONS[b.dataset.act]?.()));
+  $$('[data-score]').forEach(b => b.addEventListener('click', () => { const [p, d] = b.dataset.score.split(':'); addScore(p, Number(d)); }));
+  $$('[data-toggle]').forEach(b => b.addEventListener('click', () => toggle(b.dataset.toggle)));
+  $$('[data-wl]').forEach(seg => seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (b) update({ [seg.dataset.wl]: { tag: b.dataset.v } });
+  }));
+  $('#boSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) update({ bestOf: Number(b.dataset.v) }); });
+
+  // chips
+  function chips(el, list, key, extra) {
+    el.innerHTML = '';
+    for (const v of list) {
+      const b = document.createElement('button'); b.textContent = v; b.dataset.v = v.toUpperCase();
+      b.addEventListener('click', () => {
+        dirty.delete(key); const inp = $(`input[data-k="${key}"]`); inp.classList.remove('dirty');
+        $('#applyBar').classList.toggle('show', dirty.size > 0);
+        update(Sync.merge({ [key]: v.toUpperCase() }, extra ? extra(v) : {}));
+      });
+      el.append(b);
+    }
+  }
+  chips($('#roundChips'), ROUNDS, 'round', v => {
+    if (v === 'Grand Finals' && !st.p1.tag && !st.p2.tag) return { p1: { tag: 'W' }, p2: { tag: 'L' } };
+    if (v === 'Grand Finals Reset') return { p1: { tag: 'L' }, p2: { tag: 'L' } };
+    if (!v.startsWith('Grand')) return { p1: { tag: '' }, p2: { tag: '' } };
+    return {};
+  });
+  chips($('#statusChips'), STATUSES, 'status');
+
+  // camera presets
+  $$('#camPresets button').forEach(b => b.addEventListener('click', () => {
+    // 192x108 over SF6's character portrait: the only in-game spot that hides no gameplay info
+    const pos = { p1: [0, 0], p2: [1920 - 192, 0] }[b.dataset.cam];
+    update({ cam: { x: pos[0], y: pos[1], w: 192, show: true } });
+  }));
+
+  // themes
+  for (const [name, p1, p2, acc] of THEMES) {
+    const b = document.createElement('button');
+    b.innerHTML = `<span class="sw"><i style="background:${p1}"></i><i style="background:${p2}"></i><i style="background:${acc}"></i></span>${name}`;
+    b.addEventListener('click', () => update({ theme: { p1, p2, accent: acc } }));
+    $('#themes').append(b);
+  }
+
+  // logo upload
+  async function uploadLogo(file) {
+    if (!file || !file.type.startsWith('image/')) return toast('That is not an image file');
+    try { const url = await Sync.upload(file); update({ logo: url }); toast('Logo updated'); }
+    catch (e) { toast('Upload failed: ' + e.message); }
+  }
+  $('#logoFile').addEventListener('change', e => { uploadLogo(e.target.files[0]); e.target.value = ''; });
+  const drop = $('#logoDrop');
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); uploadLogo(e.dataTransfer.files[0]); });
+
+  // countries
+  const byCode = new Map(COUNTRIES.map(c => [c.code, c]));
+  const label = c => `${c.name} (${c.code.toUpperCase()})`;
+  $('#countryList').innerHTML = COUNTRIES.map(c => `<option value="${label(c)}">`).join('');
+  function parseCountry(v) {
+    v = v.trim(); if (!v) return '';
+    const m = /\(([a-z-]+)\)\s*$/i.exec(v);
+    if (m && byCode.has(m[1].toLowerCase())) return m[1].toLowerCase();
+    const lc = v.toLowerCase();
+    if (byCode.has(lc)) return lc;
+    const hit = COUNTRIES.find(c => c.name.toLowerCase() === lc) || COUNTRIES.find(c => c.name.toLowerCase().startsWith(lc));
+    return hit ? hit.code : null;
+  }
+  $$('[data-country]').forEach(inp => {
+    const commit = () => {
+      const code = parseCountry(inp.value);
+      if (code === null) { toast('Country not found'); inp.value = byCode.has(st[inp.dataset.country].country) ? label(byCode.get(st[inp.dataset.country].country)) : ''; return; }
+      inp.value = code ? label(byCode.get(code)) : '';
+      if (code !== st[inp.dataset.country].country) update({ [inp.dataset.country]: { country: code } });
+    };
+    inp.addEventListener('change', commit);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(); inp.blur(); } });
+  });
+
+  // team logos
+  $$('[data-tl-file]').forEach(inp => inp.addEventListener('change', async () => {
+    const p = inp.dataset.tlFile, file = inp.files[0]; inp.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    try { const url = await Sync.upload(file, p + 'team'); update({ [p]: { teamLogo: url } }); toast('Team logo updated'); }
+    catch (e) { toast('Upload failed: ' + e.message); }
+  }));
+  $$('[data-tl-clear]').forEach(b => b.addEventListener('click', () => update({ [b.dataset.tlClear]: { teamLogo: '' } })));
+
+  // keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest('input, textarea, select')) return;
+    const d = e.shiftKey ? -1 : 1;
+    switch (e.code) {
+      case 'Digit1': case 'Numpad1': addScore('p1', d); break;
+      case 'Digit2': case 'Numpad2': addScore('p2', d); break;
+      case 'KeyS': swap(); break;
+      case 'KeyR': resetScores(); break;
+      case 'KeyN': nextSet(); break;
+      case 'KeyH': toggle('board.show'); break;
+      case 'KeyC': toggle('cam.show'); break;
+      default: return;
+    }
+    e.preventDefault();
+  });
+
+  // ---------- render state into the panel ----------
+  const OUT = {
+    'cam.w': v => v + 'px', 'cam.x': v => v + 'px', 'cam.y': v => v + 'px',
+  };
+  let prevScores = {};
+  function render(s) {
+    st = s;
+    learnProfiles(s);
+    const ds = document.documentElement.style;
+    ds.setProperty('--p1', s.theme.p1); ds.setProperty('--p2', s.theme.p2); ds.setProperty('--accent', s.theme.accent);
+
+    textInputs.forEach(i => { if (!dirty.has(i.dataset.k) && document.activeElement !== i) i.value = get(s, i.dataset.k) ?? ''; });
+    $$('input[data-k][data-live]').forEach(i => {
+      const v = get(s, i.dataset.k);
+      if (i.type === 'checkbox') i.checked = !!v;
+      else if (document.activeElement !== i) i.value = v ?? '';
+    });
+    $$('output[data-out]').forEach(o => { const k = o.dataset.out; o.textContent = OUT[k] ? OUT[k](get(s, k)) : get(s, k); });
+
+    for (const p of ['p1', 'p2']) {
+      const el = $('#' + p + 'Score');
+      el.textContent = s[p].score;
+      if (prevScores[p] !== undefined && prevScores[p] !== s[p].score) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+      el.closest('.player').querySelector('.score-num').style.setProperty('--pc', `var(--${p})`);
+      prevScores[p] = s[p].score;
+      $$(`[data-wl="${p}"] button`).forEach(b => b.classList.toggle('on', b.dataset.v === (s[p].tag || '')));
+    }
+    $$('#boSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.v) === Number(s.bestOf)));
+    $$('[data-toggle]').forEach(b => b.classList.toggle('on', !!get(s, b.dataset.toggle)));
+    $$('#roundChips button').forEach(b => b.classList.toggle('on', b.dataset.v === String(s.round).toUpperCase()));
+    $$('#statusChips button').forEach(b => b.classList.toggle('on', b.dataset.v === String(s.status).toUpperCase()));
+
+    $$('[data-country]').forEach(inp => {
+      if (document.activeElement === inp) return;
+      const c = byCode.get(s[inp.dataset.country].country);
+      inp.value = c ? label(c) : '';
+    });
+    $$('[data-tl-thumb]').forEach(img => {
+      const u = s[img.dataset.tlThumb].teamLogo;
+      if (u) { if (img.getAttribute('src') !== u) img.src = u; } else img.removeAttribute('src');
+    });
+    const thumb = $('#logoThumb');
+    if (s.logo) { if (thumb.getAttribute('src') !== s.logo) thumb.src = s.logo; } else thumb.removeAttribute('src');
+
+    const w = Number(s.cam.w) || 400, h = Math.round(w * 9 / 16);
+    $('#camHint').innerHTML = `In OBS, put your webcam <b>under</b> the overlay at position <b>${s.cam.x}, ${s.cam.y}</b> with bounding box <b>${w} × ${h}</b>.`;
+  }
+  // used by the desktop app's global hotkeys (work while OBS has focus)
+  window.SF6Actions = { addScore, swap, resetScores, nextSet, toggle };
+
+  // ---------- start.gg ----------
+  const SGG_STATE = { 1: ['Waiting', ''], 2: ['Live', 'live'], 4: ['Ready', ''], 6: ['Called', 'called'], 7: ['Queued', ''] };
+  const COUNTRY_ALIAS = {
+    'usa': 'us', 'united states of america': 'us', 'uk': 'gb', 'great britain': 'gb', 'korea': 'kr', 'korea, republic of': 'kr',
+    'republic of korea': 'kr', 'czech republic': 'cz', 'russian federation': 'ru', 'viet nam': 'vn', 'taiwan, province of china': 'tw',
+    'hong kong sar': 'hk', 'türkiye': 'tr', 'turkiye': 'tr', 'the netherlands': 'nl', 'holland': 'nl', 'uae': 'ae',
+  };
+  function countryCode(v) {
+    v = String(v || '').trim().toLowerCase(); if (!v) return '';
+    if (byCode.has(v)) return v;
+    if (COUNTRY_ALIAS[v]) return COUNTRY_ALIAS[v];
+    return COUNTRIES.find(c => c.name.toLowerCase() === v)?.code || '';
+  }
+  async function sgg(route, body) {
+    const r = await fetch('/api/startgg/' + route, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `Error ${r.status}`);
+    return j;
+  }
+  // start.gg player + any saved profile (keeps your uploaded team logo)
+  function sggProfile(p) {
+    const saved = profiles[p.name.toLowerCase()] || {};
+    return {
+      name: p.name, team: p.team || saved.team || '', pronouns: p.pronouns || saved.pronouns || '',
+      country: countryCode(p.country) || saved.country || '', teamLogo: saved.teamLogo || '',
+    };
+  }
+  let sggSets = [], sggTimer = 0;
+  function sggShow(connected, user) {
+    $('#sggConnect').hidden = connected; $('#sggMain').hidden = !connected;
+    const s = $('#sggStatus'); s.textContent = connected ? `Connected as ${user}` : 'Not connected'; s.classList.toggle('ok', connected);
+  }
+  function renderSggEvent() {
+    const g = st.sgg || {};
+    $('#sggEvent').innerHTML = '';
+    if (!g.eventId) { $('#sggEvent').textContent = 'No event loaded yet.'; return; }
+    const b = document.createElement('b'); b.textContent = g.event;
+    $('#sggEvent').append(b, document.createTextNode(` · ${g.tournament}`));
+  }
+  function renderSggSets() {
+    const q = $('#sggFilter').value.trim().toLowerCase();
+    const el = $('#sggSets'); el.innerHTML = '';
+    const list = sggSets.filter(s => !q || [s.round, s.stream, s.p1.name, s.p2.name, s.p1.team, s.p2.team].join(' ').toLowerCase().includes(q));
+    if (!list.length && st.sgg?.eventId) { el.innerHTML = '<div class="obs-hint">No open sets right now. Sets appear here once both players are known.</div>'; return; }
+    for (const s of list) {
+      const row = document.createElement('div'); row.className = 'prow';
+      const info = document.createElement('div'); info.className = 'pinfo';
+      const rnd = document.createElement('span'); rnd.className = 'rnd';
+      rnd.textContent = [s.round, s.identifier && `Set ${s.identifier}`, s.bestOf && `BO${s.bestOf}`].filter(Boolean).join(' · ');
+      const [lbl, cls] = SGG_STATE[s.state] || ['', ''];
+      if (lbl) { const bd = document.createElement('span'); bd.className = 'badge ' + cls; bd.textContent = lbl; rnd.append(bd); }
+      if (s.stream) { const bd = document.createElement('span'); bd.className = 'badge'; bd.textContent = '📺 ' + s.stream; rnd.append(bd); }
+      const vs = document.createElement('div'); vs.className = 'vs-line';
+      const i = document.createElement('i'); i.textContent = 'vs';
+      vs.append(document.createTextNode(s.p1.name), i, document.createTextNode(s.p2.name));
+      info.append(rnd, vs);
+      const mkBtn = (cls2, txt, fn) => { const x = document.createElement('button'); x.className = cls2; x.textContent = txt; x.addEventListener('click', fn); return x; };
+      row.append(info, mkBtn('ld', 'Load', () => sggLoadSet(s)), mkBtn('', 'On deck', () => { update({ ondeck: `${s.p1.name} vs ${s.p2.name}` }); toast('On deck updated'); }));
+      el.append(row);
+    }
+  }
+  function sggLoadSet(s) {
+    apply();
+    const round = s.round.toUpperCase();
+    const gfReset = /GRAND FINAL RESET/.test(round), gf = /GRAND FINAL/.test(round) && !gfReset;
+    // in Grand Finals start.gg lists the winners-side player first
+    const tags = gfReset ? ['L', 'L'] : gf ? ['W', 'L'] : ['', ''];
+    for (const f of PROFILE_FIELDS) for (const p of ['p1', 'p2']) { dirty.delete(`${p}.${f}`); const inp = $(`input[data-k="${p}.${f}"]`); if (inp) inp.classList.remove('dirty'); }
+    dirty.delete('round'); $('#applyBar').classList.toggle('show', dirty.size > 0);
+    update({
+      p1: { ...sggProfile(s.p1), score: 0, tag: tags[0] }, p2: { ...sggProfile(s.p2), score: 0, tag: tags[1] },
+      round, ...([1, 3, 5, 7].includes(s.bestOf) ? { bestOf: s.bestOf } : {}),
+    });
+    toast(`Loaded: ${s.p1.name} vs ${s.p2.name}`);
+  }
+  async function sggRefresh(quiet) {
+    const id = st.sgg?.eventId; if (!id) return;
+    try { sggSets = await sgg('sets?eventId=' + encodeURIComponent(id)); renderSggSets(); if (!quiet) toast(`${sggSets.length} open sets`); }
+    catch (e) { if (!quiet) toast('start.gg: ' + e.message); }
+  }
+  function sggChooseEvent(data, ev) {
+    update({ sgg: { eventId: ev.id, event: ev.name, tournament: data.tournament, logo: data.logo || '' } });
+    $('#sggEvents').innerHTML = '';
+    setTimeout(() => { renderSggEvent(); sggRefresh(); }, 50);
+  }
+  Object.assign(ACTIONS, {
+    sggConnect: async () => {
+      const t = $('#sggToken').value.trim(); if (!t) return toast('Paste your token first');
+      try { const r = await sgg('token', { token: t }); $('#sggToken').value = ''; sggShow(true, r.user); toast('start.gg connected'); renderSggEvent(); sggRefresh(true); }
+      catch (e) { toast(e.message); }
+    },
+    sggDisconnect: async () => {
+      if (!confirm('Disconnect start.gg and forget the token on this PC?')) return;
+      await sgg('token', { token: '' }).catch(() => { }); sggShow(false); sggSets = []; renderSggSets();
+    },
+    sggLookup: async () => {
+      try {
+        const data = await sgg('lookup', { url: $('#sggUrl').value });
+        if (data.event) return sggChooseEvent(data, data.event);
+        const box = $('#sggEvents'); box.innerHTML = '';
+        if (!data.events.length) return toast('That tournament has no events');
+        toast('Pick the event');
+        for (const ev of data.events) {
+          const b = document.createElement('button'); b.textContent = ev.game ? `${ev.name} (${ev.game})` : ev.name;
+          b.addEventListener('click', () => sggChooseEvent(data, ev)); box.append(b);
+        }
+      } catch (e) { toast(e.message); }
+    },
+    sggRefresh: () => sggRefresh(false),
+    sggImport: async () => {
+      if (!st.sgg?.eventId) return toast('Load an event first');
+      toast('Importing players…');
+      try {
+        const list = await sgg('entrants?eventId=' + encodeURIComponent(st.sgg.eventId));
+        for (const p of list) profiles[p.name.toLowerCase()] = sggProfile(p);
+        saveProfiles(); toast(`Imported ${list.length} players into Saved players`);
+      } catch (e) { toast('start.gg: ' + e.message); }
+    },
+    sggBrand: () => {
+      if (!st.sgg?.tournament) return toast('Load an event first');
+      update({ event: st.sgg.tournament.toUpperCase(), ...(st.sgg.logo ? { logo: st.sgg.logo } : {}) });
+      toast('Tournament name and logo applied');
+    },
+  });
+  $('#sggFilter').addEventListener('input', renderSggSets);
+  $('#sggUrl').addEventListener('keydown', e => { if (e.key === 'Enter') ACTIONS.sggLookup(); });
+  $('#sggToken').addEventListener('keydown', e => { if (e.key === 'Enter') ACTIONS.sggConnect(); });
+  if (Sync.serverMode) {
+    sgg('status').then(r => { sggShow(r.connected, r.user); renderSggEvent(); if (r.connected) sggRefresh(true); })
+      .catch(() => sggShow(false));
+    sggTimer = setInterval(() => { if (!$('#sggMain').hidden && !document.hidden) sggRefresh(true); }, 30000);
+  } else {
+    $('#sggStatus').textContent = 'Needs the desktop app';
+  }
+
+  Sync.on(render);
+  render(Sync.state);
+  fillHistory();
+  renderProfiles();
+})();

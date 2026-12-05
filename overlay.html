@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SF6 Overlay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800;900&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+<div id="stage">
+
+  <!-- ================= IN-GAME SCENE ================= -->
+  <section id="game">
+    <div id="top" class="hidden">
+      <div class="tp p1" data-side="p1">
+        <div class="plate">
+          <div class="plate-bg"></div><div class="plate-stripes"></div><div class="sheen"></div>
+          <div class="plate-content">
+            <div class="flag"><img alt=""><span class="cc"></span></div>
+            <div class="tlogo"><img alt=""></div>
+            <span class="txtbox name"></span>
+          </div>
+          <div class="win-ribbon">WINNER</div>
+        </div>
+        <div class="score"><div class="score-bg"></div><div class="digits"></div><div class="flash"></div><div class="fx"></div></div>
+      </div>
+      <div class="tp-center"><span class="txtbox round-text"></span><span class="bo"></span></div>
+      <div class="tp p2" data-side="p2">
+        <div class="plate">
+          <div class="plate-bg"></div><div class="plate-stripes"></div><div class="sheen"></div>
+          <div class="plate-content">
+            <div class="flag"><img alt=""><span class="cc"></span></div>
+            <div class="tlogo"><img alt=""></div>
+            <span class="txtbox name"></span>
+          </div>
+          <div class="win-ribbon">WINNER</div>
+        </div>
+        <div class="score"><div class="score-bg"></div><div class="digits"></div><div class="flash"></div><div class="fx"></div></div>
+      </div>
+    </div>
+
+    <div id="bottom" class="hidden">
+      <div class="bt-logo"><img class="logo" alt=""><span class="logo-fallback"></span></div>
+      <span class="txtbox event-text"></span>
+    </div>
+
+    <div class="corner-info cl hidden empty"><span class="mic"></span><span class="txtbox ci-text"></span></div>
+    <div class="corner-info cr hidden empty"><span class="txtbox ci-text"></span></div>
+
+    <div id="cam" class="hidden">
+      <div class="cam-glow"></div>
+      <i class="edge t"></i><i class="edge r"></i><i class="edge b"></i><i class="edge l"></i>
+      <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+      <div class="cam-tab"><span class="dot"></span><span class="cam-label"></span></div>
+    </div>
+  </section>
+
+  <!-- ================= BREAK / VERSUS SCENE ================= -->
+  <section id="break">
+    <div class="bg">
+      <div class="bg-base"></div>
+      <div class="bg-splat s1"></div><div class="bg-splat s2"></div><div class="bg-splat s3"></div>
+      <div class="bg-words w1"><span></span><span></span></div>
+      <div class="bg-words w2"><span></span><span></span></div>
+      <div class="bg-stripes"></div>
+      <div class="bg-floor"></div>
+      <div class="bg-vignette"></div>
+    </div>
+
+    <header class="b-head">
+      <div class="b-brand">
+        <div class="b-logo"><img class="logo" alt=""><span class="logo-fallback"></span></div>
+        <div class="b-event txtbox"></div>
+      </div>
+      <div class="b-status"><span class="txtbox status-text"></span><i class="b-status-bar"></i></div>
+      <div class="b-round"><span class="txtbox round-text"></span><span class="bo"></span></div>
+    </header>
+
+    <div class="b-player p1" data-side="p1">
+      <div class="b-cam"><i class="edge t"></i><i class="edge r"></i><i class="edge b"></i><i class="edge l"></i>
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <div class="b-nocam"><span class="initial"></span></div>
+      </div>
+      <div class="b-plate">
+        <div class="b-names"><div class="b-meta"><div class="flag"><img alt=""><span class="cc"></span></div><div class="tlogo"><img alt=""></div><span class="txtbox team"></span></div><span class="txtbox name"></span></div>
+        <div class="b-score"><div class="digits"></div><div class="flash"></div><div class="fx"></div></div>
+        <div class="wl"></div>
+      </div>
+    </div>
+
+    <div class="b-vs"><span class="vs-text" data-t="VS">VS</span><i class="vs-ring"></i></div>
+
+    <div class="b-player p2" data-side="p2">
+      <div class="b-cam"><i class="edge t"></i><i class="edge r"></i><i class="edge b"></i><i class="edge l"></i>
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <div class="b-nocam"><span class="initial"></span></div>
+      </div>
+      <div class="b-plate">
+        <div class="b-score"><div class="digits"></div><div class="flash"></div><div class="fx"></div></div>
+        <div class="b-names"><div class="b-meta"><div class="flag"><img alt=""><span class="cc"></span></div><div class="tlogo"><img alt=""></div><span class="txtbox team"></span></div><span class="txtbox name"></span></div>
+        <div class="wl"></div>
+      </div>
+    </div>
+
+    <div class="b-casters"><span class="mic"></span><span class="txtbox casters-text"></span></div>
+
+    <div class="b-ondeck"><span class="od-label">ON DECK</span><span class="txtbox ondeck-text"></span></div>
+
+    <footer class="b-ticker"><div class="tick-label">LIVE</div><div class="tick-track"><div class="tick-move"></div></div></footer>
+  </section>
+</div>
+
+<script src="sync.js"></script>
+<script src="overlay.js"></script>
+</body>
+</html>

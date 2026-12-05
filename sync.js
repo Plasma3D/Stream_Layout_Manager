@@ -1,0 +1,130 @@
+// Shared state + live sync between the control panel and the overlays.
+// Server mode (http://localhost:3005): Server-Sent Events + POST.
+// File mode (opened straight from disk): localStorage + BroadcastChannel (same browser only).
+(function () {
+  const DEFAULT_STATE = {
+    p1: { name: 'PLAYER 1', team: '', pronouns: '', country: '', teamLogo: '', score: 0, tag: '' },
+    p2: { name: 'PLAYER 2', team: '', pronouns: '', country: '', teamLogo: '', score: 0, tag: '' },
+    round: 'WINNERS ROUND 1',
+    bestOf: 3,
+    event: 'FIGHT NIGHT',
+    logo: '',
+    casters: '',
+    social: '',
+    ondeck: '',
+    ticker: 'Welcome to the stream! Follow for more tournament action.',
+    status: 'UP NEXT',
+    board: { show: true, bottom: true, corners: true },
+    cam: { show: false, x: 40, y: 190, w: 384, label: '' },
+    brk: { cams: true },
+    theme: { p1: '#ff2e63', p2: '#00d4ff', accent: '#ffd600' },
+    sgg: { eventId: '', event: '', tournament: '', logo: '' },
+    cmd: { name: '', id: 0 },
+  };
+
+  const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+  function merge(a, b) {
+    const out = { ...(isObj(a) ? a : {}) };
+    for (const k of Object.keys(isObj(b) ? b : {})) {
+    if ((b[k] === null || b[k] === undefined) && isObj(out[k])) continue; // ignore broken values
+    out[k] = isObj(b[k]) && isObj(out[k]) ? merge(out[k], b[k]) : b[k];
+  }
+    return out;
+  }
+  const clone = o => JSON.parse(JSON.stringify(o));
+
+  const serverMode = location.protocol.startsWith('http');
+  const KEY = 'sf6ov:state';
+  const me = Math.random().toString(36).slice(2);
+  let seq = 0;
+  let raw = {};
+  let state = merge(DEFAULT_STATE, {});
+  const listeners = new Set();
+  const statusListeners = new Set();
+  let status = 'connecting';
+
+  function setStatus(s) { status = s; statusListeners.forEach(f => f(s)); }
+  function apply(next) {
+    raw = next || {};
+    state = merge(DEFAULT_STATE, raw);
+    listeners.forEach(f => f(state));
+  }
+
+  let bc = null;
+  if (serverMode && /[?&]snap=1/.test(location.search)) {
+    // one-shot render for screenshots: no live connection
+    fetch('/api/state').then(r => r.json()).then(s => { setStatus('live'); apply(s); });
+  } else if (serverMode) {
+    const es = new EventSource('/api/events');
+    es.onopen = () => {
+      setStatus('live');
+      // changes made while the server was down: push them now instead of losing them
+      if (unsynced) { unsynced = false; post({ replace: true, patch: raw }); }
+    };
+    es.onerror = () => setStatus('offline');
+    es.onmessage = e => {
+      const msg = JSON.parse(e.data);
+      if (msg.from === me && msg.seq < seq) return; // stale echo of our own change
+      setStatus('live');
+      apply(msg.state);
+    };
+  } else {
+    try { raw = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { raw = {}; }
+    state = merge(DEFAULT_STATE, raw);
+    try { bc = new BroadcastChannel(KEY); bc.onmessage = e => apply(e.data); } catch { }
+    window.addEventListener('storage', e => { if (e.key === KEY && e.newValue) apply(JSON.parse(e.newValue)); });
+    setTimeout(() => { setStatus('local'); apply(raw); }, 0);
+  }
+
+  let unsynced = false;
+  function post(body) {
+    seq++;
+    return fetch('/api/state', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...body, from: me, seq }),
+    }).then(r => { if (!r.ok) throw new Error(r.status); }).catch(() => { unsynced = true; setStatus('offline'); });
+  }
+
+  // relative change, e.g. add('p1.score', 1, 0, 3): safe when two panels press at once
+  function add(path, delta, min, max) {
+    const keys = path.split('.'), last = keys.pop();
+    const next = JSON.parse(JSON.stringify(raw));
+    let o = next; for (const k of keys) { if (!isObj(o[k])) o[k] = {}; o = o[k]; }
+    const cur = Number(o[last] ?? keys.reduce((a, k) => a?.[k], DEFAULT_STATE)?.[last]) || 0;
+    o[last] = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, cur + delta));
+    if (serverMode) { apply(next); post({ ops: [{ add: path, delta, min, max }] }); }
+    else update({}, false, next);
+  }
+
+  function update(patch, replace = false, whole = null) {
+    const next = whole || (replace ? patch : merge(raw, patch));
+    apply(next);
+    if (serverMode) {
+      post(replace ? { replace: true, patch: next } : { patch });
+    } else {
+      localStorage.setItem(KEY, JSON.stringify(next));
+      if (bc) bc.postMessage(next);
+    }
+  }
+
+  async function upload(file, slot = 'logo') {
+    if (serverMode) {
+      const r = await fetch('/api/upload?slot=' + encodeURIComponent(slot), { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Upload failed');
+      return j.url;
+    }
+    return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(file); });
+  }
+
+  window.Sync = {
+    DEFAULT_STATE: clone(DEFAULT_STATE),
+    get state() { return state; },
+    get status() { return status; },
+    serverMode,
+    on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    onStatus(fn) { statusListeners.add(fn); fn(status); return () => statusListeners.delete(fn); },
+    update, add, upload, merge, clone,
+    reset() { update({}, true); },
+  };
+})();
