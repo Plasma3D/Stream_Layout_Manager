@@ -1,5 +1,8 @@
-/* Auto score panel: connects to OBS, samples the game source ~4x a second,
-   feeds the tracker and adds games through the same path as the +1 buttons. */
+/* OBS tab: one OBS WebSocket connection for
+   - scene buttons (live scene marked, follows OBS when you switch there),
+   - auto score (samples the game source ~4x a second, feeds the tracker, adds games
+     through the same path as the +1 buttons),
+   - auto switch (set over -> break scene, next fight -> game scene). */
 (function () {
   'use strict';
   const $ = s => document.querySelector(s);
@@ -9,14 +12,19 @@
   const save = () => localStorage.setItem(KEY, JSON.stringify(cfg));
 
   const el = { on: $('#autoOn'), url: $('#autoUrl'), pass: $('#autoPass'), src: $('#autoSource'), btn: $('#autoConnect'), status: $('#autoStatus'),
-    hp1: $('#arHp1'), hp2: $('#arHp2'), rounds: $('#arRounds'), bar: $('#autoBar'), msg: $('#autoMsg'), btns: $('#autoBtns') };
-  el.url.value = cfg.url || 'ws://127.0.0.1:4455';
+    hp1: $('#arHp1'), hp2: $('#arHp2'), rounds: $('#arRounds'), bar: $('#autoBar'), msg: $('#autoMsg'), btns: $('#autoBtns'),
+    grid: $('#sceneGrid'), pill: $('#obsPill'), asOn: $('#asOn'), asBreak: $('#asBreak'), asGame: $('#asGame'), conn: $('#obsConn') };
+  // on a phone, OBS runs on the PC this page came from
+  const defUrl = document.body.classList.contains('remote') ? `ws://${location.hostname}:4455` : 'ws://127.0.0.1:4455';
+  el.url.value = cfg.url || defUrl;
   el.pass.value = cfg.pass || '';
   el.on.checked = !!cfg.on;
+  el.asOn.checked = !!cfg.asOn;
 
   const side = i => (i === 0 ? 'p1' : 'p2');
   const nameOf = p => (Sync.state[p] && Sync.state[p].name) || p.toUpperCase();
   function status(text, kind = '') { el.status.textContent = text; el.status.className = 'auto-pill ' + kind; }
+  function pill(text, kind) { el.pill.className = 'pill obs-pill ' + (kind || ''); el.pill.lastElementChild.textContent = text; }
 
   // ---------- notice bar (undo / ask) ----------
   let barT;
@@ -31,54 +39,123 @@
     clearTimeout(barT); if (ms) barT = setTimeout(hideBar, ms);
   }
   function hideBar() { el.bar.hidden = true; clearTimeout(barT); }
-  const addGame = p => window.SF6Actions.addScore(p, 1);
+
+  // +1 game; if that wins the set and auto switch is on, go to the break scene
+  let switchT;
+  function addGame(p) {
+    const s = Sync.state, firstTo = Math.ceil((Number(s.bestOf) || 0) / 2);
+    const setOver = firstTo > 0 && (Number(s[p].score) || 0) + 1 >= firstTo;
+    window.SF6Actions.addScore(p, 1);
+    if (setOver && el.asOn.checked && el.asBreak.value) {
+      clearTimeout(switchT);
+      switchT = setTimeout(() => setScene(el.asBreak.value, 'Auto: set over → '), 5000);
+    }
+  }
 
   // ---------- tracker ----------
   const tracker = AutoScore.createTracker({
-    onRound(i) { renderRounds(); },
+    onRound() { renderRounds(); },
     onGame(i) {
       const p = side(i); addGame(p); renderRounds();
-      bar(`Auto: ${nameOf(p)} won the game (+1)`, [['Undo', () => window.SF6Actions.addScore(p, -1)]], 10000);
+      bar(`Auto: ${nameOf(p)} won the game (+1)`, [['Undo', () => { clearTimeout(switchT); window.SF6Actions.addScore(p, -1); }]], 10000);
     },
     onUnsure(w) {
       renderRounds();
       bar(`A game ended at ${w[0]}–${w[1]} in rounds and the winner was not visible. Who won?`, [
         [nameOf('p1'), () => addGame('p1'), 'primary'], [nameOf('p2'), () => addGame('p2'), 'primary'], ['Nobody', null]]);
     },
+    onFight() {
+      // a fight started: leave the break scene if we are on it
+      if (el.asOn.checked && el.asGame.value && current && current === el.asBreak.value && current !== el.asGame.value) {
+        clearTimeout(switchT); setScene(el.asGame.value, 'Auto: fight started → ');
+      }
+    },
   });
   function renderRounds() { el.rounds.textContent = `${tracker.state.wins[0]} – ${tracker.state.wins[1]}`; }
 
-  // ---------- OBS ----------
-  let obs = null, loopId = 0, busy = false, retryT;
+  // ---------- scenes ----------
+  let scenes = [], current = '';
+  function renderScenes() {
+    if (!obs) { el.grid.innerHTML = '<p class="hint">Connect to OBS below to see your scenes.</p>'; return; }
+    if (!scenes.length) { el.grid.innerHTML = '<p class="hint">OBS has no scenes.</p>'; return; }
+    el.grid.innerHTML = '';
+    scenes.forEach((name, i) => {
+      const b = document.createElement('button');
+      b.className = 'scene-btn' + (name === current ? ' live' : '');
+      b.title = 'Switch OBS to ' + name; b.dataset.scene = name;
+      const t = document.createElement('span'); t.textContent = name; b.append(t);
+      if (i < 8 && document.body.classList.contains('app')) { const k = document.createElement('kbd'); k.textContent = 'F' + (i + 1); b.append(k); }
+      b.addEventListener('click', () => setScene(name));
+      el.grid.append(b);
+    });
+    for (const sel of [el.asBreak, el.asGame]) {
+      const want = sel === el.asBreak ? cfg.asBreak : cfg.asGame;
+      sel.innerHTML = '<option value="">Pick scene…</option>';
+      for (const n of scenes) { const o = document.createElement('option'); o.value = o.textContent = n; sel.append(o); }
+      if (want && scenes.includes(want)) sel.value = want;
+    }
+  }
+  async function loadScenes() {
+    const r = await obs.call('GetSceneList');
+    // OBS lists scenes bottom-up; show them in the same order as the OBS Scenes dock
+    scenes = (r.scenes || []).slice().sort((a, b) => b.sceneIndex - a.sceneIndex).map(s => s.sceneName);
+    current = r.currentProgramSceneName || '';
+    renderScenes();
+  }
+  async function setScene(name, why) {
+    if (!obs || !name) return;
+    const b = [...el.grid.querySelectorAll('.scene-btn')].find(x => x.dataset.scene === name);
+    b && b.classList.add('busy');
+    try {
+      await obs.call('SetCurrentProgramScene', { sceneName: name });
+      current = name; renderScenes();
+      if (why) bar(why + name, [['OK', null]], 5000);
+    } catch (e) { b && b.classList.remove('busy'); bar('OBS: ' + e.message, [['OK', null]], 6000); }
+  }
+  function sceneByNumber(n) { const name = scenes[n - 1]; if (name) setScene(name); }
+
+  // ---------- OBS connection (stays up while the panel is open) ----------
+  let obs = null, loopId = 0, retryT;
+  function scheduleRetry() { clearTimeout(retryT); if (cfg.conn || el.on.checked) retryT = setTimeout(() => connect(true), 5000); }
   async function connect(quiet) {
     clearTimeout(retryT);
-    cfg.url = el.url.value.trim() || 'ws://127.0.0.1:4455'; cfg.pass = el.pass.value; save();
+    cfg.url = el.url.value.trim() || defUrl; cfg.pass = el.pass.value; save();
     if (obs) { obs.onclose = null; obs.close(); obs = null; }
-    status('Connecting…', 'warn');
+    pill('OBS…', ''); if (el.on.checked) status('Connecting…', 'warn');
     try {
       obs = await AutoScore.connectObs(cfg.url, cfg.pass);
     } catch (e) {
-      status('No OBS', 'err'); if (!quiet) bar(e.message, [['OK', null]], 8000);
-      if (el.on.checked) retryT = setTimeout(() => connect(true), 5000);
+      pill('OBS off', 'err'); if (el.on.checked) status('No OBS', 'err');
+      renderScenes();
+      if (!quiet) { bar(e.message, [['OK', null]], 8000); el.conn.open = true; }
+      scheduleRetry();
       return;
     }
-    obs.onclose = () => { obs = null; status('OBS closed', 'err'); if (el.on.checked) retryT = setTimeout(() => connect(true), 5000); };
+    cfg.conn = true; save();
+    pill('OBS', 'on'); el.conn.open = false;
+    obs.onclose = () => { obs = null; loopId++; pill('OBS off', 'err'); status(el.on.checked ? 'OBS closed' : 'Off', el.on.checked ? 'err' : ''); renderScenes(); scheduleRetry(); };
+    obs.onevent = (type, d) => {
+      if (type === 'CurrentProgramSceneChanged') { current = d.sceneName; renderScenes(); }
+      else if (type === 'SceneListChanged' || type === 'SceneNameChanged' || type === 'SceneCreated' || type === 'SceneRemoved') loadScenes().catch(() => { });
+    };
     try {
+      await loadScenes();
       const { inputs } = await obs.call('GetInputList');
-      el.src.innerHTML = '<option value="">Pick your game capture…</option>' + inputs.map(i => `<option></option>`).join('');
-      inputs.forEach((inp, k) => { const o = el.src.options[k + 1]; o.value = o.textContent = inp.inputName; });
+      el.src.innerHTML = '<option value="">Pick your game capture…</option>';
+      for (const inp of inputs) { const o = document.createElement('option'); o.value = o.textContent = inp.inputName; el.src.append(o); }
       if (cfg.source && inputs.some(i => i.inputName === cfg.source)) el.src.value = cfg.source;
       else { // best guess: a game / capture-card source
         const g = inputs.find(i => /game_capture|dshow|av_capture|decklink|window_capture/.test(i.inputKind));
         if (g) { el.src.value = g.inputName; cfg.source = g.inputName; save(); }
       }
     } catch (e) { status('OBS error', 'err'); return; }
+    if (!quiet) bar('Connected to OBS', [['OK', null]], 2500);
     start();
   }
   function start() {
     const id = ++loopId;
+    if (!el.on.checked) return status(obs ? 'Paused' : 'Off', obs ? 'warn' : '');
     if (!obs) return status('Not connected', '');
-    if (!el.on.checked) return status('Connected · paused', 'warn');
     if (!el.src.value) return status('Pick a source', 'warn');
     status('Watching', 'ok');
     (async function loop() {
@@ -89,8 +166,9 @@
           tracker.feed(s);
           el.hp1.textContent = s.hud ? Math.round(s.hp[0] * 100) + '%' : '–';
           el.hp2.textContent = s.hud ? Math.round(s.hp[1] * 100) + '%' : '–';
-          status(s.hud ? 'Watching · fight' : 'Watching · no fight on screen', 'ok');
+          status(s.hud ? 'Watching · fight' : 'Watching', 'ok');
         } catch (e) {
+          if (id !== loopId) return;
           status('Source error', 'err'); el.hp1.textContent = el.hp2.textContent = '–';
           await new Promise(r => setTimeout(r, 1500));
         }
@@ -103,10 +181,22 @@
   el.on.addEventListener('change', () => {
     cfg.on = el.on.checked; save();
     if (cfg.on) { tracker.reset(); renderRounds(); obs ? start() : connect(false); }
-    else { loopId++; status(obs ? 'Connected · paused' : 'Off', obs ? 'warn' : ''); }
+    else { loopId++; status(obs ? 'Paused' : 'Off', obs ? 'warn' : ''); }
   });
   el.src.addEventListener('change', () => { cfg.source = el.src.value; save(); tracker.reset(); renderRounds(); start(); });
+  el.asOn.addEventListener('change', () => {
+    cfg.asOn = el.asOn.checked; save();
+    if (cfg.asOn && !el.on.checked) bar('Auto switch needs Auto score on to see the fights.', [['Turn it on', () => { el.on.checked = true; el.on.dispatchEvent(new Event('change')); }, 'primary'], ['Later', null]]);
+  });
+  el.asBreak.addEventListener('change', () => { cfg.asBreak = el.asBreak.value; save(); });
+  el.asGame.addEventListener('change', () => { cfg.asGame = el.asGame.value; save(); });
   for (const i of [el.url, el.pass]) i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); connect(false); } });
+  el.pill.addEventListener('click', () => window.SF6Actions.showTab && window.SF6Actions.showTab('obs'));
+  el.pill.style.cursor = 'pointer';
 
-  if (cfg.on) connect(true);
+  window.SF6Actions.scene = sceneByNumber;
+  renderScenes();
+  status(el.on.checked ? 'Connecting…' : 'Off', el.on.checked ? 'warn' : '');
+  pill('OBS off', '');
+  if (cfg.conn || cfg.on) connect(true);
 })();

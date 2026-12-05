@@ -17,7 +17,7 @@
     ['Ice', '#7dd3fc', '#a78bfa', '#e0f2fe'],
     ['16-bit Arcade', '#e83820', '#2860f8', '#f8d838'],
   ];
-  const STYLE_PALETTE = { neon: ['#ff2e63', '#00d4ff', '#ffd600'], retro: ['#e83820', '#2860f8', '#f8d838'] };
+  const STYLE_PALETTE = { neon: ['#ff2e63', '#00d4ff', '#ffd600'], retro: ['#e83820', '#2860f8', '#f8d838'], pro: ['#e8304a', '#2f80ff', '#ffd400'] };
 
   let st = Sync.state;
   const dirty = new Map();
@@ -32,14 +32,17 @@
 
   // ---------- connection ----------
   const CONN = {
-    connecting: 'Connecting…', live: 'Live · synced with OBS',
-    offline: 'Server offline · run start-overlay.bat', local: 'Local mode · this browser only',
+    connecting: ['Connecting…', ''], live: ['Live', 'Overlay is synced'],
+    offline: ['Offline', 'Server offline: start the app or start-overlay.bat'], local: ['Local', 'Local mode: this browser only'],
   };
-  Sync.onStatus(s => { const c = $('.conn'); c.className = 'conn ' + s; $('.conn-text').textContent = CONN[s] || s; });
+  Sync.onStatus(s => { const c = $('.conn'), [t, tip] = CONN[s] || [s, '']; c.className = 'conn pill ' + s; c.title = tip; $('.conn-text').textContent = t; });
   if (!Sync.serverMode) $('.file-warn').hidden = false;
 
   // ---------- OBS URLs + preview ----------
-  const urlGame = new URL('overlay.html', location.href).href;
+  // opened from a phone over Wi-Fi? OBS still needs the PC's own localhost address
+  const remote = location.protocol.startsWith('http') && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  if (remote) document.body.classList.add('remote');
+  const urlGame = remote ? `http://localhost:${location.port || 80}/overlay.html` : new URL('overlay.html', location.href).href;
   const urlBreak = urlGame + '?scene=break';
   $('#urlGame').textContent = urlGame;
   $('#urlBreak').textContent = urlBreak;
@@ -286,7 +289,10 @@
     toast('Sides swapped');
   }
   function resetScores() { update({ p1: { score: 0 }, p2: { score: 0 } }); toast('Scores reset'); }
-  function toggle(k) { update(patchOf(k, !get(st, k))); }
+  function toggle(k) {
+    if (k === 'cams') { const on = !(st.cam?.show || st.cam2?.show); return update({ cam: { show: on }, cam2: { show: on } }); }
+    update(patchOf(k, !get(st, k)));
+  }
 
   const ACTIONS = {
     apply, revert, swap, resetScores, nextSet,
@@ -335,10 +341,11 @@
   chips($('#statusChips'), STATUSES, 'status');
 
   // camera presets
-  $$('#camPresets button').forEach(b => b.addEventListener('click', () => {
+  $$('[data-campreset]').forEach(b => b.addEventListener('click', () => {
+    const [key, spot] = b.dataset.campreset.split(':');
     // 192x108 over SF6's character portrait: the only in-game spot that hides no gameplay info
-    const pos = { p1: [0, 0], p2: [1920 - 192, 0] }[b.dataset.cam];
-    update({ cam: { x: pos[0], y: pos[1], w: 192, show: true } });
+    const pos = { p1: [0, 0, 192], p2: [1920 - 192, 0, 192], bl: [24, 1080 - 216 - 60, 384], br: [1920 - 384 - 24, 1080 - 216 - 60, 384] }[spot];
+    update({ [key]: { x: pos[0], y: pos[1], w: pos[2], show: true } });
   }));
 
   // themes
@@ -414,7 +421,7 @@
       case 'KeyR': resetScores(); break;
       case 'KeyN': nextSet(); break;
       case 'KeyH': toggle('board.show'); break;
-      case 'KeyC': toggle('cam.show'); break;
+      case 'KeyC': toggle('cams'); break;
       default: return;
     }
     e.preventDefault();
@@ -423,6 +430,7 @@
   // ---------- render state into the panel ----------
   const OUT = {
     'cam.w': v => v + 'px', 'cam.x': v => v + 'px', 'cam.y': v => v + 'px',
+    'cam2.w': v => v + 'px', 'cam2.x': v => v + 'px', 'cam2.y': v => v + 'px',
   };
   let prevScores = {};
   function render(s) {
@@ -443,13 +451,16 @@
       const el = $('#' + p + 'Score');
       el.textContent = s[p].score;
       if (prevScores[p] !== undefined && prevScores[p] !== s[p].score) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
-      el.closest('.player').querySelector('.score-num').style.setProperty('--pc', `var(--${p})`);
       prevScores[p] = s[p].score;
+      const n = p.slice(1);
+      $('#dkName' + n).textContent = s[p].name || (n === '1' ? 'Player 1' : 'Player 2');
+      $('#dkTag' + n).textContent = s[p].tag ? `[${s[p].tag}]` : '';
       $$(`[data-wl="${p}"] button`).forEach(b => b.classList.toggle('on', b.dataset.v === (s[p].tag || '')));
     }
+    $('#dkRound').textContent = [s.round, Number(s.bestOf) ? 'BO' + s.bestOf : ''].filter(Boolean).join(' · ');
     $$('#styleSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (s.style || 'neon')));
     $$('#boSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.v) === Number(s.bestOf)));
-    $$('[data-toggle]').forEach(b => b.classList.toggle('on', !!get(s, b.dataset.toggle)));
+    $$('[data-toggle]').forEach(b => b.classList.toggle('on', b.dataset.toggle === 'cams' ? !!(s.cam?.show || s.cam2?.show) : !!get(s, b.dataset.toggle)));
     $$('#roundChips button').forEach(b => b.classList.toggle('on', b.dataset.v === String(s.round).toUpperCase()));
     $$('#statusChips button').forEach(b => b.classList.toggle('on', b.dataset.v === String(s.status).toUpperCase()));
 
@@ -469,11 +480,43 @@
     const thumb = $('#logoThumb');
     if (s.logo) { if (thumb.getAttribute('src') !== s.logo) thumb.src = s.logo; } else thumb.removeAttribute('src');
 
-    const w = Number(s.cam.w) || 400, h = Math.round(w * 9 / 16);
-    $('#camHint').innerHTML = `In OBS, put your webcam <b>under</b> the overlay at position <b>${s.cam.x}, ${s.cam.y}</b> with bounding box <b>${w} × ${h}</b>.`;
+    $$('[data-camhint]').forEach(el => {
+      const c = s[el.dataset.camhint] || {}, w = Number(c.w) || 400, h = Math.round(w * 9 / 16);
+      el.innerHTML = `In OBS, put this webcam <b>under</b> the overlay at <b>${c.x ?? 0}, ${c.y ?? 0}</b>, bounding box <b>${w} × ${h}</b>.`;
+    });
   }
+  // ---------- phone remote (settings only from the PC) ----------
+  async function phoneApi(body) {
+    const r = await fetch('/api/phone', body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+    return r.json();
+  }
+  function renderPhone(info) {
+    $('#phoneOn').checked = info.on;
+    $('#phoneInfo').hidden = !info.on;
+    $('#phonePin').textContent = info.pin;
+    const box = $('#phoneUrls'); box.innerHTML = '';
+    for (const u of info.urls.length ? info.urls : ['(no Wi-Fi / network found)']) { const c = document.createElement('code'); c.textContent = u; box.append(c); }
+  }
+  if (!remote && location.protocol.startsWith('http')) {
+    phoneApi().then(renderPhone).catch(() => { $('#phoneCard').hidden = true; });
+    $('#phoneOn').addEventListener('change', () => phoneApi({ on: $('#phoneOn').checked }).then(renderPhone).catch(e => toast('Phone access: ' + e.message)));
+    $('#phoneNewPin').addEventListener('click', () => phoneApi({ newPin: true }).then(i => { renderPhone(i); toast('New PIN: phones must log in again'); }).catch(e => toast(e.message)));
+  } else $('#phoneCard').hidden = true;
+
+  // ---------- tabs (last one remembered) ----------
+  function showTab(name) {
+    if (!$(`[data-panel="${name}"]`)) name = 'match';
+    $$('.tabs [data-tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    $$('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
+    $('.panels').scrollTop = 0;
+    try { localStorage.setItem('sf6ov:tab', name); } catch { }
+  }
+  $$('.tabs [data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  showTab(localStorage.getItem('sf6ov:tab') || 'match');
+
   // used by the desktop app's global hotkeys (work while OBS has focus)
-  window.SF6Actions = { addScore, swap, resetScores, nextSet, toggle };
+  window.SF6Actions = { addScore, swap, resetScores, nextSet, toggle, showTab };
 
   // ---------- start.gg ----------
   const SGG_STATE = { 1: ['Waiting', ''], 2: ['Live', 'live'], 4: ['Ready', ''], 6: ['Called', 'called'], 7: ['Queued', ''] };

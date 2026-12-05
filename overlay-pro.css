@@ -1,0 +1,194 @@
+/* =====================================================================
+   PRO STYLE  (body.style-pro)
+   Major-broadcast look (CPT / Evo style packages): flat solid panels, no
+   glow or gradients, type-led hierarchy, tabular numbers, side colour as a
+   thin bar only, white score boxes for a sub-second score read. Motion only
+   when something changes (the base intro / score animations).
+   ===================================================================== */
+body.style-pro {
+  --pr-ui: 'Barlow', 'Saira Condensed', Arial, sans-serif;
+  --pr-cond: 'Barlow Condensed', 'Saira Condensed', 'Arial Narrow', sans-serif;
+  --pr-panel: #101217;
+  --pr-panel2: #181b22;
+  --pr-line: rgba(255,255,255,.08);
+  --pr-mute: #8b91a0;
+  --pr-score: #f4f5f7;
+  --ink: #0d0f14;
+}
+.style-pro .txtbox > .txt > .inner { padding: 0 .06em; }
+.style-pro .digits .d, .style-pro .bo, .style-pro .b-round .bo { font-variant-numeric: tabular-nums; }
+
+/* kill decoration everywhere */
+.style-pro .plate-stripes, .style-pro .plate-bg::after,
+.style-pro .score-bg::after, .style-pro #bottom::before, .style-pro .cam-glow,
+.style-pro .bg-splat, .style-pro .bg-words, .style-pro .bg-stripes, .style-pro .bg-floor,
+.style-pro .b-names::before, .style-pro .vs-text::before, .style-pro .vs-text::after, .style-pro .b-status-bar { display: none; }
+
+/* ======================= IN-GAME ======================= */
+.style-pro .tp { filter: none; height: 44px; }
+.style-pro .tp .plate { clip-path: none !important; width: 418px; }
+.style-pro .plate-bg { background: var(--pr-panel); }
+/* side colour: one 6px bar on the outer edge */
+.style-pro .plate-bg::before { left: 0; right: auto; top: 0; bottom: 0; width: 6px; height: auto; box-shadow: none; background: var(--c); }
+.style-pro .p2 .plate-bg::before { left: auto; right: 0; }
+.style-pro .plate-content { inset: 0 16px 0 22px; gap: 10px; }
+.style-pro .p2 .plate-content { inset: 0 22px 0 16px; }
+.style-pro .tp .name { font-family: var(--pr-cond); font-style: normal; font-weight: 700; font-size: 29px; letter-spacing: .5px; text-shadow: none; color: #fff; }
+.style-pro .name .tm { font-family: var(--pr-cond); color: var(--pr-mute); font-weight: 600; font-size: .78em; letter-spacing: .5px; }
+.style-pro .name .sep { display: inline-block; width: 0; margin: 0 .22em; overflow: hidden; color: transparent; }
+.style-pro .name .wlt { font-family: var(--pr-cond); font-weight: 700; font-size: .72em; color: var(--pr-mute); margin-left: .45em; }
+.style-pro .name .wlt.L { color: var(--pr-mute); opacity: 1; }
+.style-pro .flag { transform: none; width: 34px; height: 23px; border-radius: 2px; box-shadow: none; }
+.style-pro .flag .cc { font-family: var(--pr-cond); font-weight: 700; font-size: 14px; }
+.style-pro .tlogo { width: 30px; height: 30px; }
+.style-pro .tlogo img { filter: none; }
+
+.style-pro .score { width: 52px; margin: 0; }
+.style-pro .score-bg { background: var(--pr-score); }
+.style-pro .digits .d { font-family: var(--pr-cond); font-style: normal; font-weight: 800; font-size: 34px; color: var(--ink); padding: 0; }
+.style-pro .flash { mix-blend-mode: normal; background: var(--c); }
+
+.style-pro .tp-center { background: var(--pr-panel); border-bottom: 0; filter: none; height: 44px; width: 120px; box-shadow: inset 0 -3px 0 var(--accent); }
+.style-pro .tp-center .round-text { font-family: var(--pr-cond); font-weight: 600; font-size: 14px; letter-spacing: 1px; height: 17px; color: var(--pr-mute); }
+.style-pro .tp-center .bo { font-family: var(--pr-cond); font-style: normal; font-weight: 800; font-size: 18px; letter-spacing: 1px; line-height: 20px; color: #fff; }
+.style-pro .tp-center.mp { background: var(--accent); box-shadow: none; }
+.style-pro .tp-center.mp .round-text { color: rgba(0,0,0,.6); }
+.style-pro .tp-center.mp .bo { color: var(--ink); animation: none; }
+
+.style-pro .win-ribbon { font-family: var(--pr-cond); font-weight: 800; font-size: 26px; letter-spacing: 8px; color: var(--ink); background: var(--accent); }
+.style-pro .plate.winner .plate-bg::before { background: var(--accent); box-shadow: none; animation: none; }
+.style-pro .wl { transform: scale(0); font-family: var(--pr-cond); font-weight: 800; border-radius: 0; }
+
+/* bottom strip + corners: flat dark bars */
+.style-pro #bottom { height: 28px; background: var(--pr-panel); clip-path: none; padding: 0 18px; gap: 10px; }
+.style-pro #bottom .event-text { font-family: var(--pr-cond); font-weight: 700; font-size: 16px; letter-spacing: 2px; height: 22px; color: #fff; }
+.style-pro .logo-fallback { font-family: var(--pr-cond); font-weight: 800; color: var(--accent); letter-spacing: 0; }
+.style-pro .corner-info { height: 28px; background: var(--pr-panel); border-top: 0; box-shadow: inset 0 3px 0 var(--accent);
+  font-family: var(--pr-cond); font-weight: 600; font-size: 16px; letter-spacing: 1.5px; padding: 0 14px; }
+.style-pro .mic { background: var(--pr-mute); }
+
+/* in-game cams: 2px flat frame, open at the bottom so SF6's name bars stay clear */
+.style-pro .cam-frame .corner { display: none; }
+.style-pro .edge { background: var(--c) !important; animation: none; }
+.style-pro .cam-frame .edge.t { height: 3px; top: -3px; }
+.style-pro .cam-frame .edge.l, .style-pro .cam-frame .edge.r { width: 2px; bottom: 25%; }
+.style-pro .cam-frame .edge.l { left: -2px; } .style-pro .cam-frame .edge.r { right: -2px; }
+.style-pro .cam-frame .edge.b { display: none; }
+.style-pro .cam-tab, .style-pro .cam-frame.p2 .cam-tab { clip-path: none; height: 24px; bottom: -30px; padding: 0 12px; background: var(--pr-panel); color: #fff;
+  font-family: var(--pr-cond); font-weight: 700; font-size: 15px; letter-spacing: 1.5px; box-shadow: inset 3px 0 0 var(--c); }
+.style-pro .cam-frame.p2 .cam-tab { box-shadow: inset -3px 0 0 var(--c); }
+.style-pro .dot { width: 8px; height: 8px; box-shadow: none; }
+
+/* ======================= BREAK SCREEN ======================= */
+.style-pro .bg { background: #0b0d11; }
+.style-pro .bg-base { background:
+    linear-gradient(90deg, rgba(var(--p1rgb), .10), transparent 32%, transparent 68%, rgba(var(--p2rgb), .10)),
+    linear-gradient(180deg, #11141a 0%, #0b0d11 60%, #08090c 100%); }
+/* one quiet brand detail: a hairline grid only in the centre column */
+.style-pro .bg-vignette { background:
+    linear-gradient(var(--pr-line) 1px, transparent 1px) 0 0 / 60px 60px,
+    linear-gradient(90deg, var(--pr-line) 1px, transparent 1px) 0 0 / 60px 60px;
+  opacity: .45;
+  -webkit-mask-image: radial-gradient(ellipse 22% 46% at 50% 52%, #000, transparent); mask-image: radial-gradient(ellipse 22% 46% at 50% 52%, #000, transparent); }
+
+/* header: logo + event left, status centre, round right; all on one baseline */
+.style-pro .b-head { top: 44px; height: 110px; }
+.style-pro .b-logo { width: 96px; height: 96px; border-radius: 0; background: none; box-shadow: none; }
+.style-pro .b-logo .logo-fallback { font-size: 40px; }
+.style-pro .b-event { font-family: var(--pr-cond); font-style: normal; font-weight: 800; font-size: 40px; letter-spacing: 1px; height: 50px; text-shadow: none; }
+.style-pro .b-status { top: 30px; }
+.style-pro .status-text { font-family: var(--pr-cond); font-weight: 800; font-size: 60px; letter-spacing: 6px; height: 72px; filter: none; }
+.style-pro .status-text .inner { background: none; color: #fff; -webkit-text-fill-color: #fff; }
+.style-pro .b-status::after { content: ''; display: block; width: 64px; height: 4px; margin: 10px auto 0; background: var(--accent); }
+.style-pro .b-round { height: 44px; }
+.style-pro .b-round .round-text { font-family: var(--pr-cond); font-weight: 700; font-size: 24px; letter-spacing: 2px; width: 300px;
+  background: var(--pr-panel2); clip-path: none; border-bottom: 0; color: #fff; }
+.style-pro .b-round .bo { font-family: var(--pr-cond); font-weight: 800; font-size: 22px; letter-spacing: 1px; padding: 0 18px; clip-path: none; background: var(--accent); color: var(--ink); }
+
+/* player frames: hairline frame, side colour bar along the bottom */
+.style-pro .b-cam .corner { display: none; }
+/* real edge elements, so the frame still "draws itself" in the intro */
+.style-pro .b-cam .edge { z-index: 3; background: rgba(255,255,255,.14) !important; animation: none; }
+.style-pro .b-cam .edge.t { height: 1px; top: 0; } .style-pro .b-cam .edge.l { width: 1px; left: 0; } .style-pro .b-cam .edge.r { width: 1px; right: 0; }
+.style-pro .b-cam .edge.b { height: 6px; bottom: 0; background: var(--c) !important; }
+.style-pro .b-nocam { background: linear-gradient(180deg, #161920, #0e1015); }
+.style-pro .b-nocam .initial { font-family: var(--pr-cond); font-weight: 800; font-size: 300px; color: rgba(255,255,255,.05); -webkit-text-stroke: 0; opacity: 1; }
+
+/* name plates: big name, muted team line, white score box */
+.style-pro .b-plate { filter: none; margin-top: 0; height: 100px; width: var(--camW); }
+.style-pro .p2 .b-plate { margin-left: 0; }
+.style-pro .b-names { background: var(--pr-panel); border-bottom: 0; clip-path: none !important; padding: 0 26px !important; justify-content: center; }
+.style-pro .b-names .team { font-family: var(--pr-cond); font-weight: 600; font-size: 22px; letter-spacing: 1.5px; color: var(--pr-mute); height: 26px; }
+.style-pro .b-names .name { font-family: var(--pr-cond); font-style: normal; font-weight: 800; font-size: 54px; letter-spacing: .5px; height: 60px; text-shadow: none; }
+.style-pro .b-names.no-team .name { height: 70px; }
+.style-pro .b-names.winner { box-shadow: inset 0 -4px 0 var(--accent); border-bottom: 0; }
+.style-pro .b-meta { height: 28px; }
+.style-pro .b-meta .flag { width: 32px; height: 21px; }
+.style-pro .b-score { width: 100px; background: var(--pr-score); }
+.style-pro .b-score .digits .d { font-size: 70px; padding: 0; }
+
+/* VS: plain, quiet */
+.style-pro .b-vs { top: 520px; }
+.style-pro .vs-text { font-family: var(--pr-cond); font-style: normal; font-weight: 800; font-size: 96px; letter-spacing: 2px;
+  background: none; color: rgba(255,255,255,.9); -webkit-text-fill-color: rgba(255,255,255,.9); filter: none; }
+.style-pro .vs-ring { border-radius: 0; border-width: 2px; border-color: rgba(255,255,255,.4); }
+
+/* commentary + on deck: lower-third rows under the VS */
+.style-pro .b-casters { top: 640px; height: 46px; padding: 0 22px 0 16px; gap: 12px; background: var(--pr-panel); clip-path: none; border-bottom: 0; box-shadow: inset 3px 0 0 var(--accent); }
+.style-pro .b-casters .mic { width: 18px; height: 22px; }
+.style-pro .casters-text { font-family: var(--pr-cond); font-weight: 700; font-size: 24px; letter-spacing: 1px; height: 32px; min-width: 160px; }
+.style-pro .b-ondeck { top: 700px; height: 40px; gap: 0; }
+.style-pro .od-label { clip-path: none; height: 40px; display: grid; place-items: center; padding: 0 14px; font-family: var(--pr-cond); font-weight: 800; font-size: 16px; letter-spacing: 2px; background: var(--pr-panel2); color: var(--pr-mute); }
+.style-pro .ondeck-text { font-family: var(--pr-cond); font-weight: 700; font-size: 22px; letter-spacing: 1px; height: 40px; padding: 0 16px; background: var(--pr-panel); max-width: 460px; }
+
+/* ticker */
+.style-pro .b-ticker { height: 52px; background: var(--pr-panel); border-top: 0; box-shadow: inset 0 1px 0 var(--pr-line); }
+.style-pro .tick-label { clip-path: none; padding: 0 24px; font-family: var(--pr-cond); font-weight: 800; font-size: 20px; letter-spacing: 3px; background: var(--accent); color: var(--ink); }
+.style-pro .tick-label::before { width: 8px; height: 8px; background: #e0243a; }
+.style-pro .tick-track { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 60px, #000 calc(100% - 60px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 60px, #000 calc(100% - 60px), transparent); }
+.style-pro .tick-move { font-family: var(--pr-cond); font-weight: 600; font-size: 23px; letter-spacing: 1px; color: #d9dce3; }
+.style-pro .tick-move .item::after { transform: none; width: 4px; height: 4px; margin: 0 32px; background: var(--pr-mute); }
+
+/* ---- review pass ---- */
+/* in-game: shorter plates anchored toward the centre, bigger names */
+.style-pro .tp.p1 { left: 340px; } .style-pro .tp.p2 { right: 340px; }
+.style-pro .tp .plate { width: 340px; }
+.style-pro .tp .name { font-size: 32px; }
+.style-pro .score { width: 56px; }
+.style-pro .digits .d { font-size: 34px; }
+.style-pro .tp-center { left: 880px; width: 160px; }
+.style-pro .tp-center .round-text { width: 150px; font-size: 14px; letter-spacing: .08em; }
+.style-pro #bottom .event-text, .style-pro .corner-info { font-size: 17px; letter-spacing: .08em; }
+/* in-game cams: top bar only, nothing running down over the portraits */
+.style-pro .cam-frame .edge.l, .style-pro .cam-frame .edge.r { display: none; }
+/* break: centre stack shares one left edge and width */
+.style-pro .b-casters, .style-pro .b-ondeck { width: 340px; justify-content: flex-start; }
+.style-pro .b-ondeck { top: 698px; }
+.style-pro .ondeck-text { flex: 1; max-width: none; }
+.style-pro .casters-text { flex: 1; }
+.style-pro .casters-text .txt { justify-content: flex-start; }
+.style-pro .tick-track { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 120px, #000 calc(100% - 80px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 120px, #000 calc(100% - 80px), transparent); }
+
+/* ---- 8px grid + one optical centre line (y 22 of the 44px bar) ----
+   Barlow Condensed caps sit ~.05em low in their line box: lift them so caps,
+   flag and score digits all centre on the same line. */
+.style-pro .tp .plate-content { inset: 0 16px 0 24px; gap: 12px; }
+.style-pro .tp.p2 .plate-content { inset: 0 24px 0 16px; }
+.style-pro .tp .flag { width: 34px; height: 23px; }
+.style-pro .tp .name .inner { position: relative; top: -4.5px; }
+.style-pro .name .tm { vertical-align: .1em; margin-right: 12px; }
+.style-pro .p2 .name .tm { margin-right: 12px; }
+.style-pro .name .sep { margin: 0; }
+.style-pro .digits .d { padding-bottom: 2px; }
+.style-pro .tp-center .round-text .inner, .style-pro .tp-center .bo { position: relative; top: .5px; }
+.style-pro .b-names .name .inner { position: relative; top: -3px; }
+.style-pro .b-score .digits .d { padding-bottom: 6px; }
+
+/* ---- animations: flat broadcast versions of the hit effects ---- */
+.style-pro .sheen { animation: none; transform: translateX(-200%); width: 30%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.16) 50%, transparent); }
+.style-pro .fx .shard { height: 3px; box-shadow: none; }
+.style-pro .fx .ring { border-radius: 0; box-shadow: none; }
+.style-pro .fx .spark { height: 2px; }
+.style-pro .tp-center.mp .bo { animation: pr-mp 1.6s ease-in-out infinite; }
+@keyframes pr-mp { 50% { opacity: .55; } }

@@ -20,12 +20,12 @@ async function createWindow() {
   await server.start({ quiet: true });
   Menu.setApplicationMenu(null);
   win = new BrowserWindow({
-    width: 1320, height: 920, minWidth: 440, minHeight: 520,
+    width: 480, height: 900, minWidth: 360, minHeight: 560,
     title: 'SF6 Overlay Studio',
     backgroundColor: '#0b0b12',
     icon: path.join(__dirname, 'assets', 'icon.png'),
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#0b0b12', symbolColor: '#ecebf5', height: 52 },
+    titleBarOverlay: { color: '#0b0b12', symbolColor: '#ecebf5', height: 44 },
     webPreferences: { contextIsolation: true, sandbox: true },
   });
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
@@ -43,7 +43,10 @@ const HOTKEYS = {
   'CommandOrControl+Alt+R': 'resetScores()',
   'CommandOrControl+Alt+N': 'nextSet()',
   'CommandOrControl+Alt+H': 'toggle("board.show")',
+  'CommandOrControl+Alt+C': 'toggle("cams")',
 };
+// Ctrl+Alt+F1..F8 = OBS scenes in the order of the OBS tab (needs OBS connected)
+for (let n = 1; n <= 8; n++) HOTKEYS[`CommandOrControl+Alt+F${n}`] = `scene && window.SF6Actions.scene(${n})`;
 function registerHotkeys() {
   for (const [accel, call] of Object.entries(HOTKEYS)) {
     globalShortcut.register(accel, () => {

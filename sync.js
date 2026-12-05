@@ -16,6 +16,7 @@
     status: 'UP NEXT',
     board: { show: true, bottom: true, corners: true },
     cam: { show: false, x: 40, y: 190, w: 384, label: '' },
+    cam2: { show: false, x: 1496, y: 190, w: 384, label: '' },
     brk: { cams: true },
     style: 'neon',
     theme: { p1: '#ff2e63', p2: '#00d4ff', accent: '#ffd600' },

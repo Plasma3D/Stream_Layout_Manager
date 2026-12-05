@@ -31,7 +31,7 @@ Start it **before** OBS (or refresh the browser sources once it is open).
 | Break / versus screen | `http://localhost:3005/overlay.html?scene=break` | 1920 × 1080 |
 
 - **Break screen player frames are portrait.** Upload a **Photo** for each player in the app (it is saved with the player). Or turn on *Layout → Player camera holes* and put cams *under* the break source at `170, 222` and `1250, 222`, each `500 × 640` (crop to portrait).
-- **In-game camera:** SF6 has no free space for one. Show cams on the break screen instead. If you must use one, use a portrait preset (192 × 108 over the character portrait).
+- **In-game cameras (one per player):** *Style → In-game cameras* has a P1 and a P2 frame, each with its own switch, size, position and label. SF6 has little free space: the portrait presets (192 × 108 over each character portrait) hide no gameplay info. **Cams** in the score bar (or `C`) shows / hides both.
 - **SF6 settings:** set the in-game player names to match, since SF6 shows them on the health bars.
 
 ## Where things sit (built around the SF6 HUD)
@@ -46,6 +46,7 @@ Start it **before** OBS (or refresh the browser sources once it is open).
 
 - **Neon:** smooth motion, glow, angled plates.
 - **16-bit:** pixel font, pixel window borders, stepped (frame-by-frame) animation, sunset break screen.
+- **Pro:** major-tournament broadcast look. Flat dark panels, condensed type on one alignment grid, white score boxes, player colour as a thin bar, flat hit effects.
 
 Color presets and pickers work with both.
 
@@ -79,6 +80,19 @@ How it decides:
 - **Not sure** (for example a final-round time-out): it asks you who won instead of guessing.
 
 Keep the overlay sides the same as in-game (use **Swap**). The capture must be a full 16:9 picture.
+
+## OBS scenes and auto switch
+
+The **OBS** tab shows your OBS scenes as buttons (the live one is red). In the app, **Ctrl+Alt+F1–F8** switch to them even while OBS has focus.
+**Auto switch** (needs Auto score): when someone wins the set it goes to your break scene after 5 seconds, and back to the game scene when the next fight starts.
+
+## Phone remote
+
+1. On the PC: **OBS** tab → **Phone remote** → turn it on (Windows may ask to allow the app on private networks: click **Allow**).
+2. On the phone (same Wi-Fi): open the address shown there and type the 6-digit PIN.
+
+The phone gets the full panel and stays logged in for 30 days. **New PIN** logs every phone out. Only the PC can turn phone access on or see the PIN.
+Run Auto score on one device only (PC or phone), or games get counted twice.
 
 ## start.gg
 

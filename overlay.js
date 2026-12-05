@@ -256,7 +256,7 @@
   // =====================================================================
   //  IN-GAME SCENE  (top strip above the health bars + slim bottom bar)
   // =====================================================================
-  const topEl = $('#top'), botEl = $('#bottom'), cam = $('#cam');
+  const topEl = $('#top'), botEl = $('#bottom');
   const cornerL = $('.corner-info.cl'), cornerR = $('.corner-info.cr');
 
   // show/hide helper: keeps intro/outro animations in order, never overlapping
@@ -305,20 +305,22 @@
   });
   const showCornerL = cornerToggle(cornerL), showCornerR = cornerToggle(cornerR);
 
-  const showCam = toggler(cam, async () => {
+  // two camera frames: state.cam = P1's, state.cam2 = P2's
+  const camToggle = (cam, dx) => toggler(cam, async () => {
     A($('.cam-glow', cam), [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 700 });
     const end = drawFrame(cam);
-    A($('.cam-tab', cam), [{ transform: 'translateX(-30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: end - 300, easing: E.back });
+    A($('.cam-tab', cam), [{ transform: `translateX(${dx}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: end - 300, easing: E.back });
     await wait(end);
   }, async () => {
     const o = { ...OUT, duration: 280 };
-    A($('.cam-tab', cam), [{ opacity: 1 }, { opacity: 0, transform: 'translateX(-30px)' }], o);
+    A($('.cam-tab', cam), [{ opacity: 1 }, { opacity: 0, transform: `translateX(${dx}px)` }], o);
     $$('.corner', cam).forEach(c => A(c, [{ opacity: 1 }, { opacity: 0, transform: 'scale(1.8)' }], o));
     A($('.cam-glow', cam), [{ opacity: 1 }, { opacity: 0 }], o);
     for (const [sel, ax] of [['.edge.t', 'scaleX'], ['.edge.r', 'scaleY'], ['.edge.b', 'scaleX'], ['.edge.l', 'scaleY']])
       A($(sel, cam), [{ transform: `${ax}(1)` }, { transform: `${ax}(0)` }], { ...o, duration: 380, delay: 120 });
     await wait(520);
   });
+  const CAMS = [['cam', $('#cam'), camToggle($('#cam'), -30)], ['cam2', $('#cam2'), camToggle($('#cam2'), 30)]];
 
   function renderGame(st, prev, first) {
     const b = st.board || {};
@@ -328,24 +330,26 @@
       setText($('.ci-text', el), text || '', { animate: !first, autoWidth: true });
     }
 
-    const c = st.cam || {};
-    const w = Math.max(80, Number(c.w) || 400), h = Math.round(w * 9 / 16);
-    cam.style.setProperty('--x', (Number(c.x) || 0) + 'px');
-    cam.style.setProperty('--y', (Number(c.y) || 0) + 'px');
-    cam.style.setProperty('--w', w + 'px');
-    cam.style.setProperty('--h', h + 'px');
-    cam.classList.toggle('tab-top', (Number(c.y) || 0) + h + 50 > 1080);
-    $('.cam-label', cam).textContent = c.label || '';
-    $('.cam-tab', cam).classList.toggle('empty', !c.label);
+    for (const [key, cam] of CAMS) {
+      const c = st[key] || {};
+      const w = Math.max(80, Number(c.w) || 400), h = Math.round(w * 9 / 16);
+      cam.style.setProperty('--x', (Number(c.x) || 0) + 'px');
+      cam.style.setProperty('--y', (Number(c.y) || 0) + 'px');
+      cam.style.setProperty('--w', w + 'px');
+      cam.style.setProperty('--h', h + 'px');
+      cam.classList.toggle('tab-top', (Number(c.y) || 0) + h + 50 > 1080);
+      $('.cam-label', cam).textContent = c.label || '';
+      $('.cam-tab', cam).classList.toggle('empty', !c.label);
+    }
 
     showTop(b.show);
     showBottom(b.show && b.bottom !== false);
     showCornerL(b.show && b.corners !== false && !!st.casters);
     showCornerR(b.show && b.corners !== false && !!st.social);
-    showCam(c.show);
+    for (const [key, , show] of CAMS) show(!!(st[key] && st[key].show));
 
     if (!first && st.cmd?.id !== prev.cmd?.id && st.cmd?.name === 'intro') {
-      [showTop, showBottom, showCornerL, showCornerR, showCam].forEach(t => t.replay());
+      [showTop, showBottom, showCornerL, showCornerR, ...CAMS.map(c => c[2])].forEach(t => t.replay());
     }
   }
 
@@ -432,10 +436,12 @@
   let prev = null;
   function render(st) {
     const first = !prev;
-    const style = (params.get('style') || st.style) === 'retro' ? 'retro' : 'neon';
+    const want = params.get('style') || st.style;
+    const style = ['retro', 'pro'].includes(want) ? want : 'neon';
     if (style !== STYLE) {
       STYLE = style;
       document.body.classList.toggle('style-retro', style === 'retro');
+      document.body.classList.toggle('style-pro', style === 'pro');
       Object.assign(E, style === 'retro' ? E_PIXEL : E_SMOOTH);
       if (!first) { requestAnimationFrame(refitAll); setTimeout(refitAll, 600); }
       if (document.fonts) document.fonts.ready.then(refitAll);
