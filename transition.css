@@ -41,7 +41,9 @@ body.preview { background: #1a1a22; }
 .style-skate { --t-font: 'Anton', 'Saira Condensed', sans-serif; --ink: #141414; --bone: #e9e3d3; }
 /* cover: the same night concrete wall as the break screen (counter-skewed so the photo stays straight) */
 .style-skate .cover-lines { inset: -40px -500px; opacity: 1; transform: skewX(14deg);
-  background: linear-gradient(rgba(8,8,8,.4), rgba(8,8,8,.62)), url(assets/skate/wall.jpg) 50% 30% / 1920px 1080px no-repeat, #141414; }
+  background: linear-gradient(rgba(8,8,8,.4), rgba(8,8,8,.62)), url(assets/skate/wall.jpg) 300px -7px / 2800px 1575px no-repeat, #141414; }
+/* the photo must cover the whole moving band, not just the screen: the band spans box x 500-2900
+   (+-185px for the skew) and the screen is box y 240-1320, so it is placed at 300px and scaled to 2800 x 1575 */
 .style-skate .logo-fallback { font-size: 250px; color: var(--bone); letter-spacing: 2px; text-shadow: 10px 12px 0 rgba(0,0,0,.6); transform: rotate(-3deg);
   -webkit-mask: url(assets/skate/ink-wear.png) 0 0 / 520px 520px; mask: url(assets/skate/ink-wear.png) 0 0 / 520px 520px; }
 .style-skate .mark-rule { width: 520px; height: 46px; margin-top: -40px; background: var(--accent); transform: rotate(-2.5deg);
