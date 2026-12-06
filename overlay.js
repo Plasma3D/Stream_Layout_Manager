@@ -530,5 +530,21 @@
   }
   addEventListener('obsSourceActiveChanged', e => { if (e.detail?.active) sceneIntro(); else clearTimeout(introTimer); });
 
-  Sync.on(render);
+  // The page may (re)load while the logo transition covers the screen (OBS
+  // "Refresh browser when scene becomes active" / "Shutdown source when not
+  // visible"): then hold the first render, so the intro starts as the logo
+  // leaves instead of playing unseen under it. cmd.id is the panel's clock.
+  let held = false;
+  Sync.on(st => {
+    if (!prev) {
+      if (held) return;
+      const age = st.cmd?.name === 'transition' ? Date.now() - Number(st.cmd.id) : Infinity;
+      if (age >= 0 && age < 1250) {
+        held = true; stage.style.visibility = 'hidden';
+        setTimeout(() => { stage.style.visibility = ''; held = false; render(Sync.state); }, 1250 - age);
+        return;
+      }
+    }
+    render(st);
+  });
 })();
