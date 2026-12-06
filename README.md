@@ -4,6 +4,13 @@ Animated tournament overlays for OBS, run from one desktop app. Built for fighti
 
 ![All screens](screenshots/mockup.jpg)
 
+## Download
+
+Get the latest version from **[Releases](https://github.com/Plasma3D/sf6-overlay-studio/releases/latest)**:
+
+- `Stream-Layout-Manager-Setup-v….exe`: the installer. It adds a Start menu entry, a desktop shortcut and an uninstaller. If Windows shows "Windows protected your PC", click **More info → Run anyway** (the installer isn't code-signed).
+- `Stream-Layout-Manager-v…-win-x64.zip`: no install. Unzip it anywhere and run `Stream Layout Manager.exe`.
+
 ## Features
 
 **Screens for every part of the stream** (each is one OBS browser source)
@@ -74,7 +81,7 @@ All names in the screenshots are made up.
 
 ## Start it (every stream)
 
-Open `dist\Stream Layout Manager-win32-x64\Stream Layout Manager.exe`.
+Open **Stream Layout Manager** (Start menu or desktop shortcut, or the `.exe` from the zip).
 Start it **before** OBS (or refresh the browser sources once it is open).
 
 - Tip: right-click the exe → *Send to → Desktop (create shortcut)*.
@@ -217,6 +224,7 @@ Scores are not reported back to start.gg; report results there as usual.
 
 - `npm start`: run the app from source.
 - `npm run package`: rebuild the exe into `dist/`.
+- Installer: after `npm run package`, run `"%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer\setup.iss` (needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)). Output: `dist/installer/`. Update `AppVersion` in `installer/setup.iss` together with `package.json`.
 - `node server.js --open`: run without the app (browser control panel).
 - Add `?bg=ref` to the overlay URL to preview it over the selected game's reference frame (`&game=ggst` etc. to force a game). Per-game layouts: `overlay-games.css`; reference frames: `assets/ref/`.
 - Skate textures: source images live in `assets/skate/src/`. After changing one, run `python tools/process-skate-textures.py` to rebuild the PNGs in `assets/skate/`.
