@@ -12,6 +12,9 @@
     casters: '',          // what the overlays show: caster1 & caster2
     caster1: '',
     caster2: '',
+    castersTitle: 'COMMENTARY', // title of the commentary screen (?scene=casters)
+    bracketTitle: 'BRACKET',    // title of the bracket screen (?scene=bracket)
+    bracket: { groupId: '' },   // start.gg phase group shown there ('' = pick automatically)
     social: '',
     ondeck: '',
     ticker: 'Welcome to the stream! Follow for more tournament action.',

@@ -20,7 +20,7 @@ body.preview.scene-game #stage {
     radial-gradient(ellipse at 75% 60%, #1d4a5c, transparent 55%),
     repeating-conic-gradient(#262633 0 25%, #1f1f2b 0 50%) 0 0 / 40px 40px;
 }
-body.scene-game #break, body.scene-break #game { display: none; }
+body.scene-game #break, body.scene-break #game, body.scene-casters #game, body.scene-bracket #game { display: none; }
 body.bg-ref.scene-game #stage { background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
 
 /* shared text swap boxes */
@@ -303,3 +303,58 @@ body.bg-ref.scene-game #stage { background-position: center; background-size: 10
 .tick-move .item { display: inline-flex; align-items: center; }
 .tick-move .item::after { content: ''; width: 12px; height: 12px; margin: 0 48px; background: var(--accent); transform: rotate(45deg); }
 @keyframes ticker { to { transform: translateX(-50%); } }
+
+/* =====================================================================
+   COMMENTARY + BRACKET SCREENS  (?scene=casters / ?scene=bracket)
+   Built on the break screen (same background, header and ticker, so every
+   style applies); only the middle changes.
+   ===================================================================== */
+.c-main, .bk-main { display: none; }
+body.scene-casters .c-main, body.scene-bracket .bk-main { display: block; }
+body.scene-casters .b-player, body.scene-casters .b-vs, body.scene-casters .b-ondeck, body.scene-casters #break > .b-casters,
+body.scene-bracket .b-player, body.scene-bracket .b-vs, body.scene-bracket .b-ondeck, body.scene-bracket #break > .b-casters { display: none; }
+
+/* commentary: a 16:9 camera hole in the middle (put the camera under this source in OBS) */
+body.scene-casters #break { --ccW: 1216px; --ccH: 684px; --ccX: 352px; --ccY: 214px; }
+body.scene-casters .bg, body.scene-casters #break.no-cams .bg {
+  -webkit-mask-image: linear-gradient(#000,#000), linear-gradient(#000,#000); -webkit-mask-size: 100% 100%, var(--ccW) var(--ccH);
+  -webkit-mask-position: 0 0, var(--ccX) var(--ccY); -webkit-mask-repeat: no-repeat; -webkit-mask-composite: xor;
+  mask-image: linear-gradient(#000,#000), linear-gradient(#000,#000); mask-size: 100% 100%, var(--ccW) var(--ccH);
+  mask-position: 0 0, var(--ccX) var(--ccY); mask-repeat: no-repeat; mask-composite: exclude; }
+.c-main { --c: var(--accent); --crgb: var(--accrgb); }
+.c-cam { position: absolute; left: var(--ccX); top: var(--ccY); width: var(--ccW); height: var(--ccH); }
+.c-cam .b-nocam { display: none !important; }
+.c-names { position: absolute; left: var(--ccX); top: calc(var(--ccY) + var(--ccH) + 30px); width: var(--ccW); display: flex; justify-content: space-between; }
+#break .c-names .b-casters { position: relative; left: auto; top: auto; transform: none; margin: 0; }
+.c-names .c2 { flex-direction: row-reverse; }
+.c-names .cname { min-width: 0; max-width: 560px; }
+.c-names.solo { justify-content: center; }
+
+/* bracket: winners on top, losers below; one column per round (later rounds only, up to 8 sets a column) */
+.bk-main { position: absolute; left: 60px; right: 60px; top: 200px; bottom: 82px; flex-direction: column; gap: 18px; }
+body.scene-bracket .bk-main { display: flex; }
+body.scene-bracket .bg { -webkit-mask-image: none; mask-image: none; }
+.bk-sec { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.bk-sec.off { display: none; }
+.bk-main.single .bk-label { display: none; }
+.bk-label { align-self: flex-start; }
+.bk-cols { flex: 1; min-height: 0; display: flex; gap: 26px; }
+.bk-col { flex: 1; min-width: 0; max-width: 420px; display: flex; flex-direction: column; }
+.bk-rt { flex: none; height: 26px; font-family: var(--bk-font, inherit); font-size: 17px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-sets { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; }
+.bk-set { position: relative; flex: none; height: var(--cardH, 70px); display: flex; flex-direction: column; background: var(--bk-card, linear-gradient(180deg, #1d1d2c, #0d0d15));
+  border-left: 3px solid var(--bk-edge, rgba(255,255,255,.18)); box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+.bk-p { flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px; padding-left: 12px; font-family: var(--bk-font, inherit); font-weight: 800; text-transform: uppercase;
+  font-size: calc(var(--cardH, 70px) * .3); letter-spacing: .5px; color: #fff; }
+.bk-p + .bk-p { border-top: 1px solid rgba(255,255,255,.08); }
+.bk-n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-n.tbd { color: rgba(255,255,255,.3); }
+.bk-s { flex: none; align-self: stretch; width: calc(var(--cardH, 70px) * .62); display: grid; place-items: center; background: rgba(255,255,255,.07); color: rgba(255,255,255,.75); }
+.bk-p.win .bk-s { background: var(--accent); color: var(--ink); }
+.bk-p.lose { opacity: .5; }
+.bk-set.live { --bk-edge: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 0 24px rgba(var(--accrgb), .45); }
+.bk-set.live::after { content: 'LIVE'; position: absolute; right: 0; top: -15px; padding: 1px 7px; background: #ff1f3d; color: #fff; font-family: var(--bk-font, inherit); font-size: 12px; font-weight: 900; letter-spacing: 1.5px; }
+.bk-set.stream::after { content: 'ON STREAM'; }
+.bk-msg { display: none; margin: auto; max-width: 900px; text-align: center; font-family: var(--bk-font, inherit); font-size: 34px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,.7); }
+.bk-main.msg .bk-msg { display: block; }
+.bk-main.msg .bk-sec { display: none; }

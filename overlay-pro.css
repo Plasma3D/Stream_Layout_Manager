@@ -192,3 +192,10 @@ body.style-pro {
 .style-pro .fx .spark { height: 2px; }
 .style-pro .tp-center.mp .bo { animation: pr-mp 1.6s ease-in-out infinite; }
 @keyframes pr-mp { 50% { opacity: .55; } }
+
+/* bracket screen: flat panels */
+.style-pro .bk-main { --bk-font: var(--pr-cond); --bk-card: #14171e; --bk-edge: #2a2f3a; }
+.style-pro .bk-set { box-shadow: none; }
+.style-pro .bk-p { font-weight: 700; }
+.style-pro .bk-rt { font-weight: 700; color: var(--pr-mute, #8a93a6); }
+.style-pro .bk-set.live { box-shadow: 0 0 0 2px var(--accent); }

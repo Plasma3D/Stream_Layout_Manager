@@ -47,6 +47,8 @@
   $('#urlGame').textContent = urlGame;
   $('#urlBreak').textContent = urlBreak;
   $('#urlTrans').textContent = urlGame.replace(/overlay\.html$/, 'transition.html');
+  $('#urlCasters').textContent = urlGame + '?scene=casters';
+  $('#urlBracket').textContent = urlGame + '?scene=bracket';
   $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
     const text = $('#' + b.dataset.copy).textContent;
     try { await navigator.clipboard.writeText(text); toast('Copied: ' + text); }
@@ -681,8 +683,33 @@
     if (g.id !== lastGame) { if (lastGame !== undefined) setPreview(previewScene); lastGame = g.id; }
   });
 
+  // ---------- bracket screen: which start.gg phase group it shows ----------
+  const bkSel = $('#bkGroup');
+  let bkFor = '';
+  async function loadBkGroups(s) {
+    const ev = s.sgg?.eventId || '';
+    if (ev === bkFor) return;
+    bkFor = ev;
+    if (!ev) { bkSel.innerHTML = '<option value="">Load a start.gg event first</option>'; return; }
+    try {
+      const j = await sgg('bracket?eventId=' + encodeURIComponent(ev));
+      if (bkFor !== ev) return;
+      bkSel.innerHTML = '';
+      bkSel.append(new Option(`Automatic (now: ${j.group?.name || '–'})`, ''));
+      for (const g of j.groups || []) bkSel.append(new Option(g.name, g.id));
+      bkSel.value = Sync.state.bracket?.groupId || '';
+    } catch (e) { bkSel.innerHTML = ''; bkSel.append(new Option('start.gg: ' + e.message, '')); bkFor = ''; }
+  }
+  bkSel.addEventListener('change', () => update({ bracket: { groupId: bkSel.value } }));
+  Sync.on(s => {
+    loadBkGroups(s);
+    const want = s.bracket?.groupId || '';
+    if (document.activeElement !== bkSel && [...bkSel.options].some(o => o.value === want)) bkSel.value = want;
+  });
+
   Sync.on(render);
   render(Sync.state);
+  loadBkGroups(Sync.state);
   fillHistory();
   renderProfiles();
 })();

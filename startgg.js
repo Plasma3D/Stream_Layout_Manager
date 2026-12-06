@@ -134,5 +134,54 @@ module.exports = function createStartgg(dataDir) {
     return out;
   }
 
-  return { connect, status, lookup, sets, entrants, parseSlug, get connected() { return !!token; } };
+  // ---------- bracket (for the bracket screen) ----------
+  // Every phase group of the event (to pick from) + the sets of one group.
+  // Default group: the last one (top 8 / finals) once it has players,
+  // before that the first one (pools). Cached 15 s: the overlay polls it.
+  const bkCache = new Map();
+  async function groupSets(id) {
+    const out = [];
+    for (let page = 1; page <= 6; page++) { // up to 240 sets
+      const d = await gql(`query ($id: ID, $page: Int) { phaseGroup(id: $id) { sets(page: $page, perPage: 40, sortType: ROUND) {
+        pageInfo { totalPages }
+        nodes { id round fullRoundText identifier state winnerId slots { entrant { id name } standing { stats { score { value } } } } } } } }`, { id, page });
+      const c = d.phaseGroup?.sets;
+      for (const s of c?.nodes || []) {
+        const slots = [0, 1].map(i => (s.slots || [])[i] || null);
+        out.push({
+          id: String(s.id), round: Number(s.round) || 0, roundText: s.fullRoundText || '', identifier: s.identifier || '', state: s.state,
+          p: slots.map(sl => ({
+            name: String(sl?.entrant?.name || '').split(' | ').pop().trim(), // "TEAM | Tag" -> "Tag"
+            score: sl?.standing?.stats?.score?.value ?? null,
+            win: !!(s.winnerId && sl?.entrant && String(sl.entrant.id) === String(s.winnerId)),
+          })),
+        });
+      }
+      if (!c || page >= (c.pageInfo?.totalPages || 1)) break;
+    }
+    return out;
+  }
+  async function bracket(eventId, groupId) {
+    const key = eventId + '|' + (groupId || '');
+    const hit = bkCache.get(key);
+    if (hit && Date.now() - hit.t < 15000) return hit.v;
+    const d = await gql(`query ($id: ID) { event(id: $id) { name phases { id name phaseGroups(query: { page: 1, perPage: 64 }) { nodes { id displayIdentifier } } } } }`, { id: eventId });
+    const groups = [];
+    for (const ph of d.event?.phases || []) {
+      const ns = ph.phaseGroups?.nodes || [];
+      for (const g of ns) groups.push({ id: String(g.id), name: ns.length > 1 ? `${ph.name} · ${g.displayIdentifier}` : ph.name });
+    }
+    if (!groups.length) throw Object.assign(new Error('This event has no bracket yet.'), { status: 404 });
+    let group = groups.find(g => g.id === String(groupId || '')), sets;
+    if (group) sets = await groupSets(group.id);
+    else {
+      group = groups[groups.length - 1]; sets = await groupSets(group.id);
+      if (groups.length > 1 && !sets.some(s => s.p.some(p => p.name))) { group = groups[0]; sets = await groupSets(group.id); }
+    }
+    const v = { event: d.event?.name || '', group, groups, sets };
+    bkCache.set(key, { t: Date.now(), v });
+    return v;
+  }
+
+  return { connect, status, lookup, sets, entrants, bracket, parseSlug, get connected() { return !!token; } };
 };

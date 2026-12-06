@@ -228,9 +228,11 @@
       <div class="obs-urls">
         <div><span>In-game</span><code id="urlGame"></code><button class="copy" data-copy="urlGame">Copy</button></div>
         <div><span>Break</span><code id="urlBreak"></code><button class="copy" data-copy="urlBreak">Copy</button></div>
+        <div><span>Commentary</span><code id="urlCasters"></code><button class="copy" data-copy="urlCasters">Copy</button></div>
+        <div><span>Bracket</span><code id="urlBracket"></code><button class="copy" data-copy="urlBracket">Copy</button></div>
         <div><span>Transition</span><code id="urlTrans"></code><button class="copy" data-copy="urlTrans">Copy</button></div>
       </div>
-      <p class="hint">Add each as a Browser source, 1920 × 1080.</p>
+      <p class="hint">Add each as a Browser source, 1920 × 1080. <b>Commentary</b>: put your camera <i>under</i> it in OBS, sized to the hole in the middle.</p>
     </details>
 
     <div class="sec box pc-only" id="phoneCard">
@@ -278,6 +280,15 @@
       <label class="fld"><span class="sr">Break screen title</span><input data-k="status" placeholder="UP NEXT"></label>
       <div class="chips" id="statusChips"></div>
     </div>
+    <div class="sec">
+      <div class="sec-head"><h2>Commentary &amp; bracket screens</h2></div>
+      <div class="g2">
+        <label class="fld"><span>Commentary title</span><input data-k="castersTitle" placeholder="COMMENTARY"></label>
+        <label class="fld"><span>Bracket title</span><input data-k="bracketTitle" placeholder="BRACKET"></label>
+      </div>
+      <label class="fld"><span>Bracket to show</span><select id="bkGroup"><option value="">Load a start.gg event first</option></select></label>
+      <p class="hint">The bracket screen shows your start.gg event live (it updates every 20 s). The set on stream is marked <b>On stream</b>.</p>
+    </div>
   </section>
 
   <!-- ============ STYLE ============ -->
@@ -285,7 +296,7 @@
     <details class="sec box more" open>
       <summary>Preview</summary>
       <div class="sec-head">
-        <div class="seg" id="previewSeg"><button data-scene="game" class="on">In-game</button><button data-scene="break">Break</button></div>
+        <div class="seg" id="previewSeg"><button data-scene="game" class="on">In-game</button><button data-scene="break">Break</button><button data-scene="casters">Comms</button><button data-scene="bracket">Bracket</button></div>
         <label class="switch mini ref-only"><input type="checkbox" id="refBg" checked><i></i><span>Game frame</span></label>
       </div>
       <div class="preview"><iframe id="previewFrame" title="Overlay preview"></iframe></div>

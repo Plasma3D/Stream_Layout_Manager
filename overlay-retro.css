@@ -153,3 +153,13 @@ body.style-retro {
 .style-retro .tick-label::before { border-radius: 0; background: #f8d838; animation: px-blink 1s steps(1) infinite; }
 .style-retro .tick-move { font-family: var(--px); font-size: 15px; letter-spacing: 0; text-shadow: 3px 3px 0 #000; animation-timing-function: steps(900); }
 .style-retro .tick-move .item::after { transform: none; background: #f8d838; width: 10px; height: 10px; box-shadow: 2px 2px 0 #000; }
+
+/* bracket screen: pixel boxes */
+.style-retro .bk-main { --bk-font: var(--px); --bk-card: #10123a; --bk-edge: #000; }
+.style-retro .bk-set { box-shadow: inset 0 0 0 2px #000, inset 0 0 0 4px #e8e8ff, 4px 4px 0 rgba(0,0,0,.6); border-left: 0; }
+.style-retro .bk-p { font-size: calc(var(--cardH, 70px) * .19); font-weight: 400; padding-left: 10px; }
+.style-retro .bk-p + .bk-p { border-top: 0; }
+.style-retro .bk-s { margin: 4px 4px 4px 0; }
+.style-retro .bk-rt { font-size: 11px; font-weight: 400; color: #f8d838; letter-spacing: 0; }
+.style-retro .bk-msg { font-size: 22px; font-weight: 400; line-height: 1.6; }
+.style-retro .bk-set.live::after { font-size: 9px; }

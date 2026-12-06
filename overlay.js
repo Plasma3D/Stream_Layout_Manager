@@ -2,7 +2,9 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const params = new URLSearchParams(location.search);
-  const SCENE = params.get('scene') === 'break' ? 'break' : 'game';
+  // game = in-game HUD; break = versus screen; casters = commentary cam; bracket = start.gg bracket
+  // (casters + bracket are built on the break screen: same background, header and ticker)
+  const SCENE = ['break', 'casters', 'bracket'].includes(params.get('scene')) ? params.get('scene') : 'game';
   document.body.classList.add('scene-' + SCENE);
   if (params.has('preview')) document.body.classList.add('preview');
   const SHOW_REF = params.has('bg'); // ?bg (or the old ?bg=sf6): show the selected game's HUD reference behind the in-game overlay
@@ -397,7 +399,108 @@
     A(stage, [{ translate: '0 0' }, { translate: '-10px 6px' }, { translate: '9px -6px' }, { translate: '-6px 3px' }, { translate: '3px 0' }, { translate: '0 0' }], { duration: 380, delay: 1520, easing: 'linear' });
     A($('.b-casters', brk), [{ transform: 'translateX(-50%) translateY(40px)', opacity: 0 }, { transform: 'translateX(-50%)', opacity: 1 }], { duration: 700, delay: 1500, easing: E.back });
     A($('.b-ticker', brk), [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 700, delay: 1600 });
+    if (SCENE === 'casters') {
+      drawFrame($('.c-cam', brk), 400, 1.6);
+      $$('.c-caster', brk).forEach((c, i) => A(c, [{ transform: 'translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 1300 + i * 150, easing: E.back }));
+    }
+    if (SCENE === 'bracket') bracketIntro(450);
   }
+
+  // ---------- commentary screen ----------
+  function renderCasters(st, first) {
+    const names = [st.caster1, st.caster2].map(v => String(v || '').trim());
+    // saved before there were two boxes: "A & B" in one line
+    if (!names[0] && !names[1] && st.casters) names.splice(0, 2, ...String(st.casters).split(/\s*&\s*/).concat('').slice(0, 2));
+    $$('.c-caster', brk).forEach((el, i) => {
+      el.classList.toggle('empty', !names[i]);
+      setText($('.cname', el), names[i], { animate: !first, autoWidth: true });
+    });
+    $('.c-names', brk).classList.toggle('solo', !names[0] !== !names[1]);
+  }
+
+  // ---------- bracket screen (start.gg, polled every 20 s) ----------
+  const BK = { key: '', title: '', timer: 0, built: false, data: null };
+  const bkMain = $('.bk-main', brk);
+  const bkId = key => key.split('|').slice(0, 2).join('|');
+  function bkMsg(text) { bkMain.classList.add('msg'); $('.bk-msg', bkMain).textContent = text; }
+  function watchBracket(st) {
+    const ev = st.sgg?.eventId || '', g = st.bracket?.groupId || '';
+    const key = ev + '|' + g + '|' + (st.p1?.name || '') + '|' + (st.p2?.name || '');
+    if (key === BK.key) return;
+    const same = bkId(BK.key) === ev + '|' + g;
+    BK.key = key;
+    if (same && BK.data) return drawBracket(BK.data, st); // only the players on stream changed
+    clearTimeout(BK.timer);
+    if (!ev) { BK.data = null; return bkMsg('Load your start.gg event in the panel (Match tab → Bracket) to show it here'); }
+    loadBracket(ev, g);
+  }
+  async function loadBracket(ev, g) {
+    clearTimeout(BK.timer);
+    try {
+      const r = await fetch(`/api/startgg/bracket?eventId=${encodeURIComponent(ev)}&groupId=${encodeURIComponent(g)}`);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'start.gg error ' + r.status);
+      if (bkId(BK.key) !== ev + '|' + g) return; // changed meanwhile
+      BK.data = j; drawBracket(j, Sync.state);
+    } catch (e) { if (!BK.data) bkMsg(e.message); }
+    if (!SNAP) BK.timer = setTimeout(() => loadBracket(ev, g), 20000);
+  }
+  // later rounds only: drop early rounds while they have more than 8 sets
+  function bkRounds(sets, side) {
+    const by = new Map();
+    for (const s of sets) if (side > 0 ? s.round > 0 : s.round < 0) { if (!by.has(s.round)) by.set(s.round, []); by.get(s.round).push(s); }
+    let rounds = [...by.keys()].sort((a, b) => Math.abs(a) - Math.abs(b)).map(r => ({ r, sets: by.get(r) }));
+    // grand final reset only once it is on
+    rounds = rounds.filter(x => !(/reset/i.test(x.sets[0].roundText) && !x.sets.some(s => s.p.some(p => p.name))));
+    while (rounds.length > 1 && rounds[0].sets.length > 8) rounds.shift();
+    for (const x of rounds) x.sets.sort((a, b) => a.identifier.length - b.identifier.length || a.identifier.localeCompare(b.identifier));
+    return rounds;
+  }
+  function drawBracket(j, st) {
+    bkMain.classList.remove('msg');
+    const title = j.group?.name || '';
+    if (title !== BK.title) { BK.title = title; setText(roundText, title || st.round || '', { animate: BK.built }); }
+    const onStream = [st.p1?.name, st.p2?.name].map(n => String(n || '').trim().toLowerCase()).sort().join('|');
+    const sides = [[$('.bk-w', bkMain), bkRounds(j.sets, 1)], [$('.bk-l', bkMain), bkRounds(j.sets, -1)]];
+    bkMain.classList.toggle('single', !sides[1][1].length);
+    if (!sides[0][1].length && !sides[1][1].length) return bkMsg('No sets in this bracket yet');
+    for (const [sec, rounds] of sides) {
+      sec.classList.toggle('off', !rounds.length);
+      const cols = $('.bk-cols', sec); cols.innerHTML = '';
+      if (!rounds.length) continue;
+      const most = Math.max(...rounds.map(x => x.sets.length));
+      for (const x of rounds) {
+        const col = mk('div', 'bk-col');
+        col.append(mk('div', 'bk-rt', x.sets[0].roundText || ''));
+        const list = mk('div', 'bk-sets');
+        for (const s of x.sets) {
+          const names = s.p.map(p => p.name.toLowerCase()).sort().join('|');
+          const stream = s.state !== 3 && s.p.every(p => p.name) && names === onStream;
+          const card = mk('div', 'bk-set' + (s.state === 2 || stream ? ' live' : '') + (stream ? ' stream' : ''));
+          const done = s.state === 3 && s.p.some(q => q.win);
+          for (const p of s.p) {
+            const row = mk('div', 'bk-p' + (done ? (p.win ? ' win' : ' lose') : ''));
+            row.append(mk('span', 'bk-n' + (p.name ? '' : ' tbd'), p.name || 'TBD'));
+            const sc = p.score == null ? '' : p.score < 0 ? 'DQ' : String(p.score);
+            row.append(mk('span', 'bk-s', sc));
+            card.append(row);
+          }
+          list.append(card);
+        }
+        col.append(list); cols.append(col);
+      }
+      // card height from the real column height: the busiest round fills it
+      const h = $('.bk-sets', sec).clientHeight || 300;
+      sec.style.setProperty('--cardH', Math.round(Math.max(34, Math.min(78, h / most - 12))) + 'px');
+    }
+    // first data after the page intro already ran: animate the columns in now
+    if (!BK.built) { BK.built = true; if (performance.now() - introAt > 2500) bracketIntro(0); }
+  }
+  function bracketIntro(delay) {
+    $$('.bk-col', bkMain).forEach((c, i) => A(c, [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: delay + 500 + i * 90, easing: E.out }));
+    $$('.bk-label', bkMain).forEach((c, i) => A(c, [{ transform: 'translateX(-60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: delay + 400 + i * 200, easing: E.back }));
+  }
+
 
   // player photo in the portrait frame (falls back to the camera hole / initial)
   function setPhoto(p, url, animate) {
@@ -415,7 +518,8 @@
   }
 
   function renderBreak(st, prev, first) {
-    setText($('.status-text', brk), st.status, { animate: !first });
+    const title = SCENE === 'casters' ? (st.castersTitle || 'COMMENTARY') : SCENE === 'bracket' ? (st.bracketTitle || 'BRACKET') : st.status;
+    setText($('.status-text', brk), title, { animate: !first });
     setText($('.b-event', brk), st.event, { animate: !first });
     const words = `${st.event || ''} • `.repeat(4);
     $$('.bg-words span', brk).forEach(sp => { sp.textContent = words; });
@@ -423,7 +527,9 @@
     cs.classList.toggle('empty', !st.casters);
     setText($('.casters-text', brk), st.casters, { animate: !first, autoWidth: true });
     setTicker(st.ticker);
-    brk.classList.toggle('no-cams', !(st.brk && st.brk.cams));
+    brk.classList.toggle('no-cams', SCENE === 'break' && !(st.brk && st.brk.cams));
+    if (SCENE === 'casters') renderCasters(st, first);
+    if (SCENE === 'bracket') watchBracket(st);
     for (const p of ['p1', 'p2']) setPhoto(p, st[p].photo, !first);
     for (const p of ['p1', 'p2']) S[p].initial.textContent = initials(st[p].name || (p === 'p1' ? 'PLAYER 1' : 'PLAYER 2')).slice(0, 1) || '?';
     const od = $('.b-ondeck', brk);
@@ -483,8 +589,8 @@
       setWL(p, d.tag, !first);
       setWinner(p, firstTo > 0 && (Number(d.score) || 0) >= firstTo, !first);
     }
-    setText(roundText, st.round || '', { animate: !first });
-    const boText = st.bestOf ? 'BO' + st.bestOf : (SCENE === 'game' ? 'VS' : '');
+    setText(roundText, SCENE === 'bracket' ? (BK.title || st.round || '') : (st.round || ''), { animate: !first });
+    const boText = SCENE === 'bracket' ? '' : st.bestOf ? 'BO' + st.bestOf : (SCENE === 'game' ? 'VS' : '');
     if (bo.textContent !== boText) {
       bo.textContent = boText;
       if (!first) A(bo, [{ transform: 'scale(1.6)', filter: 'brightness(2)' }, { transform: 'none', filter: 'none' }], { duration: 500, easing: E.back });

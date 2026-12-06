@@ -309,3 +309,12 @@ body.style-skate {
   border: solid transparent; border-width: 0 40px 0 40px; border-image: url(assets/skate/sticker.png) 0 60 fill / 0 40px / 0 stretch; }
 .style-skate .b-event { color: #141414; }
 .style-skate .b-logo .logo-fallback { color: #141414; }
+
+/* bracket screen: dark plates with bone text, block letters */
+.style-skate .bk-main { --bk-font: var(--sk-block); --bk-card: #141414; --bk-edge: var(--sk-bone); }
+.style-skate .bk-p { font-weight: 400; letter-spacing: 1px; color: var(--sk-bone); }
+.style-skate .bk-set { box-shadow: 3px 4px 0 rgba(0,0,0,.6); }
+.style-skate .bk-set:nth-child(odd) { transform: rotate(-.6deg); } .style-skate .bk-set:nth-child(even) { transform: rotate(.5deg); }
+.style-skate .bk-rt { font-weight: 400; color: var(--sk-bone); }
+.style-skate .bk-msg { font-weight: 400; color: var(--sk-bone); }
+.style-skate .bk-set.live { box-shadow: 0 0 0 3px var(--accent), 3px 4px 0 rgba(0,0,0,.6); }
