@@ -95,14 +95,14 @@ function cookie(req, name) {
 }
 const tries = new Map(); // ip -> { n, until }: 5 wrong PINs = 60 s lockout
 const LOGIN_PAGE = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b0b12"><title>SF6 Overlay · Phone</title><style>
+<meta name="theme-color" content="#0b0b12"><title>Stream Layout Manager · Phone</title><style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b12;color:#ecebf5;font:15px system-ui,sans-serif}
 form{width:min(320px,90vw);text-align:center}h1{font:900 italic 26px system-ui;letter-spacing:1px;text-transform:uppercase;margin:0 0 6px}
 p{color:#8d8ca6;margin:0 0 18px}input{width:100%;box-sizing:border-box;height:58px;border-radius:12px;border:1px solid #2a2a3b;background:#14141e;color:#fff;
 font:700 30px system-ui;letter-spacing:10px;text-align:center;outline:none}input:focus{border-color:#ffd600}
 button{margin-top:12px;width:100%;height:50px;border:0;border-radius:12px;background:#ffd600;color:#0b0b12;font:800 16px system-ui;cursor:pointer}
 #err{color:#ff6b6b;min-height:20px;margin-top:10px}</style></head><body>
-<form id="f"><h1>SF6 Overlay</h1><p>Enter the PIN shown in the app on your PC<br>(OBS tab → Phone remote)</p>
+<form id="f"><h1>Stream Layout Manager</h1><p>Enter the PIN shown in the app on your PC<br>(OBS tab → Phone remote)</p>
 <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" autofocus>
 <button>Open control panel</button><div id="err"></div></form>
 <script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();

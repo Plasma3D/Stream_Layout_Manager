@@ -1,4 +1,4 @@
-# SF6 Overlay Studio
+# Stream Layout Manager
 
 An animated tournament overlay for Street Fighter 6 in OBS, with a desktop app to run it.
 
@@ -27,11 +27,11 @@ An animated tournament overlay for Street Fighter 6 in OBS, with a desktop app t
 
 ## Start it (every stream)
 
-Open `dist\SF6 Overlay Studio-win32-x64\SF6 Overlay Studio.exe`.
+Open `dist\Stream Layout Manager-win32-x64\Stream Layout Manager.exe`.
 Start it **before** OBS (or refresh the browser sources once it is open).
 
 - Tip: right-click the exe → *Send to → Desktop (create shortcut)*.
-- No Node or browser needed. Match data, saved players and logos are kept in `%APPDATA%\sf6-overlay-studio`.
+- No Node or browser needed. Match data, saved players and logos are kept in `%APPDATA%\Stream Layout Manager` (or `%APPDATA%\SF6 Overlay Studio` if you used the app under its old name: it keeps using that).
 
 ## OBS setup (one time)
 
@@ -156,7 +156,7 @@ Run Auto score on one device only (PC or phone), or games get counted twice.
 
 1. On start.gg, click your profile picture → **Developer Settings** → **Create new token** (https://start.gg/admin/profile/developer).
 2. In the app's **start.gg** card, paste the token and click **Connect**.
-   - The token is saved only on this PC (`%APPDATA%\sf6-overlay-studio\startgg.json`).
+   - The token is saved only on this PC (`startgg.json` in that folder).
    - It is never sent to OBS.
 3. Paste a tournament or event link and click **Load**. If the tournament has exactly one event for the selected game (*Event → Game*), it is picked automatically.
 4. Open sets refresh every 30 seconds. For each set:

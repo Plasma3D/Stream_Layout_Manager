@@ -1,9 +1,14 @@
-// SF6 Overlay Studio - desktop app.
+// Stream Layout Manager - desktop app.
 // Runs the local overlay server inside the app and shows the control panel in its own window.
 const { app, BrowserWindow, Menu, shell, globalShortcut, ipcMain, screen } = require('electron');
 const path = require('path');
 
-// keep match data + uploaded logos in the user's app-data folder
+// keep match data + uploaded logos in the user's app-data folder.
+// The app was called "SF6 Overlay Studio" before: keep using that folder if it
+// is there, so saved players, logos, start.gg and chat logins carry over.
+const fs = require('fs');
+const legacyData = path.join(app.getPath('appData'), 'SF6 Overlay Studio');
+if (fs.existsSync(legacyData)) app.setPath('userData', legacyData);
 process.env.SF6_DATA_DIR = app.getPath('userData');
 const server = require('./server.js');
 
@@ -21,7 +26,7 @@ async function createWindow() {
   Menu.setApplicationMenu(null);
   win = new BrowserWindow({
     width: 480, height: 900, minWidth: 360, minHeight: 560,
-    title: 'SF6 Overlay Studio',
+    title: 'Stream Layout Manager',
     backgroundColor: '#0b0b12',
     icon: path.join(__dirname, 'assets', 'icon.png'),
     titleBarStyle: 'hidden',
@@ -45,7 +50,7 @@ function openLogin(url) {
   if (loginWin && !loginWin.isDestroyed()) { loginWin.loadURL(url); loginWin.focus(); return; }
   loginWin = new BrowserWindow({ width: 520, height: 780, parent: win, title: 'Sign in to chat', backgroundColor: '#0e0e10', autoHideMenuBar: true,
     icon: path.join(__dirname, 'assets', 'icon.png'), webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'login-preload.js') } });
-  loginWin.webContents.setUserAgent(loginWin.webContents.getUserAgent().replace(/\s(Electron|SF6OverlayStudio|sf6-overlay-studio)\/\S+/gi, ''));
+  loginWin.webContents.setUserAgent(loginWin.webContents.getUserAgent().replace(/\s(Electron|SF6OverlayStudio|sf6-overlay-studio|StreamLayoutManager|stream-layout-manager)\/\S+/gi, ''));
   loginWin.webContents.setWindowOpenHandler(({ url: u }) => { if (isLoginUrl(u)) loginWin.loadURL(u); else shell.openExternal(u); return { action: 'deny' }; });
   loginWin.on('closed', () => { loginWin = null; if (win && !win.isDestroyed()) win.webContents.send('sf6:login-done'); });
   loginWin.loadURL(url);

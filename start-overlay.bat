@@ -1,5 +1,5 @@
 @echo off
-title SF6 Overlay Server
+title Stream Layout Manager Server
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (

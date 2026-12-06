@@ -20,7 +20,7 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 4px
 .shell { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 640px; margin: 0 auto; }
 .top { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px; min-height: 44px; padding-top: max(8px, env(safe-area-inset-top)); }
 .brand { display: flex; align-items: center; gap: 8px; font: 800 italic 16px 'Saira Condensed', sans-serif; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
-.mark { padding: 1px 8px; background: linear-gradient(90deg, var(--p1), var(--accent)); color: #0b0b12; font-weight: 900; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.brand-logo { height: 34px; width: auto; display: block; filter: drop-shadow(0 2px 6px rgba(0,0,0,.5)); }
 .pills { margin-left: auto; display: flex; gap: 6px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; background: #15151f; border: 1px solid var(--line); font-size: 11px; font-weight: 600; color: var(--mute); white-space: nowrap; }
 .pill i, .conn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mute); flex: none; }
