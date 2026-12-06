@@ -94,6 +94,10 @@ input.dirty { border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba
 .seg button:hover { color: var(--text); }
 .seg button.on { background: var(--card2); color: var(--text); box-shadow: 0 0 0 1px #3a3a52, 0 2px 6px rgba(0,0,0,.4); }
 .seg.wide { display: flex; margin-bottom: 10px; } .seg.wide button { flex: 1; }
+/* preview picker: one button per screen, wraps in the narrow panel */
+.sec-head:has(#previewSeg) { flex-wrap: wrap; }
+#previewSeg { display: flex; flex-wrap: wrap; flex: 1 1 100%; min-width: 0; }
+#previewSeg button { flex: 1 0 auto; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
 .chips:empty { display: none; }
