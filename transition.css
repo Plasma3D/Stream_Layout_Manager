@@ -38,9 +38,12 @@ body.preview { background: #1a1a22; }
 .style-retro .mark-logo .logo { image-rendering: pixelated; }
 .style-retro .cover-lines { background: repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0 2px, transparent 2px 6px); opacity: 1; }
 
-.style-skate { --t-font: 'Anton', 'Saira Condensed', sans-serif; --ink: #1a1a19; }
-.style-skate .logo-fallback { font-family: 'Sedgwick Ave Display', cursive; font-size: 240px; color: var(--accent); letter-spacing: 0;
-  text-shadow: -5px -5px 0 #111, 5px -5px 0 #111, -5px 5px 0 #111, 5px 5px 0 #111, 12px 14px 0 var(--p1); transform: rotate(-6deg); }
-.style-skate .mark-name { font-weight: 400; letter-spacing: 4px; text-shadow: 3px 3px 0 #000; }
-.style-skate .mark-rule { height: 8px; transform: rotate(-2deg); }
-.style-skate .cover-lines { opacity: 1; background: radial-gradient(circle, rgba(255,255,255,.08) 1.3px, transparent 1.6px) 0 0 / 9px 9px; }
+.style-skate { --t-font: 'Anton', 'Saira Condensed', sans-serif; --ink: #141414; --bone: #e9e3d3; }
+/* cover: the same night concrete wall as the break screen (counter-skewed so the photo stays straight) */
+.style-skate .cover-lines { inset: -40px -500px; opacity: 1; transform: skewX(14deg);
+  background: linear-gradient(rgba(8,8,8,.4), rgba(8,8,8,.62)), url(assets/skate/wall.jpg) 50% 30% / 1920px 1080px no-repeat, #141414; }
+.style-skate .logo-fallback { font-size: 250px; color: var(--bone); letter-spacing: 2px; text-shadow: 10px 12px 0 rgba(0,0,0,.6); transform: rotate(-3deg);
+  -webkit-mask: url(assets/skate/ink-wear.png) 0 0 / 520px 520px; mask: url(assets/skate/ink-wear.png) 0 0 / 520px 520px; }
+.style-skate .mark-rule { width: 520px; height: 46px; margin-top: -40px; background: var(--accent); transform: rotate(-2.5deg);
+  -webkit-mask: url(assets/skate/brush.png) 0 0 / 100% 100% no-repeat; mask: url(assets/skate/brush.png) 0 0 / 100% 100% no-repeat; }
+.style-skate .mark-name { font-weight: 400; font-size: 60px; letter-spacing: 6px; color: var(--bone); text-shadow: 5px 5px 0 rgba(0,0,0,.6); }

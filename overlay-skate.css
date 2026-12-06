@@ -270,3 +270,6 @@ body.style-skate {
 .style-skate .bg-base { background: linear-gradient(rgba(8,8,8,.32), rgba(8,8,8,.55)), var(--sk-wall) 50% 30% / cover no-repeat, #111; }
 .style-skate .bg-splat.s1, .style-skate .bg-splat.s2 { opacity: .14; }
 .style-skate .status-text, .style-skate .vs-text, .style-skate .b-nocam .initial { -webkit-mask-size: 520px 520px; mask-size: 520px 520px; }
+/* v2 textures: wall without floor (lighter overlay, the photo is dark already), short tape for on deck */
+.style-skate .bg-base { background: linear-gradient(rgba(8,8,8,.12), rgba(8,8,8,.42)), var(--sk-wall) 50% 50% / cover no-repeat, #111; }
+.style-skate .ondeck-text { background-image: url(assets/skate/tape-short.png); }

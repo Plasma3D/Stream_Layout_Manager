@@ -10,6 +10,16 @@ An animated tournament overlay for Street Fighter 6 in OBS, with a desktop app t
 ![16-bit in-game](screenshots/4-retro-in-game.png)
 ![16-bit break screen](screenshots/5-retro-break.png)
 
+**Pro style:**
+
+![Pro in-game](screenshots/6-pro-in-game.png)
+![Pro break screen](screenshots/7-pro-break.png)
+
+**Skate style:**
+
+![Skate in-game](screenshots/8-skate-in-game.png)
+![Skate break screen](screenshots/9-skate-break.png)
+
 <details><summary>Control app</summary>
 
 ![Control app](screenshots/3-control-app.png)
@@ -47,9 +57,9 @@ Start it **before** OBS (or refresh the browser sources once it is open).
 - **Neon:** smooth motion, glow, angled plates.
 - **16-bit:** pixel font, pixel window borders, stepped (frame-by-frame) animation, sunset break screen.
 - **Pro:** major-tournament broadcast look. Flat dark panels, condensed type on one alignment grid, white score boxes, player colour as a thin bar, flat hit effects.
-- **Skate:** 2000s skate and graffiti poster look. Saturated paint splatters, marker lettering with drips, torn paper and tape labels, taped photo frames.
+- **Skate:** 2000s street / skate look. Night concrete wall, worn block lettering, painted photo frames taped up with gaffer tape, torn paper labels, brush strokes.
 
-Color presets and pickers work with both.
+Color presets and pickers work with every style.
 
 ## Hotkeys
 
@@ -126,3 +136,4 @@ Scores are not reported back to start.gg; report results there as usual.
 - `npm run package`: rebuild the exe into `dist/`.
 - `node server.js --open`: run without the app (browser control panel).
 - Add `?bg=sf6` to the overlay URL to preview it over an SF6 reference frame.
+- Skate textures: source images live in `assets/skate/src/`. After changing one, run `python tools/process-skate-textures.py` to rebuild the PNGs in `assets/skate/`.

@@ -104,6 +104,7 @@ if __name__ == '__main__':
         if n != 'paper':
             print(n, img.size, 'border', border_px(img))
     dark_on_white('tape', 20, 90)
+    dark_on_white('tape-short', 20, 90)
     Image.open(os.path.join(SRC, 'wall.jpg')).convert('RGB').resize((1920, 1080), Image.LANCZOS).save(os.path.join(OUT, 'wall.jpg'), quality=86)
     for f in sorted(os.listdir(OUT)):
         if f.endswith(('.png', '.jpg')):
