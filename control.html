@@ -18,6 +18,8 @@
   <div class="pills">
     <span class="conn pill"><i class="conn-dot"></i><span class="conn-text">Connecting…</span></span>
     <span class="pill obs-pill" id="obsPill"><i></i><span>OBS</span></span>
+    <button class="pill view-btn app-only" id="viewPreview" title="Show what OBS is streaming next to the panel">Preview</button>
+    <button class="pill view-btn app-only" id="viewChat" title="Show your stream chat next to the panel">Chat</button>
   </div>
 </header>
 
@@ -372,6 +374,19 @@
     <button class="btn sm" data-act="nextSet" title="Next set: clear scores and [W]/[L] (N)">⏭ Next set</button>
   </div>
 </footer>
+
+<!-- ============ STREAM VIEW (desktop app, wide window) ============ -->
+<section class="sv-preview" id="svPreview" hidden>
+  <div class="sv-head"><b>Program</b><span class="sv-scene" id="svScene"></span><span class="sv-fps" id="svFps"></span></div>
+  <div class="sv-screen"><img id="svImg" alt="OBS program output"><p class="sv-empty" id="svEmpty">Connect to OBS in the <b>OBS</b> tab to see your stream here.</p></div>
+</section>
+<section class="sv-chat" id="svChat" hidden>
+  <form class="sv-head sv-chat-form" id="svChatForm">
+    <input id="svChatIn" placeholder="Twitch channel, or YouTube / Kick link" autocomplete="off" spellcheck="false" aria-label="Chat channel">
+    <button class="btn sm" type="submit">Load</button>
+  </form>
+  <div class="sv-chat-box"><iframe id="svChatFrame" title="Stream chat"></iframe><p class="sv-empty" id="svChatEmpty">Type your Twitch channel name, or paste a YouTube live / Kick link, then <b>Load</b>.</p></div>
+</section>
 </div>
 
 <div class="autobar" id="autoBar" hidden><span id="autoMsg"></span><span class="autobar-btns" id="autoBtns"></span></div>
@@ -392,5 +407,6 @@
 <script src="control.js"></script>
 <script src="autoscore.js"></script>
 <script src="autoscore-ui.js"></script>
+<script src="stream-view.js"></script>
 </body>
 </html>

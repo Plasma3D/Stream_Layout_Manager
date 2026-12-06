@@ -215,6 +215,9 @@
 
   window.SF6Actions.scene = sceneByNumber;
   window.SF6Actions.transition = playTransition;
+  // stream view (stream-view.js) reads the live OBS link and the program scene
+  window.SF6Actions.obs = () => obs;
+  window.SF6Actions.programScene = () => current;
   renderScenes();
   status(el.on.checked ? 'Connecting…' : 'Off', el.on.checked ? 'warn' : '');
   pill('OBS off', '');

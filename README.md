@@ -117,6 +117,13 @@ The **OBS** tab shows your OBS scenes as buttons (the live one is red). In the a
 Every time a scene goes live, its overlay plays its intro animation again (the plates slide in, the break screen builds up). With the logo transition on, the intro waits until the logo leaves.
 **Auto switch** (needs Auto score): when someone wins the set it goes to your break scene after 5 seconds, and back to the game scene when the next fight starts.
 
+### Stream view (app)
+
+**Preview** and **Chat** in the top bar add columns next to the panel (the window widens by itself):
+
+- **Preview**: what OBS is sending out (the live scene), about 10 frames a second. Needs OBS connected in the OBS tab.
+- **Chat**: type your Twitch channel name, or paste a YouTube live or Kick link, then **Load**.
+
 ### Logo transition
 
 Colour bands sweep across, your tour logo (or its initials) and event name pop in, and the scene changes while the screen is covered.

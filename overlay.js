@@ -502,7 +502,7 @@
     }
 
     if (first || st.cmd?.id !== prev.cmd?.id) {
-      if (st.cmd?.name === 'transition' && !first) transitionAt = performance.now();
+      if (st.cmd?.name === 'transition' && !first) { transitionAt = performance.now(); introAt = 0; sceneIntro(); } // every overlay replays its intro as the logo leaves
       if (st.cmd?.name === 'intro' || first) introAt = performance.now();
     }
     if (SCENE === 'game') renderGame(st, prev, first);

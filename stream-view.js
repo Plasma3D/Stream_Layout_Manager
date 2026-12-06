@@ -1,0 +1,104 @@
+/* Stream view (desktop app): two optional columns next to the panel
+   - Preview: what OBS is sending out (the program scene), grabbed over the
+     OBS WebSocket link the OBS tab already keeps open (~10 frames a second).
+   - Chat: the stream chat (Twitch channel name, or a YouTube live / Kick link).
+   Turning a column on widens the window; turning both off brings it back. */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  if (!document.body.classList.contains('app')) return;
+  const KEY = 'sf6ov:view';
+  let cfg = {};
+  try { cfg = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { cfg = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { } };
+
+  const PANEL_W = 420, CHAT_W = 340;
+  const el = { bPrev: $('#viewPreview'), bChat: $('#viewChat'), prev: $('#svPreview'), chat: $('#svChat'), img: $('#svImg'), empty: $('#svEmpty'),
+    scene: $('#svScene'), fps: $('#svFps'), form: $('#svChatForm'), input: $('#svChatIn'), frame: $('#svChatFrame'), chatEmpty: $('#svChatEmpty') };
+
+  function layout(resize) {
+    const p = !!cfg.preview, c = !!cfg.chat;
+    document.body.classList.toggle('sv-on', p || c);
+    document.body.classList.toggle('sv-p', p);
+    document.body.classList.toggle('sv-c', c);
+    el.prev.hidden = !p; el.chat.hidden = !c;
+    el.bPrev.classList.toggle('on', p); el.bChat.classList.toggle('on', c);
+    if (resize && window.sf6app) {
+      const avail = screen.availWidth || 1920;
+      window.sf6app.setWidth(p && c ? Math.min(avail, 1760) : p ? Math.min(avail, 1400) : c ? PANEL_W + CHAT_W : 480);
+    }
+    if (p) runPreview(); else stopPreview();
+    if (c) loadChat();
+  }
+  el.bPrev.addEventListener('click', () => { cfg.preview = !cfg.preview; save(); layout(true); });
+  el.bChat.addEventListener('click', () => { cfg.chat = !cfg.chat; save(); layout(true); });
+
+  // ---------- preview: OBS program output ----------
+  let runId = 0, frames = 0, fpsT = 0;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function stopPreview() { runId++; el.img.removeAttribute('src'); }
+  function runPreview() {
+    const id = ++runId;
+    (async () => {
+      while (id === runId) {
+        const t0 = performance.now();
+        const obs = window.SF6Actions.obs && window.SF6Actions.obs();
+        const scene = window.SF6Actions.programScene && window.SF6Actions.programScene();
+        if (!obs || !scene || document.hidden) {
+          if (!obs) { el.prev.classList.add('off'); el.scene.textContent = ''; el.fps.textContent = ''; }
+          await sleep(800); continue;
+        }
+        try {
+          // grab at the size it is shown (sharp, but no bigger than 1280 wide)
+          const box = el.img.parentElement;
+          const w = Math.max(320, Math.min(1280, Math.round(Math.min(box.clientWidth, box.clientHeight * 16 / 9) * (devicePixelRatio || 1)))) & ~1;
+          const r = await obs.call('GetSourceScreenshot', { sourceName: scene, imageFormat: 'jpg', imageWidth: w, imageHeight: Math.round(w * 9 / 16) & ~1, imageCompressionQuality: 75 });
+          if (id !== runId) return;
+          el.img.src = r.imageData;
+          el.prev.classList.remove('off');
+          el.scene.textContent = scene;
+          frames++;
+          if (t0 - fpsT > 1000) { el.fps.textContent = Math.round(frames * 1000 / (t0 - fpsT || 1)) + ' fps'; frames = 0; fpsT = t0; }
+        } catch (e) {
+          el.scene.textContent = scene + ' · no picture';
+          await sleep(1000);
+        }
+        await sleep(Math.max(0, 100 - (performance.now() - t0)));
+      }
+    })();
+  }
+
+  // ---------- chat ----------
+  // Twitch embed needs the page's host as "parent"; YouTube needs embed_domain
+  function chatUrl(v) {
+    v = (v || '').trim();
+    if (!v) return '';
+    const host = location.hostname || 'localhost';
+    let m;
+    if ((m = v.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|live\/|live_chat\?(?:.*&)?v=)|youtu\.be\/)([\w-]{11})/i)))
+      return `https://www.youtube.com/live_chat?v=${m[1]}&embed_domain=${host}&dark_theme=1`;
+    if ((m = v.match(/kick\.com\/(?:popout\/)?([\w-]+)/i))) return `https://kick.com/popout/${m[1]}/chat`;
+    if ((m = v.match(/twitch\.tv\/(?:popout\/|embed\/)?([\w]+)/i))) v = m[1];
+    if (/^[\w]{2,30}$/.test(v)) return `https://www.twitch.tv/embed/${v.toLowerCase()}/chat?parent=${host}&darkpopout`;
+    if (/^https:\/\//i.test(v)) return v; // any other chat page
+    return '';
+  }
+  let loaded = '';
+  const HELP = el.chatEmpty.innerHTML;
+  function loadChat() {
+    const url = chatUrl(cfg.chatSrc);
+    el.chatEmpty.innerHTML = HELP;
+    el.chatEmpty.hidden = !!url;
+    el.frame.hidden = !url;
+    if (url && url !== loaded) { loaded = url; el.frame.src = url; }
+  }
+  el.input.value = cfg.chatSrc || '';
+  el.form.addEventListener('submit', e => {
+    e.preventDefault();
+    const v = el.input.value.trim();
+    if (v && !chatUrl(v)) { el.chatEmpty.hidden = false; el.chatEmpty.textContent = 'That is not a Twitch channel, or a YouTube / Kick link.'; return; }
+    cfg.chatSrc = v; save(); loaded = ''; loadChat();
+  });
+
+  layout(!!(cfg.preview || cfg.chat)); // reopened with a column on: widen the window again
+})();
