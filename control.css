@@ -278,5 +278,5 @@ body.app .app-only { display: revert; }
 /* game picker: auto score / auto switch exist only for SF6 */
 .game-note { display: none; }
 .game-other .game-note { display: block; }
-.game-other #autoCard, .game-other #asCard, .game-other .sf6-only { display: none; }
+.game-other #autoCard, .game-other #asCard, .game-noref .ref-only { display: none; }
 p.hint.box { padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); font-size: 12px; }

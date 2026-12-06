@@ -78,6 +78,22 @@ def dark_on_white(name, lo, hi):
     return out
 
 
+def on_green(name, h=None):
+    """Object on a #00FF00 green background -> keep colours, green keyed out (+ despill)."""
+    from PIL import ImageChops
+    r, g, b = Image.open(os.path.join(SRC, name + '.jpg')).convert('RGB').split()
+    mx = ImageChops.lighter(r, b)
+    d = ImageChops.subtract(g, mx)                 # greenness: ~200 on the background, ~0 on the object
+    al = levels(d, 25, 110).point(lambda v: 255 - v)
+    g2 = ImageChops.darker(g, mx.point(lambda v: min(255, v + 6)))  # despill: no green fringe on soft edges
+    img = Image.merge('RGBA', (r, g2, b, al))
+    img = crop_to(img, img.split()[3])
+    if h and img.height > h:  # the bar is small: ~2x its on-screen size is plenty
+        img = img.resize((round(img.width * h / img.height), h), Image.LANCZOS)
+    img.save(os.path.join(OUT, name + '.png'), optimize=True)
+    return img
+
+
 def border_px(img):
     """Border thickness (px) of a frame image: first opaque run along the middle row / column."""
     a = img.split()[3].load()
@@ -105,6 +121,9 @@ if __name__ == '__main__':
             print(n, img.size, 'border', border_px(img))
     dark_on_white('tape', 20, 90)
     dark_on_white('tape-short', 20, 90)
+    Image.open(os.path.join(OUT, 'tape.png')).rotate(90, expand=True).save(os.path.join(OUT, 'tape-v.png'), optimize=True)  # vertical strip (CvS2 side columns)
+    for n, h in (('grip', 160), ('sticker', 140), ('sticker-sq', 300), ('hazard', 200), ('spray-line', 120)):  # in-game bar (green-screen sources)
+        print(n, on_green(n, h).size)
     Image.open(os.path.join(SRC, 'wall.jpg')).convert('RGB').resize((1920, 1080), Image.LANCZOS).save(os.path.join(OUT, 'wall.jpg'), quality=86)
     for f in sorted(os.listdir(OUT)):
         if f.endswith(('.png', '.jpg')):

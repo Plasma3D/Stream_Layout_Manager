@@ -46,12 +46,21 @@ Start it **before** OBS (or refresh the browser sources once it is open).
 
 ## Game
 
-Pick the game in *Event → Game*: Street Fighter 6, Tekken 8, Guilty Gear -Strive-, Fatal Fury: City of the Wolves, Mortal Kombat 1, 2XKO, Granblue Fantasy Versus: Rising, or Other.
+Pick the game in *Event → Game*. The in-game overlay moves to fit that game's HUD; the break screen is the same for every game.
 
-- **Street Fighter 6:** everything works, including Auto score and Auto switch.
-- **Any other game:** Auto score and Auto switch are turned off (they read SF6's own HUD). Score with the buttons, hotkeys or the phone, and switch scenes with the scene buttons or `Ctrl+Alt+F1–F8`. The logo transition still works.
+| Game | In-game layout |
+|---|---|
+| Street Fighter 6 | Default (built around SF6's HUD). Auto score and Auto switch work. |
+| Guilty Gear -Strive- | Same as SF6: plates above the health bars, round box above the timer. |
+| Fatal Fury: City of the Wolves | Taller plates that cover the game's "PLAYER 1 / 2" tags. |
+| Avatar | Shorter round box so it ends above the timer. |
+| Virtua Fighter 5 R.E.V.O. | Round box moves to the bottom centre (the timer reaches the top edge). |
+| Capcom vs. SNK 2 | 4:3 game in the middle: names, big scores, cameras (216 × 288), round, event and casters go in the side columns. Stretch the game to 1440 × 1080 in OBS. |
+| Other game | Default layout. |
+
+- **Any game except SF6:** Auto score and Auto switch are turned off (they read SF6's own HUD). Score with the buttons, hotkeys or the phone, and switch scenes with the scene buttons or `Ctrl+Alt+F1–F8`. The logo transition still works.
+- *Style → Preview → Game frame* shows the overlay over a screenshot of the selected game.
 - start.gg picks the tournament's event for the selected game automatically.
-- The in-game layout is placed around SF6's HUD. With other games, check that it does not cover their health bars or timer.
 
 ## Where things sit (built around the SF6 HUD)
 
@@ -144,5 +153,5 @@ Scores are not reported back to start.gg; report results there as usual.
 - `npm start`: run the app from source.
 - `npm run package`: rebuild the exe into `dist/`.
 - `node server.js --open`: run without the app (browser control panel).
-- Add `?bg=sf6` to the overlay URL to preview it over an SF6 reference frame.
+- Add `?bg=ref` to the overlay URL to preview it over the selected game's reference frame (`&game=ggst` etc. to force a game). Per-game layouts: `overlay-games.css`; reference frames: `assets/ref/`.
 - Skate textures: source images live in `assets/skate/src/`. After changing one, run `python tools/process-skate-textures.py` to rebuild the PNGs in `assets/skate/`.

@@ -52,12 +52,12 @@
     try { await navigator.clipboard.writeText(text); toast('Copied: ' + text); }
     catch { toast('Copy failed: select the text manually'); }
   }));
-  const isSf6 = () => Games.byId(Sync.state.game).auto === true;
+  const hasRef = () => !!Games.byId(Sync.state.game).ref;
   let previewScene = 'game';
   function setPreview(scene) {
     previewScene = scene;
     $$('#previewSeg button').forEach(b => b.classList.toggle('on', b.dataset.scene === scene));
-    $('#previewFrame').src = `overlay.html?scene=${scene}&preview=1${$('#refBg').checked && isSf6() ? '&bg=sf6' : ''}${/[?&]snap=1/.test(location.search) ? '&snap=1' : ''}`;
+    $('#previewFrame').src = `overlay.html?scene=${scene}&preview=1${$('#refBg').checked && hasRef() ? '&bg=ref' : ''}${/[?&]snap=1/.test(location.search) ? '&snap=1' : ''}`;
   }
   $('#refBg').addEventListener('change', () => setPreview(previewScene));
   if (/Electron/.test(navigator.userAgent)) document.body.classList.add('app');
@@ -665,6 +665,7 @@
     const g = Games.byId(s.game);
     if (document.activeElement !== gameSel) gameSel.value = g.id;
     document.body.classList.toggle('game-other', !g.auto);
+    document.body.classList.toggle('game-noref', !g.ref);
     if (g.id !== lastGame) { if (lastGame !== undefined) setPreview(previewScene); lastGame = g.id; }
   });
 

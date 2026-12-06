@@ -1,0 +1,126 @@
+/* =====================================================================
+   PER-GAME IN-GAME LAYOUTS  (body.game-<id>, set from state.game)
+   The default layout (overlay.css + the style files) is built around the
+   SF6 HUD. These rules only move / resize the in-game pieces so they stay
+   clear of each other game's HUD; the look comes from the style files.
+   The break screen is the same for every game.
+   Reference frames: assets/ref/<id>.jpg (1920x1080).
+   ===================================================================== */
+
+/* ---------- Guilty Gear -Strive- ----------
+   Health bars y 110-145, timer diamond from y 58, portraits in the corners
+   from y 60: the SF6 layout already fits (plates y 0-46, round box above
+   the diamond, bottom strip between the Tension gauges). */
+
+/* ---------- Fatal Fury: City of the Wolves ----------
+   "PLAYER 1/2" tags sit at y 30-56 (x 230-365 / 1555-1690), health bars
+   from y 63, timer circle from y 50. Taller, wider plates cover the tags
+   completely (the "A" style icons at x 190-222 / 1698-1730 stay visible). */
+body.game-cotw .tp { height: 58px; top: 0; width: 522px; }
+body.game-cotw .tp.p1 { left: 228px; }
+body.game-cotw .tp.p2 { right: 228px; }
+body.game-cotw .tp .plate { width: auto; flex: 1; }
+
+/* ---------- Avatar ----------
+   Health bar frames from y 58, timer box from y 38 (x 900-1020).
+   Plates fit as they are; the round box gets shorter so it ends above
+   the timer box. */
+body.game-avatar .tp-center { height: 34px; }
+body.game-avatar .tp-center .round-text { height: 14px; font-size: 12px; }
+body.game-avatar .tp-center .bo { font-size: 15px; line-height: 17px; }
+body.game-avatar.style-retro .tp-center { height: 36px; }
+body.game-avatar.style-retro .tp-center .round-text { height: 10px; font-size: 7px; }
+body.game-avatar.style-retro .tp-center .bo { font-size: 9px; line-height: 12px; }
+
+/* ---------- Virtua Fighter 5 R.E.V.O. ----------
+   The timer circle starts at the very top (x 880-1045, y 0-156), so the
+   round box moves to the bottom centre, just above the event strip
+   (VF5 has no HUD at the bottom). */
+body.game-vf5 .tp-center { top: 998px; }
+
+/* ---------- Capcom vs. SNK 2 ----------
+   4:3 game (1440x1080 in the middle, x 240-1680) with empty bars on the
+   sides: everything moves into the two 240 px side columns.
+   Left column:  P1 name plate, big P1 score   ...   round box, commentators
+   Right column: P2 name plate, big P2 score   ...   event strip, social   */
+body.game-cvs2 .tp { top: 36px; width: 216px; height: auto; flex-direction: column; filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)); }
+body.game-cvs2 .tp.p1 { left: 12px; }
+body.game-cvs2 .tp.p2 { right: 12px; left: auto; flex-direction: column; }
+body.game-cvs2 .tp .plate { width: 100%; height: 56px; flex: none; }
+body.game-cvs2 .tp .score { width: 100%; height: 150px; margin: 8px 0 0; }
+body.game-cvs2 .tp .score .digits .d { font-size: 116px; }
+body.game-cvs2.style-retro .tp .score .digits .d { font-size: 72px; }
+body.game-cvs2 .tp .plate-content { inset: 0 14px 4px 18px; }
+body.game-cvs2 .tp.p2 .plate-content { inset: 0 18px 4px 14px; }
+body.game-cvs2 .tp.p1 .plate { clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+body.game-cvs2 .tp.p2 .plate { clip-path: polygon(0 0, 100% 0, 100% 100%, 16px 100%); }
+body.game-cvs2.style-pro .tp .plate, body.game-cvs2.style-skate .tp .plate { clip-path: none; }
+body.game-cvs2 .tp-center { left: 12px; top: 948px; width: 216px; height: 64px; }
+body.game-cvs2 .tp-center .round-text { width: 200px; height: 24px; font-size: 19px; }
+body.game-cvs2 .tp-center .bo { font-size: 24px; line-height: 28px; }
+body.game-cvs2.style-retro .tp-center .round-text { font-size: 11px; }
+body.game-cvs2.style-retro .tp-center .bo { font-size: 14px; }
+body.game-cvs2 #bottom { left: 1800px; bottom: 54px; height: 44px; max-width: 216px; padding: 0 16px; clip-path: none; }
+body.game-cvs2 #bottom .bt-logo { width: 30px; height: 30px; }
+body.game-cvs2 #bottom .event-text { height: 30px; }
+body.game-cvs2 .corner-info { bottom: 14px; width: 216px; justify-content: center; }
+body.game-cvs2 .corner-info.cl { left: 12px; }
+body.game-cvs2 .corner-info.cr { right: 12px; }
+/* cameras: one per side column, between the score and the round box (3:4 portrait, crop the cam in OBS to 216 x 288) */
+body.game-cvs2 .cam-frame { left: 12px !important; top: 300px !important; width: 216px !important; height: 288px !important; }
+body.game-cvs2 .cam-frame.p2 { left: auto !important; right: 12px; }
+body.game-cvs2 .cam-frame .cam-tab { bottom: -40px; top: auto; }
+
+/* CvS2 side columns: fill the empty pillarbox bars with a panel in the
+   current style (left in P1's colour, right in P2's). Sits under everything. */
+body.game-cvs2 #game { position: absolute; inset: 0; isolation: isolate; }
+body.game-cvs2 #game::before, body.game-cvs2 #game::after { content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; width: 240px; }
+body.game-cvs2 #game::before { left: 0; --c: var(--p1); --crgb: var(--p1rgb); --in: 90deg; }
+body.game-cvs2 #game::after { right: 0; --c: var(--p2); --crgb: var(--p2rgb); --in: 270deg; }
+
+/* Neon: dark glass, a soft glow in the player colour, faint grid, glowing inner edge */
+body.game-cvs2 #game::before, body.game-cvs2 #game::after {
+  background:
+    linear-gradient(var(--in), transparent calc(100% - 3px), var(--c) calc(100% - 3px)),
+    radial-gradient(ellipse 120% 45% at 50% 0%, rgba(var(--crgb), .35), transparent 70%),
+    radial-gradient(ellipse 120% 35% at 50% 100%, rgba(var(--crgb), .22), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 32px),
+    linear-gradient(180deg, #0d0d16, #08080e);
+  box-shadow: 0 0 24px rgba(var(--crgb), .45); }
+
+/* Pro: flat broadcast panel, player colour bar on the inner edge */
+body.game-cvs2.style-pro #game::before, body.game-cvs2.style-pro #game::after {
+  background: linear-gradient(var(--in), transparent calc(100% - 6px), var(--c) calc(100% - 6px)), linear-gradient(180deg, #14171e, #0d0f14);
+  box-shadow: none; }
+
+/* 16-bit: dithered night-blue panel with a pixel border on the inner edge */
+body.game-cvs2.style-retro #game::before, body.game-cvs2.style-retro #game::after {
+  background:
+    linear-gradient(var(--in), transparent calc(100% - 12px), #000 calc(100% - 12px) calc(100% - 9px), var(--c) calc(100% - 9px) calc(100% - 3px), #000 calc(100% - 3px)),
+    repeating-conic-gradient(#10123a 0 25%, #0b0c2a 0 50%) 0 0 / 8px 8px;
+  box-shadow: none; }
+
+/* Skate: the concrete wall (each side shows its own part of it), a spray
+   mist in the player colour and a gaffer-tape strip down the inner edge */
+body.game-cvs2.style-skate #game::before, body.game-cvs2.style-skate #game::after {
+  background:
+    linear-gradient(rgba(8,8,8,.25), rgba(8,8,8,.55)),
+    var(--sk-wall) 0 0 / 1920px 1080px no-repeat;
+  box-shadow: none; }
+
+/* a vertical strip of gaffer tape along the inner edge */
+body.game-cvs2.style-skate #game::before { background:
+    url(assets/skate/tape-v.png) 100% 0 / 24px 100% no-repeat,
+    linear-gradient(rgba(8,8,8,.08), rgba(8,8,8,.4)), var(--sk-wall) 0 0 / 1920px 1080px no-repeat; }
+body.game-cvs2.style-skate #game::after { background:
+    url(assets/skate/tape-v.png) 0 0 / 24px 100% no-repeat,
+    linear-gradient(rgba(8,8,8,.08), rgba(8,8,8,.4)), var(--sk-wall) -1680px 0 / 1920px 1080px no-repeat; }
+body.game-cvs2.style-skate #game::before, body.game-cvs2.style-skate #game::after { width: 252px; }
+/* spray mist in the player colour behind each name + score */
+body.game-cvs2.style-skate .tp::before { content: ''; position: absolute; z-index: -1; left: -90px; top: 120px; width: 396px; height: 620px; background: var(--c); opacity: .4;
+  -webkit-mask: var(--sk-mist) 50% 50% / 100% 100% no-repeat; mask: var(--sk-mist) 50% 50% / 100% 100% no-repeat; pointer-events: none; }
+/* Avatar + Skate: hazard label must end above the timer box (y 38) */
+body.game-avatar.style-skate .tp-center { top: 0; height: 38px; border-width: 5px; border-image-width: 5px; }
+body.game-avatar.style-skate .tp-center .round-text { height: 11px; font-size: 10px; }
+body.game-avatar.style-skate .tp-center .bo { font-size: 15px; line-height: 15px; }

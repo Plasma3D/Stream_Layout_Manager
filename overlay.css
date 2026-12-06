@@ -21,7 +21,7 @@ body.preview.scene-game #stage {
     repeating-conic-gradient(#262633 0 25%, #1f1f2b 0 50%) 0 0 / 40px 40px;
 }
 body.scene-game #break, body.scene-break #game { display: none; }
-body.bg-sf6.scene-game #stage { background: url(assets/sf6-hud-reference.webp) center / 100% 100% no-repeat; }
+body.bg-ref.scene-game #stage { background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
 
 /* shared text swap boxes */
 .txtbox { position: relative; display: block; overflow: hidden; }

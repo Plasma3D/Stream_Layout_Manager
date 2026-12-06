@@ -273,3 +273,34 @@ body.style-skate {
 /* v2 textures: wall without floor (lighter overlay, the photo is dark already), short tape for on deck */
 .style-skate .bg-base { background: linear-gradient(rgba(8,8,8,.12), rgba(8,8,8,.42)), var(--sk-wall) 50% 50% / cover no-repeat, #111; }
 .style-skate .ondeck-text { background-image: url(assets/skate/tape-short.png); }
+
+
+/* ======================= IN-GAME v3 (real stickers) =======================
+   grip-tape plates, colour-tinted square stickers for the score, a hazard
+   label for the round, a white sticker for the bottom strip and corners,
+   a spray stroke under the winner. Sources: assets/skate/src (green screen). */
+.style-skate { --sk-grip: url(assets/skate/grip.png); --sk-sticker: url(assets/skate/sticker.png); --sk-sq: url(assets/skate/sticker-sq.png);
+  --sk-hazard: url(assets/skate/hazard.png); --sk-sprayline: url(assets/skate/spray-line.png); }
+/* plate: grip tape; border-image keeps the peeled corner (outer end) unstretched */
+.style-skate .tp .plate-bg { background: none; border: solid transparent; border-width: 0 15px; border-image: var(--sk-grip) 0 60 fill / 0 15px / 0 stretch; }
+.style-skate .tp.p2 .plate-bg { transform: scaleX(-1); }
+.style-skate .tp .plate-bg::after { display: none; }
+.style-skate .tp .name { color: #f1ece0; }
+/* winner: spray stroke in the accent colour under the plate */
+.style-skate .plate.winner .plate-bg::after { display: block; content: ''; position: absolute; inset: auto 10px -11px; height: 14px; border: 0; background: var(--accent);
+  -webkit-mask: var(--sk-sprayline) 0 0 / 100% 100% no-repeat; mask: var(--sk-sprayline) 0 0 / 100% 100% no-repeat; }
+/* score: square sticker tinted in the player colour (the sticker's scratches show through) */
+.style-skate .score-bg { inset: -3px -2px; background: var(--sk-sq) 0 0 / 100% 100% no-repeat, var(--c); background-blend-mode: multiply;
+  -webkit-mask: var(--sk-sq) 0 0 / 100% 100% no-repeat; mask: var(--sk-sq) 0 0 / 100% 100% no-repeat; }
+/* round box: hazard label, text in the cream middle */
+.style-skate .tp-center { top: 2px; height: 46px; width: 150px; left: 885px; background: none; -webkit-mask: none; mask: none; transform: rotate(-1.5deg);
+  border: 7px solid transparent; border-image: var(--sk-hazard) 30 fill / 7px / 0 stretch; box-sizing: border-box; }
+.style-skate .tp-center .round-text { width: 132px; font-size: 12px; height: 14px; color: #3b3326; }
+.style-skate .tp-center .bo { font-size: 18px; line-height: 19px; color: #141414; }
+.style-skate .tp-center.mp { background: none; }
+.style-skate .tp-center.mp .bo { color: #d0142c; }
+/* bottom strip + corners: white sticker, dark marker text */
+.style-skate #bottom, .style-skate .corner-info { background: none; -webkit-mask: none; mask: none; color: #141414; text-shadow: none;
+  border: solid transparent; border-width: 0 13px; border-image: var(--sk-sticker) 0 60 fill / 0 13px / 0 stretch; }
+.style-skate #bottom .event-text, .style-skate .corner-info .ci-text { color: #141414; text-shadow: none; }
+.style-skate .corner-info.cr { border-image-source: var(--sk-sticker); }

@@ -5,7 +5,7 @@
   const SCENE = params.get('scene') === 'break' ? 'break' : 'game';
   document.body.classList.add('scene-' + SCENE);
   if (params.has('preview')) document.body.classList.add('preview');
-  if (params.get('bg') === 'sf6') document.body.classList.add('bg-sf6');
+  const SHOW_REF = params.has('bg'); // ?bg (or the old ?bg=sf6): show the selected game's HUD reference behind the in-game overlay
 
   // ---------- stage scaling (OBS = 1920x1080, previews get scaled) ----------
   const stage = $('#stage');
@@ -433,7 +433,7 @@
   // =====================================================================
   //  MAIN RENDER
   // =====================================================================
-  let prev = null;
+  let prev = null, GAME = null;
   function render(st) {
     const first = !prev;
     const want = params.get('style') || st.style;
@@ -446,6 +446,15 @@
       Object.assign(E, style === 'retro' ? E_PIXEL : E_SMOOTH);
       if (!first) { requestAnimationFrame(refitAll); setTimeout(refitAll, 600); }
       if (document.fonts) document.fonts.ready.then(refitAll);
+    }
+    // game: per-game in-game layout (body.game-<id>) + its HUD reference frame for previews
+    const game = Games.byId(params.get('game') || st.game);
+    if (game.id !== GAME) {
+      for (const g of Games.GAMES) document.body.classList.toggle('game-' + g.id, g.id === game.id);
+      GAME = game.id;
+      stage.style.backgroundImage = SHOW_REF && game.ref && SCENE === 'game' ? `url(${game.ref})` : '';
+      document.body.classList.toggle('bg-ref', !!(SHOW_REF && game.ref));
+      if (!first) { requestAnimationFrame(refitAll); setTimeout(refitAll, 600); }
     }
     applyTheme(st.theme || {});
     const firstTo = Math.ceil((Number(st.bestOf) || 0) / 2);
