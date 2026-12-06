@@ -512,36 +512,41 @@
 
   // ---------- replay the intro when the scene goes live in OBS ----------
   // OBS fires obsSourceActiveChanged on browser sources when their scene goes
-  // on/off program. With the logo transition the scene switches while the
-  // logo covers the screen (800 ms in), so the intro waits for the reveal
-  // (sweep-off starts at 1300 ms).
-  let introAt = 0, transitionAt = -1e9, introTimer = 0;
+  // on/off program. Logo transition timeline (transition.js): the screen is
+  // covered from ~760 ms, the scene switches at 800 ms, the bands leave from
+  // 1300 ms and uncover the screen left to right until ~2050 ms.
+  // The in-game HUD is hidden while covered and slides in once the bands are
+  // mostly gone (its intro is short: started earlier it would finish unseen);
+  // the break screen's long build-up starts as the bands begin to leave.
+  const COVERED_AT = 760, INTRO_AT = SCENE === 'game' ? 1750 : 1250;
+  let introAt = 0, transitionAt = -1e9, introTimer = 0, hideTimer = 0;
   function sceneIntro() {
     if (!prev) return;                                   // nothing rendered yet: the first render plays it
     const now = performance.now();
     if (now - introAt < 1500) return;                    // just played (page load or the Replay button)
-    const since = now - transitionAt;
-    const delay = since < 2500 ? Math.max(0, 1250 - since) : 0;
-    clearTimeout(introTimer);
+    const since = now - transitionAt, inTransition = since < 2500;
+    clearTimeout(introTimer); clearTimeout(hideTimer);
+    if (inTransition) hideTimer = setTimeout(() => { stage.style.visibility = 'hidden'; }, Math.max(0, COVERED_AT - since));
     introTimer = setTimeout(() => {
+      clearTimeout(hideTimer); stage.style.visibility = '';
       introAt = performance.now();
       if (SCENE === 'game') gameIntro(); else breakIntro();
-    }, delay);
+    }, inTransition ? Math.max(0, INTRO_AT - since) : 0);
   }
-  addEventListener('obsSourceActiveChanged', e => { if (e.detail?.active) sceneIntro(); else clearTimeout(introTimer); });
+  addEventListener('obsSourceActiveChanged', e => { if (e.detail?.active) sceneIntro(); });
 
   // The page may (re)load while the logo transition covers the screen (OBS
   // "Refresh browser when scene becomes active" / "Shutdown source when not
-  // visible"): then hold the first render, so the intro starts as the logo
-  // leaves instead of playing unseen under it. cmd.id is the panel's clock.
+  // visible"): then hold the first render until the same moment, so the
+  // intro is seen from the start. cmd.id is the panel's clock.
   let held = false;
   Sync.on(st => {
     if (!prev) {
       if (held) return;
       const age = st.cmd?.name === 'transition' ? Date.now() - Number(st.cmd.id) : Infinity;
-      if (age >= 0 && age < 1250) {
+      if (age >= 0 && age < INTRO_AT) {
         held = true; stage.style.visibility = 'hidden';
-        setTimeout(() => { stage.style.visibility = ''; held = false; render(Sync.state); }, 1250 - age);
+        setTimeout(() => { stage.style.visibility = ''; held = false; render(Sync.state); }, INTRO_AT - age);
         return;
       }
     }
