@@ -590,7 +590,7 @@
       vs.append(document.createTextNode(s.p1.name), i, document.createTextNode(s.p2.name));
       info.append(rnd, vs);
       const mkBtn = (cls2, txt, fn) => { const x = document.createElement('button'); x.className = cls2; x.textContent = txt; x.addEventListener('click', fn); return x; };
-      row.append(info, mkBtn('ld', 'Load', () => sggLoadSet(s)), mkBtn('', 'Up next', () => { update({ ondeck: `${s.p1.name} vs ${s.p2.name}` }); toast('Up next updated'); }));
+      row.append(info, mkBtn('ld', 'Load', () => sggLoadSet(s)), mkBtn('', 'After that', () => { update({ ondeck: `${s.p1.name} vs ${s.p2.name}` }); toast('After that updated'); }));
       el.append(row);
     }
   }

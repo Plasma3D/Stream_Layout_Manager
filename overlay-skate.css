@@ -304,3 +304,8 @@ body.style-skate {
   border: solid transparent; border-width: 0 13px; border-image: var(--sk-sticker) 0 60 fill / 0 13px / 0 stretch; }
 .style-skate #bottom .event-text, .style-skate .corner-info .ci-text { color: #141414; text-shadow: none; }
 .style-skate .corner-info.cr { border-image-source: var(--sk-sticker); }
+/* event box: white sticker (the dark gaffer box was lost on the dark wall; logos read better on white) */
+.style-skate .b-brand { background: none; -webkit-mask: none; mask: none; padding: 12px 40px 12px 30px; filter: drop-shadow(4px 6px 0 rgba(0,0,0,.55));
+  border: solid transparent; border-width: 0 40px 0 40px; border-image: url(assets/skate/sticker.png) 0 60 fill / 0 40px / 0 stretch; }
+.style-skate .b-event { color: #141414; }
+.style-skate .b-logo .logo-fallback { color: #141414; }

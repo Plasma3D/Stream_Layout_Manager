@@ -151,7 +151,7 @@ Run Auto score on one device only (PC or phone), or games get counted twice.
 3. Paste a tournament or event link and click **Load**. If the tournament has exactly one event for the selected game (*Event → Game*), it is picked automatically.
 4. Open sets refresh every 30 seconds. For each set:
    - **Load** fills both players (tag, sponsor, country flag, pronouns), the round and BO, and resets the scores. In Grand Finals it also sets [W]/[L].
-   - **Up next** puts the set on the break screen.
+   - **After that** puts the set on the break screen (the match after the current one).
 5. **Import all players** adds every entrant to *Saved players*. **Use tournament name + logo** brands the overlay.
 
 Scores are not reported back to start.gg; report results there as usual.
