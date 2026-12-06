@@ -9,7 +9,9 @@
     bestOf: 3,
     event: 'FIGHT NIGHT',
     logo: '',
-    casters: '',
+    casters: '',          // what the overlays show: caster1 & caster2
+    caster1: '',
+    caster2: '',
     social: '',
     ondeck: '',
     ticker: 'Welcome to the stream! Follow for more tournament action.',

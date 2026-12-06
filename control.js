@@ -236,6 +236,11 @@
       }
       if (prof) toast(`Loaded saved player: ${prof.name}`);
     }
+    // two commentator boxes -> the one line the overlays show ("A & B")
+    if ('caster1' in patch || 'caster2' in patch) {
+      const c = ['caster1', 'caster2'].map(k => String(patch[k] ?? st[k] ?? '').trim());
+      patch.casters = c.filter(Boolean).join(' & ');
+    }
     dirty.clear();
     textInputs.forEach(i => i.classList.remove('dirty'));
     $('#applyBar').classList.remove('show');
@@ -435,8 +440,15 @@
     'cam2.w': v => v + 'px', 'cam2.x': v => v + 'px', 'cam2.y': v => v + 'px',
   };
   let prevScores = {};
+  let castersSplit = false;
   function render(s) {
     st = s;
+    // saved before there were two boxes: split "A & B" into them once
+    if (!castersSplit && s.casters && !s.caster1 && !s.caster2) {
+      castersSplit = true;
+      const [a = '', ...b] = String(s.casters).split(/\s*(?:&|\+|,|\/|\band\b)\s*/i).filter(Boolean);
+      update({ caster1: a, caster2: b.join(' & ') });
+    }
     learnProfiles(s);
     const ds = document.documentElement.style;
     ds.setProperty('--p1', s.theme.p1); ds.setProperty('--p2', s.theme.p2); ds.setProperty('--accent', s.theme.accent);
@@ -578,7 +590,7 @@
       vs.append(document.createTextNode(s.p1.name), i, document.createTextNode(s.p2.name));
       info.append(rnd, vs);
       const mkBtn = (cls2, txt, fn) => { const x = document.createElement('button'); x.className = cls2; x.textContent = txt; x.addEventListener('click', fn); return x; };
-      row.append(info, mkBtn('ld', 'Load', () => sggLoadSet(s)), mkBtn('', 'On deck', () => { update({ ondeck: `${s.p1.name} vs ${s.p2.name}` }); toast('On deck updated'); }));
+      row.append(info, mkBtn('ld', 'Load', () => sggLoadSet(s)), mkBtn('', 'Up next', () => { update({ ondeck: `${s.p1.name} vs ${s.p2.name}` }); toast('Up next updated'); }));
       el.append(row);
     }
   }
