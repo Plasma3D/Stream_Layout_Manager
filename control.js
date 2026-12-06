@@ -52,11 +52,12 @@
     try { await navigator.clipboard.writeText(text); toast('Copied: ' + text); }
     catch { toast('Copy failed: select the text manually'); }
   }));
+  const isSf6 = () => Games.byId(Sync.state.game).auto === true;
   let previewScene = 'game';
   function setPreview(scene) {
     previewScene = scene;
     $$('#previewSeg button').forEach(b => b.classList.toggle('on', b.dataset.scene === scene));
-    $('#previewFrame').src = `overlay.html?scene=${scene}&preview=1${$('#refBg').checked ? '&bg=sf6' : ''}${/[?&]snap=1/.test(location.search) ? '&snap=1' : ''}`;
+    $('#previewFrame').src = `overlay.html?scene=${scene}&preview=1${$('#refBg').checked && isSf6() ? '&bg=sf6' : ''}${/[?&]snap=1/.test(location.search) ? '&snap=1' : ''}`;
   }
   $('#refBg').addEventListener('change', () => setPreview(previewScene));
   if (/Electron/.test(navigator.userAgent)) document.body.classList.add('app');
@@ -617,7 +618,7 @@
     },
     sggLookup: async () => {
       try {
-        const data = await sgg('lookup', { url: $('#sggUrl').value });
+        const data = await sgg('lookup', { url: $('#sggUrl').value, game: Sync.state.game || 'sf6' });
         if (data.event) return sggChooseEvent(data, data.event);
         const box = $('#sggEvents'); box.innerHTML = '';
         if (!data.events.length) return toast('That tournament has no events');
@@ -654,6 +655,18 @@
   } else {
     $('#sggStatus').textContent = 'Needs the desktop app';
   }
+
+  // ---------- game ----------
+  const gameSel = $('#gameSel');
+  for (const g of Games.GAMES) { const o = document.createElement('option'); o.value = g.id; o.textContent = g.name; gameSel.append(o); }
+  gameSel.addEventListener('change', () => update({ game: gameSel.value }));
+  let lastGame;
+  Sync.on(s => {
+    const g = Games.byId(s.game);
+    if (document.activeElement !== gameSel) gameSel.value = g.id;
+    document.body.classList.toggle('game-other', !g.auto);
+    if (g.id !== lastGame) { if (lastGame !== undefined) setPreview(previewScene); lastGame = g.id; }
+  });
 
   Sync.on(render);
   render(Sync.state);

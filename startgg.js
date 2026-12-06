@@ -2,6 +2,7 @@
 // it is stored in the app-data folder and only used for requests to api.start.gg.
 const fs = require('fs');
 const path = require('path');
+const Games = require('./games.js');
 
 const API = process.env.SF6_STARTGG_API || 'https://api.start.gg/gql/alpha'; // override only for testing
 
@@ -78,7 +79,7 @@ module.exports = function createStartgg(dataDir) {
   }
 
   // tournament or event URL -> event (or a list of events to pick from)
-  async function lookup(url) {
+  async function lookup(url, gameId) {
     const slug = parseSlug(url);
     if (!slug) throw Object.assign(new Error('Paste a start.gg tournament or event link, e.g. start.gg/tournament/my-weekly/event/sf6-singles'), { status: 400 });
     const d = await gql(`query ($slug: String) {
@@ -89,8 +90,9 @@ module.exports = function createStartgg(dataDir) {
     const events = (t.events || []).map(e => ({ id: String(e.id), name: e.name, slug: e.slug, game: e.videogame?.name || '' }));
     let pick = slug.event ? events.find(e => e.slug === slug.event) : null;
     if (!pick && !slug.event) {
-      const sf6 = events.filter(e => /street fighter 6|sf6/i.test(e.game + ' ' + e.name));
-      if (sf6.length === 1) pick = sf6[0];
+      const g = Games.byId(gameId);
+      const same = g.match ? events.filter(e => g.match.test(e.game + ' ' + e.name)) : [];
+      if (same.length === 1) pick = same[0];
       else if (events.length === 1) pick = events[0];
     }
     return { tournament: t.name, logo: imageOf(t.images, 'profile'), events, event: pick || null };

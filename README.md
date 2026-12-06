@@ -44,6 +44,15 @@ Start it **before** OBS (or refresh the browser sources once it is open).
 - **In-game cameras (one per player):** *Style → In-game cameras* has a P1 and a P2 frame, each with its own switch, size, position and label. SF6 has little free space: the portrait presets (192 × 108 over each character portrait) hide no gameplay info. **Cams** in the score bar (or `C`) shows / hides both.
 - **SF6 settings:** set the in-game player names to match, since SF6 shows them on the health bars.
 
+## Game
+
+Pick the game in *Event → Game*: Street Fighter 6, Tekken 8, Guilty Gear -Strive-, Fatal Fury: City of the Wolves, Mortal Kombat 1, 2XKO, Granblue Fantasy Versus: Rising, or Other.
+
+- **Street Fighter 6:** everything works, including Auto score and Auto switch.
+- **Any other game:** Auto score and Auto switch are turned off (they read SF6's own HUD). Score with the buttons, hotkeys or the phone, and switch scenes with the scene buttons or `Ctrl+Alt+F1–F8`. The logo transition still works.
+- start.gg picks the tournament's event for the selected game automatically.
+- The in-game layout is placed around SF6's HUD. With other games, check that it does not cover their health bars or timer.
+
 ## Where things sit (built around the SF6 HUD)
 
 - **Above the health bars (y 0–46):** flag, team logo, `TEAM | NAME [W]`, and the score. They stop at x 750 / 1170 so SF6's own round-win markers ("1 Win" and the round pips) stay visible.
@@ -78,7 +87,7 @@ Color presets and pickers work with every style.
 
 ## Auto score
 
-The app can add games to the score by itself, by reading SF6's own HUD from your OBS game capture.
+The app can add games to the score by itself, by reading SF6's own HUD from your OBS game capture. Street Fighter 6 only (*Event → Game*).
 
 1. In OBS: **Tools → WebSocket Server Settings → Enable WebSocket server**. Click **Show Connect Info** and copy the password.
 2. In the app's **Auto score** card, paste the password, click **Connect** and check your game capture is the selected source.
@@ -122,7 +131,7 @@ Run Auto score on one device only (PC or phone), or games get counted twice.
 2. In the app's **start.gg** card, paste the token and click **Connect**.
    - The token is saved only on this PC (`%APPDATA%\sf6-overlay-studio\startgg.json`).
    - It is never sent to OBS.
-3. Paste a tournament or event link and click **Load**. If the tournament has exactly one SF6 event, it is picked automatically.
+3. Paste a tournament or event link and click **Load**. If the tournament has exactly one event for the selected game (*Event → Game*), it is picked automatically.
 4. Open sets refresh every 30 seconds. For each set:
    - **Load** fills both players (tag, sponsor, country flag, pronouns), the round and BO, and resets the scores. In Grand Finals it also sets [W]/[L].
    - **On deck** puts the set on the break screen.

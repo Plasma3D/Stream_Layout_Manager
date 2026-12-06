@@ -274,3 +274,9 @@ body.app .app-only { display: revert; }
 .trans-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .trans-row .switch { margin: 0; }
 .trans-row .btn { margin-left: auto; }
+
+/* game picker: auto score / auto switch exist only for SF6 */
+.game-note { display: none; }
+.game-other .game-note { display: block; }
+.game-other #autoCard, .game-other #asCard, .game-other .sf6-only { display: none; }
+p.hint.box { padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); font-size: 12px; }

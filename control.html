@@ -196,7 +196,9 @@
       <p class="hint">Reads SF6's health bars from your game capture. 2 rounds = +1 game (up to the BO limit). Not sure? It asks. Keep overlay sides the same as in-game.</p>
     </div>
 
-    <div class="sec box">
+    <p class="hint box game-note" id="autoOffNote">Auto score and auto switch are off: they only work with <b>Street Fighter 6</b>. Change the game in the Event tab.</p>
+
+    <div class="sec box" id="asCard">
       <div class="sec-head"><h2>Auto switch</h2>
         <label class="switch"><input type="checkbox" id="asOn"><i></i><span class="sr">Switch scenes automatically</span></label></div>
       <div class="g2">
@@ -244,6 +246,11 @@
   <!-- ============ EVENT ============ -->
   <section class="panel" data-panel="event" role="tabpanel" hidden>
     <div class="sec">
+      <div class="sec-head"><h2>Game</h2></div>
+      <label class="fld"><span class="sr">Game</span><select id="gameSel"></select></label>
+      <p class="hint game-note">Auto score and auto switch only work with Street Fighter 6. Score and scenes stay manual (buttons, hotkeys, phone).</p>
+    </div>
+    <div class="sec">
       <div class="logo-drop" id="logoDrop">
         <div class="logo-thumb"><img id="logoThumb" alt=""></div>
         <div class="logo-info">
@@ -274,7 +281,7 @@
       <summary>Preview</summary>
       <div class="sec-head">
         <div class="seg" id="previewSeg"><button data-scene="game" class="on">In-game</button><button data-scene="break">Break</button></div>
-        <label class="switch mini"><input type="checkbox" id="refBg" checked><i></i><span>SF6 frame</span></label>
+        <label class="switch mini sf6-only"><input type="checkbox" id="refBg" checked><i></i><span>SF6 frame</span></label>
       </div>
       <div class="preview"><iframe id="previewFrame" title="Overlay preview"></iframe></div>
     </details>
@@ -381,6 +388,7 @@
 
 <script src="countries.js"></script>
 <script src="sync.js"></script>
+<script src="games.js"></script>
 <script src="control.js"></script>
 <script src="autoscore.js"></script>
 <script src="autoscore-ui.js"></script>

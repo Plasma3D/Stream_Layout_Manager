@@ -204,7 +204,7 @@ async function handler(req, res) {
       const eventId = String(url.searchParams.get('eventId') || '').replace(/\D/g, '');
       if (route === 'status') return send(res, 200, await startgg.status());
       if (route === 'token' && req.method === 'POST') return send(res, 200, await startgg.connect(body.token));
-      if (route === 'lookup' && req.method === 'POST') return send(res, 200, await startgg.lookup(body.url));
+      if (route === 'lookup' && req.method === 'POST') return send(res, 200, await startgg.lookup(body.url, body.game));
       if (route === 'sets' && eventId) return send(res, 200, await startgg.sets(eventId));
       if (route === 'entrants' && eventId) return send(res, 200, await startgg.entrants(eventId));
       return send(res, 404, { error: 'Unknown start.gg action' });

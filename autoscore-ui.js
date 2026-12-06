@@ -22,6 +22,8 @@
   el.asOn.checked = !!cfg.asOn;
   el.trans.checked = !!cfg.trans;
 
+  // auto score / auto switch read SF6's HUD: off for every other game
+  const autoGame = () => Games.byId(Sync.state.game).auto === true;
   const side = i => (i === 0 ? 'p1' : 'p2');
   const nameOf = p => (Sync.state[p] && Sync.state[p].name) || p.toUpperCase();
   function status(text, kind = '') { el.status.textContent = text; el.status.className = 'auto-pill ' + kind; }
@@ -47,7 +49,7 @@
     const s = Sync.state, firstTo = Math.ceil((Number(s.bestOf) || 0) / 2);
     const setOver = firstTo > 0 && (Number(s[p].score) || 0) + 1 >= firstTo;
     window.SF6Actions.addScore(p, 1);
-    if (setOver && el.asOn.checked && el.asBreak.value) {
+    if (setOver && autoGame() && el.asOn.checked && el.asBreak.value) {
       clearTimeout(switchT);
       switchT = setTimeout(() => setScene(el.asBreak.value, 'Auto: set over → '), 5000);
     }
@@ -67,7 +69,7 @@
     },
     onFight() {
       // a fight started: leave the break scene if we are on it
-      if (el.asOn.checked && el.asGame.value && current && current === el.asBreak.value && current !== el.asGame.value) {
+      if (autoGame() && el.asOn.checked && el.asGame.value && current && current === el.asBreak.value && current !== el.asGame.value) {
         clearTimeout(switchT); setScene(el.asGame.value, 'Auto: fight started → ');
       }
     },
@@ -164,12 +166,13 @@
   }
   function start() {
     const id = ++loopId;
+    if (!autoGame()) return status('SF6 only', '');
     if (!el.on.checked) return status(obs ? 'Paused' : 'Off', obs ? 'warn' : '');
     if (!obs) return status('Not connected', '');
     if (!el.src.value) return status('Pick a source', 'warn');
     status('Watching', 'ok');
     (async function loop() {
-      while (id === loopId && obs && el.on.checked) {
+      while (id === loopId && obs && el.on.checked && autoGame()) {
         const t0 = performance.now();
         try {
           const s = await AutoScore.grab(obs, el.src.value);
@@ -205,6 +208,10 @@
   for (const i of [el.url, el.pass]) i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); connect(false); } });
   el.pill.addEventListener('click', () => window.SF6Actions.showTab && window.SF6Actions.showTab('obs'));
   el.pill.style.cursor = 'pointer';
+
+  // game changed in the panel (or on the phone): stop or restart watching
+  let lastAuto = autoGame();
+  Sync.on(() => { const a = autoGame(); if (a !== lastAuto) { lastAuto = a; tracker.reset(); renderRounds(); if (!a) clearTimeout(switchT); start(); } });
 
   window.SF6Actions.scene = sceneByNumber;
   window.SF6Actions.transition = playTransition;

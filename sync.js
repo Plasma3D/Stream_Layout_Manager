@@ -19,6 +19,7 @@
     cam2: { show: false, x: 1496, y: 190, w: 384, label: '' },
     brk: { cams: true },
     style: 'neon',
+    game: 'sf6',
     theme: { p1: '#ff2e63', p2: '#00d4ff', accent: '#ffd600' },
     sgg: { eventId: '', event: '', tournament: '', logo: '' },
     cmd: { name: '', id: 0 },
