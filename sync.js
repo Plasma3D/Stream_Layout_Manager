@@ -64,12 +64,19 @@
     fetch('/api/state').then(r => r.json()).then(s => { setStatus('live'); apply(s); });
   } else if (serverMode) {
     const es = new EventSource('/api/events');
+    // OBS pages (overlay, transition): when the app comes back after being closed,
+    // reload once. Images asked for while it was down (logos, style textures)
+    // failed, and the browser source would never ask for them again.
+    const reloadOnReturn = /\/(overlay|transition)\.html$/.test(location.pathname);
+    let opened = false, lost = false;
     es.onopen = () => {
+      if (lost && reloadOnReturn) return location.reload();
+      opened = true;
       setStatus('live');
       // changes made while the server was down: push them now instead of losing them
       if (unsynced) { unsynced = false; post({ replace: true, patch: raw }); }
     };
-    es.onerror = () => setStatus('offline');
+    es.onerror = () => { if (opened) lost = true; setStatus('offline'); };
     es.onmessage = e => {
       const msg = JSON.parse(e.data);
       if (msg.from === me && msg.seq < seq) return; // stale echo of our own change
