@@ -63,26 +63,33 @@
     // one-shot render for screenshots: no live connection
     fetch('/api/state').then(r => r.json()).then(s => { setStatus('live'); apply(s); });
   } else if (serverMode) {
-    const es = new EventSource('/api/events');
+    // Live updates over a WebSocket, not an event stream: OBS runs all browser
+    // sources in one browser, which keeps at most 6 normal connections open to
+    // the app; one held open per overlay left none for images once OBS had 6
+    // overlay sources. WebSockets don't count toward that limit.
     // OBS pages (overlay, transition): when the app comes back after being closed,
     // reload once. Images asked for while it was down (logos, style textures)
     // failed, and the browser source would never ask for them again.
     const reloadOnReturn = /\/(overlay|transition)\.html$/.test(location.pathname);
+    const wsUrl = location.origin.replace(/^http/, 'ws') + '/api/ws';
     let opened = false, lost = false;
-    es.onopen = () => {
-      if (lost && reloadOnReturn) return location.reload();
-      opened = true;
-      setStatus('live');
-      // changes made while the server was down: push them now instead of losing them
-      if (unsynced) { unsynced = false; post({ replace: true, patch: raw }); }
-    };
-    es.onerror = () => { if (opened) lost = true; setStatus('offline'); };
-    es.onmessage = e => {
-      const msg = JSON.parse(e.data);
-      if (msg.from === me && msg.seq < seq) return; // stale echo of our own change
-      setStatus('live');
-      apply(msg.state);
-    };
+    (function connect() {
+      const ws = new WebSocket(wsUrl);
+      ws.onopen = () => {
+        if (lost && reloadOnReturn) return location.reload();
+        opened = true;
+        setStatus('live');
+        // changes made while the server was down: push them now instead of losing them
+        if (unsynced) { unsynced = false; post({ replace: true, patch: raw }); }
+      };
+      ws.onmessage = e => {
+        const msg = JSON.parse(e.data);
+        if (msg.from === me && msg.seq < seq) return; // stale echo of our own change
+        setStatus('live');
+        apply(msg.state);
+      };
+      ws.onclose = () => { if (opened) lost = true; setStatus('offline'); setTimeout(connect, 1000); };
+    })();
   } else {
     try { raw = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { raw = {}; }
     state = merge(DEFAULT_STATE, raw);

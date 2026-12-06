@@ -146,6 +146,7 @@ function setLan(on) {
   if (!on) return;
   for (const ip of lanIps()) {
     const s = http.createServer(handler);
+    s.on('upgrade', onUpgrade);
     s.on('error', e => console.error(`Phone access: could not listen on ${ip}:${PORT} (${e.code})`));
     s.listen(PORT, ip);
     lanServers.push(s);
@@ -155,9 +156,61 @@ const phoneInfo = () => ({ on: phone.on, pin: phone.pin, urls: lanIps().map(ip =
 
 const clients = new Set();
 function broadcast(meta) {
-  const msg = `data: ${JSON.stringify({ state, ...meta })}\n\n`;
+  const json = JSON.stringify({ state, ...meta });
+  const msg = `data: ${json}\n\n`;
   for (const res of clients) res.write(msg);
+  for (const sock of wsClients) wsSend(sock, json);
 }
+
+// ---------- live updates over WebSocket (/api/ws) ----------
+// Why not only the event stream (/api/events): OBS runs every browser source in
+// one browser, and a browser keeps at most 6 normal connections open to one
+// server. Each page holds its event stream open for good, so with 6 overlay
+// sources in OBS nothing else (images, logos) could load any more.
+// WebSockets don't count toward that limit.
+const wsClients = new Set();
+function wsFrame(text, opcode = 0x1) {
+  const data = Buffer.from(text), n = data.length;
+  const head = n < 126 ? Buffer.from([0x80 | opcode, n])
+    : n < 65536 ? Buffer.from([0x80 | opcode, 126, n >> 8, n & 255])
+    : (() => { const h = Buffer.alloc(10); h[0] = 0x80 | opcode; h[1] = 127; h.writeBigUInt64BE(BigInt(n), 2); return h; })();
+  return Buffer.concat([head, data]);
+}
+function wsSend(sock, text) { if (!sock.destroyed) sock.write(wsFrame(text)); }
+function onUpgrade(req, sock) {
+  const url = new URL(req.url, `http://localhost:${PORT}`);
+  const key = req.headers['sec-websocket-key'];
+  // same access rule as the rest: this PC, or a phone that entered the PIN
+  const tok = cookie(req, 'sf6pin'), good = phoneToken();
+  const allowed = isLocal(req) || (phone.on && tok.length === good.length && crypto.timingSafeEqual(Buffer.from(tok), Buffer.from(good)));
+  if (url.pathname !== '/api/ws' || !key || !allowed) { sock.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
+  const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+  sock.setNoDelay(true);
+  wsClients.add(sock);
+  wsSend(sock, JSON.stringify({ state }));
+  const ping = setInterval(() => { if (!sock.destroyed) sock.write(wsFrame('', 0x9)); }, 15000);
+  const bye = () => { clearInterval(ping); wsClients.delete(sock); };
+  // the pages never send anything but pongs and close: read frames only to answer a close
+  let buf = Buffer.alloc(0);
+  sock.on('data', d => {
+    buf = Buffer.concat([buf, d]);
+    while (buf.length >= 2) {
+      const op = buf[0] & 15, masked = buf[1] & 128;
+      let len = buf[1] & 127, off = 2;
+      if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); off = 4; }
+      else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); off = 10; }
+      if (masked) off += 4;
+      if (len > 1e6) { sock.destroy(); return; }
+      if (buf.length < off + len) return;
+      buf = buf.subarray(off + len);
+      if (op === 0x8) { sock.end(wsFrame('', 0x8)); bye(); return; }
+    }
+  });
+  sock.on('close', bye);
+  sock.on('error', bye);
+}
+
 
 function readBody(req, limit) {
   return new Promise((resolve, reject) => {
@@ -256,6 +309,7 @@ async function handler(req, res) {
   }
 }
 const server = http.createServer(handler);
+server.on('upgrade', onUpgrade);
 
 function start({ quiet = false, open = false } = {}) {
   return new Promise((resolve, reject) => {
