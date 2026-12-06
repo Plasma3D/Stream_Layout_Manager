@@ -437,11 +437,12 @@
   function render(st) {
     const first = !prev;
     const want = params.get('style') || st.style;
-    const style = ['retro', 'pro'].includes(want) ? want : 'neon';
+    const style = ['retro', 'pro', 'skate'].includes(want) ? want : 'neon';
     if (style !== STYLE) {
       STYLE = style;
       document.body.classList.toggle('style-retro', style === 'retro');
       document.body.classList.toggle('style-pro', style === 'pro');
+      document.body.classList.toggle('style-skate', style === 'skate');
       Object.assign(E, style === 'retro' ? E_PIXEL : E_SMOOTH);
       if (!first) { requestAnimationFrame(refitAll); setTimeout(refitAll, 600); }
       if (document.fonts) document.fonts.ready.then(refitAll);

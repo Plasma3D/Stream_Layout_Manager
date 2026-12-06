@@ -1,0 +1,46 @@
+/* Logo transition (stinger) for OBS scene switches.
+   Coloured bands sweep across, a dark panel covers the screen, the event logo
+   pops in, then everything sweeps off to reveal the new scene.
+   Transparent when idle. */
+:root { --p1: #ff2e63; --p2: #00d4ff; --accent: #ffd600; --ink: #0b0b12;
+  --t-font: 'Saira Condensed', 'Arial Narrow', sans-serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+body.preview { background: #1a1a22; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; }
+
+/* bands: wide skewed slabs parked off the left edge */
+.band { position: absolute; top: -200px; left: -200px; width: 2400px; height: 1480px; transform: translateX(-120%) skewX(-14deg); will-change: transform; }
+.b1 { background: var(--p1); }
+.b2 { background: var(--accent); }
+.b3 { background: var(--p2); }
+.cover { background: var(--ink); overflow: hidden; }
+.cover-lines { position: absolute; inset: 0; opacity: .5;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 2px, transparent 2px 90px); }
+
+/* centre mark: logo, rule, event name */
+.mark { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; opacity: 0; }
+.mark-logo { width: 340px; height: 340px; display: grid; place-items: center; }
+.mark-logo .logo { max-width: 100%; max-height: 100%; object-fit: contain; display: none; filter: drop-shadow(0 12px 30px rgba(0,0,0,.5)); }
+.has-logo .logo { display: block; }
+.has-logo .logo-fallback { display: none; }
+.logo-fallback { font-family: var(--t-font); font-weight: 900; font-size: 220px; line-height: 1; color: var(--accent); letter-spacing: -4px; }
+.mark-rule { width: 420px; height: 6px; background: linear-gradient(90deg, var(--p1) 0 33.3%, var(--accent) 33.3% 66.6%, var(--p2) 66.6%); transform-origin: 50% 50%; }
+.mark-name { font-family: var(--t-font); font-weight: 800; font-size: 56px; letter-spacing: 10px; color: #fff; text-transform: uppercase; white-space: nowrap; padding-left: 10px; }
+.mark-name:empty, .mark-name:empty + * { display: none; }
+
+/* per-style type */
+.style-pro { --t-font: 'Barlow Condensed', 'Saira Condensed', sans-serif; }
+.style-pro .mark-rule { height: 4px; width: 280px; background: var(--accent); }
+.style-retro { --t-font: 'Press Start 2P', monospace; }
+.style-retro .mark-name { font-size: 34px; letter-spacing: 2px; }
+.style-retro .logo-fallback { font-size: 140px; letter-spacing: 0; }
+.style-retro .mark-logo .logo { image-rendering: pixelated; }
+.style-retro .cover-lines { background: repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0 2px, transparent 2px 6px); opacity: 1; }
+
+.style-skate { --t-font: 'Anton', 'Saira Condensed', sans-serif; --ink: #1a1a19; }
+.style-skate .logo-fallback { font-family: 'Sedgwick Ave Display', cursive; font-size: 240px; color: var(--accent); letter-spacing: 0;
+  text-shadow: -5px -5px 0 #111, 5px -5px 0 #111, -5px 5px 0 #111, 5px 5px 0 #111, 12px 14px 0 var(--p1); transform: rotate(-6deg); }
+.style-skate .mark-name { font-weight: 400; letter-spacing: 4px; text-shadow: 3px 3px 0 #000; }
+.style-skate .mark-rule { height: 8px; transform: rotate(-2deg); }
+.style-skate .cover-lines { opacity: 1; background: radial-gradient(circle, rgba(255,255,255,.08) 1.3px, transparent 1.6px) 0 0 / 9px 9px; }

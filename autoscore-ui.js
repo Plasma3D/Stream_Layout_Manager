@@ -13,13 +13,14 @@
 
   const el = { on: $('#autoOn'), url: $('#autoUrl'), pass: $('#autoPass'), src: $('#autoSource'), btn: $('#autoConnect'), status: $('#autoStatus'),
     hp1: $('#arHp1'), hp2: $('#arHp2'), rounds: $('#arRounds'), bar: $('#autoBar'), msg: $('#autoMsg'), btns: $('#autoBtns'),
-    grid: $('#sceneGrid'), pill: $('#obsPill'), asOn: $('#asOn'), asBreak: $('#asBreak'), asGame: $('#asGame'), conn: $('#obsConn') };
+    grid: $('#sceneGrid'), pill: $('#obsPill'), asOn: $('#asOn'), asBreak: $('#asBreak'), asGame: $('#asGame'), conn: $('#obsConn'), trans: $('#transOn'), transPlay: $('#transPlay') };
   // on a phone, OBS runs on the PC this page came from
   const defUrl = document.body.classList.contains('remote') ? `ws://${location.hostname}:4455` : 'ws://127.0.0.1:4455';
   el.url.value = cfg.url || defUrl;
   el.pass.value = cfg.pass || '';
   el.on.checked = !!cfg.on;
   el.asOn.checked = !!cfg.asOn;
+  el.trans.checked = !!cfg.trans;
 
   const side = i => (i === 0 ? 'p1' : 'p2');
   const nameOf = p => (Sync.state[p] && Sync.state[p].name) || p.toUpperCase();
@@ -102,15 +103,24 @@
     current = r.currentProgramSceneName || '';
     renderScenes();
   }
+  // logo transition (transition.html): covers the screen at ~760 ms, so switch at 800 ms
+  const TRANS_COVER_MS = 800;
+  const playTransition = () => Sync.update({ cmd: { name: 'transition', id: Date.now() } });
+  let switching = false;
   async function setScene(name, why) {
-    if (!obs || !name) return;
+    if (!obs || !name || switching) return;
     const b = [...el.grid.querySelectorAll('.scene-btn')].find(x => x.dataset.scene === name);
     b && b.classList.add('busy');
     try {
+      if (el.trans.checked && name !== current) {
+        switching = true; playTransition();
+        await new Promise(r => setTimeout(r, TRANS_COVER_MS));
+      }
       await obs.call('SetCurrentProgramScene', { sceneName: name });
       current = name; renderScenes();
       if (why) bar(why + name, [['OK', null]], 5000);
     } catch (e) { b && b.classList.remove('busy'); bar('OBS: ' + e.message, [['OK', null]], 6000); }
+    finally { switching = false; }
   }
   function sceneByNumber(n) { const name = scenes[n - 1]; if (name) setScene(name); }
 
@@ -190,11 +200,14 @@
   });
   el.asBreak.addEventListener('change', () => { cfg.asBreak = el.asBreak.value; save(); });
   el.asGame.addEventListener('change', () => { cfg.asGame = el.asGame.value; save(); });
+  el.trans.addEventListener('change', () => { cfg.trans = el.trans.checked; save(); });
+  el.transPlay.addEventListener('click', playTransition);
   for (const i of [el.url, el.pass]) i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); connect(false); } });
   el.pill.addEventListener('click', () => window.SF6Actions.showTab && window.SF6Actions.showTab('obs'));
   el.pill.style.cursor = 'pointer';
 
   window.SF6Actions.scene = sceneByNumber;
+  window.SF6Actions.transition = playTransition;
   renderScenes();
   status(el.on.checked ? 'Connecting…' : 'Off', el.on.checked ? 'warn' : '');
   pill('OBS off', '');

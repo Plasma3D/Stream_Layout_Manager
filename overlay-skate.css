@@ -1,0 +1,272 @@
+/* =====================================================================
+   SKATE STYLE  (body.style-skate)
+   Original 2000s skate / graffiti poster look: paint explosions, spray
+   speckle, drips, brush-marker lettering with heavy outlines, torn paper,
+   tape and grunge. Paint shapes are SVG masks in assets/skate/ (generated
+   by tools/gen-skate-assets.py) painted in the theme colours.
+   ===================================================================== */
+body.style-skate {
+  --sk-block: 'Anton', 'Saira Condensed', Impact, sans-serif;
+  --sk-marker: 'Permanent Marker', 'Comic Sans MS', cursive;
+  --sk-graf: 'Sedgwick Ave Display', 'Permanent Marker', cursive;
+  --sk-mag: #ff2fa8;
+  --sk-pur: #8a2cff;
+  --sk-black: #0f0d12;
+  --sk-paper: #ebe4d2;
+  --ink: #0f0d12;
+  --sk-splat1: url(assets/skate/splat-1.svg);
+  --sk-splat2: url(assets/skate/splat-2.svg);
+  --sk-splat3: url(assets/skate/splat-3.svg);
+  --sk-spray: url(assets/skate/spray.svg);
+  --sk-brush: url(assets/skate/brush.svg);
+  --sk-drips: url(assets/skate/drips.svg);
+  --sk-torn: url(assets/skate/torn.svg);
+  --sk-grunge: url(assets/skate/grunge.svg);
+  --sk-scratch: url(assets/skate/scratch.svg);
+  /* heavy outline for lettering: black ring, then a paper ring */
+  --sk-outline: -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000;
+  --sk-outline-big: -5px -5px 0 #000, 5px -5px 0 #000, -5px 5px 0 #000, 5px 5px 0 #000, 0 -7px 0 #000, 0 7px 0 #000, -7px 0 0 #000, 7px 0 0 #000,
+    -9px -9px 0 var(--sk-paper), 9px -9px 0 var(--sk-paper), -9px 9px 0 var(--sk-paper), 9px 9px 0 var(--sk-paper),
+    0 -12px 0 var(--sk-paper), 0 12px 0 var(--sk-paper), -12px 0 0 var(--sk-paper), 12px 0 0 var(--sk-paper), 10px 16px 0 rgba(0,0,0,.55);
+}
+.style-skate .txtbox > .txt > .inner { padding: 0 .12em; }
+
+/* reusable surfaces */
+.style-skate .tp .plate-bg, .style-skate .b-names, .style-skate .b-brand, .style-skate .ondeck-text, .style-skate .b-ticker, .style-skate #bottom, .style-skate .corner-info {
+  background: var(--sk-scratch) 0 0 / 600px 600px, linear-gradient(180deg, #19161d, var(--sk-black)); }
+
+/* kill the other styles' decoration */
+.style-skate .plate-stripes, .style-skate .sheen, .style-skate .score-bg::after, .style-skate #bottom::before, .style-skate .cam-glow,
+.style-skate .vs-text::before, .style-skate .vs-text::after, .style-skate .vs-ring { display: none; }
+
+/* ======================= IN-GAME ======================= */
+.style-skate .tp { filter: drop-shadow(3px 4px 0 rgba(0,0,0,.55)); top: 5px; height: 40px; }
+.style-skate .tp .plate { clip-path: none !important; overflow: visible; }
+.style-skate .tp.p1 .plate { transform: rotate(-1deg); } .style-skate .tp.p2 .plate { transform: rotate(1deg); }
+.style-skate .plate-bg::before { display: none; }
+/* rough paper border, worn by the grunge mask */
+.style-skate .plate-bg::after { display: block; content: ''; position: absolute; inset: 0; background: none; border: 3px solid var(--sk-paper);
+  -webkit-mask: var(--sk-grunge) 0 0 / 300px 300px; mask: var(--sk-grunge) 0 0 / 300px 300px; }
+.style-skate .plate-content { inset: 0 18px 0 20px; gap: 10px; }
+.style-skate .p2 .plate-content { inset: 0 20px 0 18px; }
+.style-skate .tp .name { font-family: var(--sk-marker); font-style: normal; font-weight: 400; font-size: 27px; letter-spacing: .5px; text-shadow: 2px 2px 0 #000; }
+.style-skate .tp .name .inner { position: relative; top: -5.5px; } /* marker caps sit low: centre the ink on the flag (y 25) */
+.style-skate .name .tm { font-family: var(--sk-block); font-weight: 400; color: var(--accent); font-size: .72em; letter-spacing: .5px; margin-right: 10px; vertical-align: 2.5px; }
+.style-skate .name .sep { display: inline-block; width: 0; overflow: hidden; margin: 0; color: transparent; }
+.style-skate .name .wlt { font-family: var(--sk-block); font-weight: 400; color: var(--accent); }
+.style-skate .flag { transform: rotate(-4deg); width: 34px; height: 23px; box-shadow: 0 0 0 2px var(--sk-paper); }
+.style-skate .flag .cc { font-family: var(--sk-block); font-weight: 400; }
+
+.style-skate .score { width: 56px; margin: 0 -4px; z-index: 2; }
+.style-skate .score-bg { background: var(--c); transform: rotate(3deg);
+  -webkit-mask: var(--sk-grunge) 0 0 / 260px 260px; mask: var(--sk-grunge) 0 0 / 260px 260px; }
+.style-skate .p2 .score-bg { transform: rotate(-3deg); }
+.style-skate .digits .d { font-family: var(--sk-marker); font-style: normal; font-weight: 400; font-size: 34px; color: #fff; padding: 2px 0 0; text-shadow: var(--sk-outline); }
+
+/* centre: torn paper, marker */
+.style-skate .tp-center { top: 3px; height: 44px; width: 136px; left: 892px; border: 0; background: var(--sk-paper); filter: drop-shadow(2px 3px 0 rgba(0,0,0,.5)); transform: rotate(-2deg);
+  -webkit-mask: var(--sk-torn) 0 0 / 100% 100%; mask: var(--sk-torn) 0 0 / 100% 100%; }
+.style-skate .tp-center .round-text { font-family: var(--sk-block); font-weight: 400; font-size: 13px; letter-spacing: .5px; height: 16px; color: #333; width: 126px; }
+.style-skate .tp-center .bo { font-family: var(--sk-marker); font-style: normal; font-weight: 400; font-size: 19px; letter-spacing: .5px; line-height: 21px; color: #111; }
+.style-skate .tp-center.mp { background: var(--accent); }
+.style-skate .tp-center.mp .bo { animation: none; }
+
+.style-skate .win-ribbon { font-family: var(--sk-marker); font-size: 28px; letter-spacing: 4px; color: #111; background: var(--accent); }
+.style-skate .plate.winner .plate-bg::after { border-color: var(--accent); }
+.style-skate .wl { font-family: var(--sk-block); font-weight: 400; transform: scale(0) rotate(-8deg); }
+.style-skate .fx .shard { height: 6px; box-shadow: none; border-radius: 4px; }
+.style-skate .fx .ring { border-style: dotted; box-shadow: none; }
+
+/* bottom strip + corners: black tape */
+.style-skate #bottom, .style-skate .corner-info { -webkit-mask: var(--sk-torn) 0 0 / 100% 100%; mask: var(--sk-torn) 0 0 / 100% 100%; clip-path: none; border-top: 0; }
+.style-skate #bottom { height: 30px; bottom: 2px; padding: 0 26px; gap: 10px; }
+.style-skate #bottom .event-text { font-family: var(--sk-marker); font-weight: 400; font-size: 17px; letter-spacing: 1px; height: 26px; }
+.style-skate .logo-fallback { font-family: var(--sk-marker); color: var(--accent); letter-spacing: 0; }
+.style-skate .corner-info { height: 30px; bottom: 2px; padding: 0 20px; font-family: var(--sk-marker); font-weight: 400; font-size: 16px; letter-spacing: 1px; }
+.style-skate .corner-info.cl { transform: rotate(-1.5deg); } .style-skate .corner-info.cr { transform: rotate(1.5deg); }
+.style-skate .mic { background: var(--accent); }
+
+/* in-game cams: only the name tag (nothing over the game portraits) */
+.style-skate .cam-frame .edge, .style-skate .cam-frame .corner { display: none; }
+.style-skate .cam-tab, .style-skate .cam-frame.p2 .cam-tab { clip-path: none; height: 26px; bottom: -32px; padding: 0 14px; background: var(--c); color: #fff; transform: rotate(-2deg);
+  font-family: var(--sk-marker); font-weight: 400; font-size: 16px; letter-spacing: 1px; text-shadow: 2px 2px 0 #000;
+  -webkit-mask: var(--sk-torn) 0 0 / 100% 100%; mask: var(--sk-torn) 0 0 / 100% 100%; }
+.style-skate .dot { box-shadow: none; background: #fff; }
+
+/* ======================= BREAK SCREEN ======================= */
+/* Grown-up street look: night concrete wall, photocopy grain, faint spray
+   mist in the player colours, condensed block type in bone white, gaffer
+   tape. Colour is used sparingly: player colours + one accent. */
+.style-skate { --sk-bone: #e9e3d3; --sk-gaffer: #2a2a2a; }
+.style-skate .bg { background: #111; }
+.style-skate .bg-base { background:
+    radial-gradient(ellipse 60% 70% at 50% 50%, #242322, #121212 75%),
+    #111; }
+/* grain + stains on the concrete */
+.style-skate .bg-base::after { content: ''; position: absolute; inset: 0; background: var(--sk-bone); opacity: .07;
+  -webkit-mask: var(--sk-grunge) 0 0 / 520px 520px; mask: var(--sk-grunge) 0 0 / 520px 520px; }
+.style-skate .bg-splat, .style-skate .bg-words { filter: none; opacity: 1; mix-blend-mode: normal; border-radius: 0; animation: none !important; font-size: 0 !important; -webkit-text-stroke: 0;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+/* soft spray mist behind each side, in the player colour */
+.style-skate .bg-splat.s1 { left: -420px; top: 40px; right: auto; width: 1200px; height: 1100px; background: var(--p1); opacity: .30; -webkit-mask-image: var(--sk-spray); mask-image: var(--sk-spray); transform: none; }
+.style-skate .bg-splat.s2 { right: -420px; left: auto; top: 40px; width: 1200px; height: 1100px; background: var(--p2); opacity: .30; -webkit-mask-image: var(--sk-spray); mask-image: var(--sk-spray); transform: none; }
+/* one faint bone-white throw-up drip line under the header */
+.style-skate .bg-splat.s3 { left: 0; top: 168px; width: 1920px; height: 150px; background: var(--sk-bone); opacity: .05; -webkit-mask-image: var(--sk-drips); mask-image: var(--sk-drips); }
+.style-skate .bg-words { display: none; }
+.style-skate .bg-floor { left: -10%; right: -10%; top: -10%; bottom: -10%; height: auto; transform: none; animation: none; opacity: .10;
+  background: #fff; -webkit-mask: var(--sk-spray) 0 0 / 640px 640px repeat; mask: var(--sk-spray) 0 0 / 640px 640px repeat; }
+/* photocopy halftone, edges only */
+.style-skate .bg-stripes { inset: 0; animation: none; opacity: .35;
+  background: radial-gradient(circle, rgba(0,0,0,.8) 1.6px, transparent 2px) 0 0 / 7px 7px;
+  -webkit-mask-image: linear-gradient(90deg, #000, transparent 25% 75%, #000); mask-image: linear-gradient(90deg, #000, transparent 25% 75%, #000); }
+.style-skate .bg-vignette { background: var(--sk-scratch) 0 0 / 600px 600px, radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.75)); opacity: .6; }
+
+/* shared type: condensed block caps */
+.style-skate .b-event, .style-skate .b-round .round-text, .style-skate .status-text, .style-skate .vs-text, .style-skate .b-names .name, .style-skate .b-names .team,
+.style-skate .b-score .digits .d, .style-skate .casters-text, .style-skate .od-label, .style-skate .ondeck-text, .style-skate .tick-label, .style-skate .tick-move, .style-skate .b-nocam .initial {
+  font-family: var(--sk-block); font-style: normal; font-weight: 400; text-transform: uppercase; }
+
+/* header: event on black gaffer (left), round on bone paper + accent BO (right) */
+.style-skate .b-head { top: 34px; }
+.style-skate .b-brand { width: auto; padding: 12px 30px 12px 16px; gap: 16px; transform: rotate(-1.5deg); background: var(--sk-gaffer);
+  -webkit-mask: var(--sk-torn) 0 0 / 100% 100%; mask: var(--sk-torn) 0 0 / 100% 100%; }
+.style-skate .b-logo { width: 76px; height: 76px; border-radius: 0; background: transparent; box-shadow: none; transform: none; }
+.style-skate .b-logo .logo-fallback { font-family: var(--sk-block); font-size: 46px; color: var(--accent); text-shadow: none; }
+.style-skate .b-event { font-size: 42px; letter-spacing: 2px; height: 56px; color: var(--sk-bone); text-shadow: none; min-width: 300px; }
+.style-skate .b-round { height: 60px; align-items: center; transform: rotate(1.5deg); }
+.style-skate .b-round .round-text { font-size: 32px; letter-spacing: 2px; width: 320px; height: 56px; color: #141414;
+  background: var(--sk-bone); clip-path: none; border-bottom: 0; -webkit-mask: var(--sk-torn) 0 0 / 100% 100%; mask: var(--sk-torn) 0 0 / 100% 100%; }
+.style-skate .b-round .bo { font-family: var(--sk-block); font-weight: 400; font-size: 30px; letter-spacing: 1px; padding: 0 16px; height: 56px; margin-left: 8px; clip-path: none;
+  background: var(--accent); color: #141414; transform: none; -webkit-mask: var(--sk-torn) 0 0 / 100% 100%; mask: var(--sk-torn) 0 0 / 100% 100%; }
+
+/* UP NEXT: big bone block letters worn by the grunge mask, accent brush stroke under */
+.style-skate .b-status { top: 0; isolation: isolate; }
+.style-skate .b-status::before, .style-skate .b-status::after { display: none; }
+.style-skate .status-text { font-size: 132px; letter-spacing: 4px; height: 150px; filter: none; transform: rotate(-2deg); overflow: visible; position: relative; z-index: 2;
+  -webkit-mask: var(--sk-grunge) 0 0 / 420px 420px; mask: var(--sk-grunge) 0 0 / 420px 420px; }
+.style-skate .status-text .inner { background: none; color: var(--sk-bone); -webkit-text-fill-color: var(--sk-bone); text-shadow: 6px 6px 0 rgba(0,0,0,.6); }
+.style-skate .b-status-bar { position: relative; z-index: 1; width: 520px; height: 40px; margin: -30px auto 0; animation: none; clip-path: none; transform: rotate(-2.5deg);
+  background: var(--accent); -webkit-mask: var(--sk-brush) 0 0 / 100% 100% no-repeat; mask: var(--sk-brush) 0 0 / 100% 100% no-repeat; filter: none; opacity: .95; }
+
+/* player frames: thin worn bone border, gaffer tape across the top corners */
+.style-skate .b-cam .edge { display: none; }
+.style-skate .b-cam::after { content: ''; position: absolute; inset: -8px; z-index: 3; pointer-events: none; border: 8px solid var(--sk-bone);
+  -webkit-mask: var(--sk-grunge) 0 0 / 340px 340px; mask: var(--sk-grunge) 0 0 / 340px 340px; }
+.style-skate .b-cam .corner { z-index: 4; width: 140px; height: 40px; border: 0; display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5));
+  background: linear-gradient(180deg, rgba(255,255,255,.08), transparent 40%, rgba(0,0,0,.25)), repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 1px, transparent 1px 5px), var(--sk-gaffer);
+  opacity: 1; -webkit-mask: var(--sk-torn) 0 0 / 100% 100%; mask: var(--sk-torn) 0 0 / 100% 100%; }
+.style-skate .b-cam .corner.tl { left: -50px; top: -14px; bottom: auto; rotate: -35deg; } .style-skate .b-cam .corner.tr { right: -50px; left: auto; top: -14px; bottom: auto; rotate: 35deg; }
+.style-skate .b-cam .corner.bl, .style-skate .b-cam .corner.br { display: none; }
+.style-skate .b-nocam { background: var(--sk-scratch) 0 0 / 600px 600px, radial-gradient(ellipse at 50% 45%, #1f1e1d, #0e0e0e 80%); isolation: isolate; overflow: hidden; }
+/* spray mist in the player colour behind the initial */
+.style-skate .b-nocam::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 900px; height: 900px; margin: -450px 0 0 -450px; background: var(--c);
+  -webkit-mask: var(--sk-spray) 0 0 / 100% 100% no-repeat; mask: var(--sk-spray) 0 0 / 100% 100% no-repeat; opacity: .55; transform: none; }
+.style-skate .p2 .b-nocam::before { -webkit-mask-image: var(--sk-spray); mask-image: var(--sk-spray); }
+.style-skate .b-nocam .initial { font-size: 400px; color: var(--sk-bone); -webkit-text-stroke: 0; opacity: 1; text-shadow: 10px 12px 0 rgba(0,0,0,.55); transform: rotate(-3deg);
+  -webkit-mask: var(--sk-grunge) 0 0 / 480px 480px; mask: var(--sk-grunge) 0 0 / 480px 480px; }
+
+/* name plates: black with worn bone border; score block in the player colour */
+.style-skate .b-plate { filter: drop-shadow(4px 6px 0 rgba(0,0,0,.6)); margin-top: 36px; height: 104px; width: var(--camW); }
+.style-skate .p2 .b-plate { margin-left: 0; }
+.style-skate .p1 .b-plate { transform: rotate(-1deg); } .style-skate .p2 .b-plate { transform: rotate(1deg); }
+.style-skate .b-names { border: 0; clip-path: none !important; padding: 0 28px !important; background: var(--sk-scratch) 0 0 / 600px 600px, #151515; }
+.style-skate .b-names::before { content: ''; position: absolute; inset: 0; background: none; border: 4px solid var(--sk-bone);
+  -webkit-mask: var(--sk-grunge) 0 0 / 300px 300px; mask: var(--sk-grunge) 0 0 / 300px 300px; }
+.style-skate .b-names .team { font-size: 24px; letter-spacing: 2px; color: var(--accent); height: 30px; }
+.style-skate .b-names .name { font-size: 62px; letter-spacing: 2px; height: 66px; color: var(--sk-bone); text-shadow: none; }
+.style-skate .b-names.no-team .name { height: 76px; }
+.style-skate .b-names.winner::before { border-color: var(--accent); }
+.style-skate .b-meta { height: 30px; }
+.style-skate .b-score { width: 112px; background: var(--c); box-shadow: none; z-index: 2; transform: none !important; margin: 0 !important;
+  -webkit-mask: var(--sk-grunge) 0 0 / 260px 260px; mask: var(--sk-grunge) 0 0 / 260px 260px; }
+.style-skate .b-score .digits .d { font-size: 86px; padding-top: 0; color: #fff; text-shadow: 4px 4px 0 rgba(0,0,0,.35); }
+
+/* VS: bone block letters over a rough accent brush slash */
+.style-skate .b-vs { top: 480px; isolation: isolate; }
+.style-skate .b-vs::after { display: none; }
+.style-skate .b-vs::before { content: ''; position: absolute; z-index: -1; left: -250px; top: -70px; width: 500px; height: 140px; background: var(--accent);
+  -webkit-mask: var(--sk-brush) 0 0 / 100% 100% no-repeat; mask: var(--sk-brush) 0 0 / 100% 100% no-repeat; transform: rotate(-12deg); opacity: .95; }
+.style-skate .vs-text { font-size: 210px; letter-spacing: 0; width: 400px; left: -200px; top: -128px; height: 250px;
+  background: none; color: var(--sk-bone); -webkit-text-fill-color: var(--sk-bone); filter: none; transform: rotate(-4deg); z-index: 1;
+  text-shadow: 8px 10px 0 rgba(0,0,0,.7); -webkit-mask: var(--sk-grunge) 0 0 / 420px 420px; mask: var(--sk-grunge) 0 0 / 420px 420px; }
+
+/* commentary: bone paper strip; on deck: accent label + gaffer strip */
+.style-skate .b-casters { top: 660px; height: 52px; padding: 0 30px; gap: 14px; background: var(--sk-bone); clip-path: none; border-bottom: 0; transform: translateX(-50%) rotate(-1deg);
+  -webkit-mask: var(--sk-torn) 0 0 / 100% 100%; mask: var(--sk-torn) 0 0 / 100% 100%; filter: none; }
+.style-skate .b-casters .mic { background: #141414; width: 20px; height: 24px; }
+.style-skate .casters-text { font-size: 28px; letter-spacing: 2px; height: 40px; color: #141414; }
+.style-skate .b-ondeck { top: 730px; gap: 0; height: 50px; transform: translateX(-50%) rotate(1deg); }
+.style-skate .od-label { font-size: 24px; letter-spacing: 2px; padding: 0 16px; height: 50px; display: flex; align-items: center; clip-path: none; background: var(--accent); color: #141414; position: relative; z-index: 1;
+  -webkit-mask: var(--sk-torn) 0 0 / 100% 100%; mask: var(--sk-torn) 0 0 / 100% 100%; }
+.style-skate .ondeck-text { font-size: 26px; letter-spacing: 2px; height: 50px; padding: 0 20px; margin-left: -4px; max-width: 420px; color: var(--sk-bone); background: var(--sk-gaffer);
+  -webkit-mask: var(--sk-torn) 0 0 / 100% 100%; mask: var(--sk-torn) 0 0 / 100% 100%; }
+
+/* ticker: black strip, block caps, accent slashes */
+.style-skate .b-ticker { height: 60px; border-top: 0; background: #0d0d0d; box-shadow: inset 0 3px 0 var(--sk-bone); }
+.style-skate .tick-label { clip-path: none; padding: 0 26px; gap: 12px; background: none; color: var(--sk-bone); font-size: 28px; letter-spacing: 2px; text-shadow: none; }
+.style-skate .tick-label::before { background: #e8302a; width: 14px; height: 14px; box-shadow: none; }
+.style-skate .tick-track { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 120px, #000 calc(100% - 80px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 120px, #000 calc(100% - 80px), transparent); }
+.style-skate .tick-move { font-size: 26px; letter-spacing: 2px; color: #d8d3c6; }
+.style-skate .tick-move .item::after { transform: skewX(-14deg); width: 4px; height: 26px; margin: 0 34px; background: var(--accent); }
+
+/* ---- polish ---- */
+.style-skate .bg-splat.s3 { display: none; }
+.style-skate .bg-splat.s1, .style-skate .bg-splat.s2 { opacity: .16; }
+/* frames: a soft colour wash instead of loud speckle */
+.style-skate .b-nocam { background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(var(--crgb, 255,255,255), 0) , transparent), var(--sk-scratch) 0 0 / 600px 600px, radial-gradient(ellipse at 50% 45%, #1f1e1d, #0e0e0e 80%); }
+.style-skate .b-nocam::before { width: 100%; height: 100%; left: 0; top: 0; margin: 0; opacity: 1;
+  background: radial-gradient(ellipse 65% 55% at 50% 48%, var(--c), transparent 72%); -webkit-mask: none; mask: none; mix-blend-mode: normal; filter: saturate(.85); opacity: .38; }
+.style-skate .b-nocam::after { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--c); opacity: .22;
+  -webkit-mask: var(--sk-spray) 50% 50% / 120% 120% no-repeat; mask: var(--sk-spray) 50% 50% / 120% 120% no-repeat; }
+/* on deck: one strip, label and text on the same centre line */
+.style-skate .b-ondeck { align-items: stretch; gap: 0; }
+.style-skate .od-label, .style-skate .ondeck-text { height: 46px; display: flex; align-items: center; line-height: 1; }
+.style-skate .ondeck-text { margin-left: 0; background: #262626; }
+.style-skate .p2 .b-nocam::before { opacity: .5; }
+.style-skate .ondeck-text { background: #303030; }
+/* plates: equal space above the team row and below the name */
+.style-skate .b-names .team { font-size: 22px; height: 28px; }
+.style-skate .b-names .name { font-size: 56px; height: 62px; }
+.style-skate .b-meta { height: 28px; }
+
+/* clean pass: no scratch/dirt overlays until real textures are in */
+.style-skate .bg-vignette { background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.7)); opacity: 1; }
+.style-skate .bg-base::after, .style-skate .bg-floor, .style-skate .bg-stripes { display: none; }
+.style-skate .b-names, .style-skate .b-nocam { background-image: none; }
+.style-skate .b-names { background: #151515; }
+.style-skate .b-nocam { background: radial-gradient(ellipse at 50% 45%, #1f1e1d, #0e0e0e 80%); }
+.style-skate .status-text, .style-skate .vs-text, .style-skate .b-nocam .initial, .style-skate .b-score, .style-skate .b-cam::after, .style-skate .b-names::before { -webkit-mask: none; mask: none; }
+.style-skate .b-nocam::after { display: none; }
+
+/* ===== real textures (assets/skate/*.png, made by tools/process-skate-textures.py) ===== */
+.style-skate { --sk-wall: url(assets/skate/wall.jpg); --sk-frame: url(assets/skate/frame.png); --sk-plate: url(assets/skate/plate-border.png);
+  --sk-paperimg: url(assets/skate/paper.png); --sk-tape: url(assets/skate/tape.png); --sk-brushimg: url(assets/skate/brush.png);
+  --sk-mist: url(assets/skate/mist.png); --sk-edge: url(assets/skate/edge-wear.png); --sk-ink: url(assets/skate/ink-wear.png); }
+/* wall photo, darkened so the layout reads first */
+.style-skate .bg-base { background: linear-gradient(rgba(8,8,8,.5), rgba(8,8,8,.62)), var(--sk-wall) 50% 30% / cover no-repeat, #111; }
+.style-skate .bg-splat.s1, .style-skate .bg-splat.s2 { -webkit-mask-image: var(--sk-mist); mask-image: var(--sk-mist); opacity: .22; }
+/* worn ink on the big letters */
+.style-skate .status-text, .style-skate .vs-text, .style-skate .b-nocam .initial { -webkit-mask: var(--sk-ink) 0 0 / 700px 700px; mask: var(--sk-ink) 0 0 / 700px 700px; }
+/* brush strokes */
+.style-skate .b-status-bar, .style-skate .b-vs::before { -webkit-mask: var(--sk-brushimg) 0 0 / 100% 100% no-repeat; mask: var(--sk-brushimg) 0 0 / 100% 100% no-repeat; }
+/* photo frames: painted worn border (border-image keeps the corners) */
+.style-skate .b-cam::after { inset: -12px; border: 16px solid transparent; border-image: var(--sk-frame) 47 41 / 16px 15px / 0 stretch; -webkit-mask: none; mask: none; }
+.style-skate .b-nocam::after { display: block; content: ''; position: absolute; z-index: -1; inset: 0; background: var(--c); opacity: .28;
+  -webkit-mask: var(--sk-mist) 50% 50% / 115% 115% no-repeat; mask: var(--sk-mist) 50% 50% / 115% 115% no-repeat; }
+/* gaffer tape on the frame corners */
+.style-skate .b-cam .corner { width: 180px; height: 30px; background: var(--sk-tape) 0 0 / 100% 100% no-repeat; -webkit-mask: none; mask: none; opacity: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+.style-skate .b-cam .corner.tl { left: -62px; top: -6px; } .style-skate .b-cam .corner.tr { right: -62px; top: -6px; }
+/* name plates: painted worn outline */
+.style-skate .b-names::before { border: 5px solid transparent; border-image: var(--sk-plate) 21 13 / 5px 4px / 0 stretch; -webkit-mask: none; mask: none; }
+.style-skate .b-names.winner::before { filter: sepia(1) saturate(6) hue-rotate(5deg); }
+/* worn edges on solid labels and score blocks */
+.style-skate .b-score, .style-skate .b-round .bo, .style-skate .od-label, .style-skate .b-brand { -webkit-mask: var(--sk-edge) 0 0 / 100% 100% no-repeat; mask: var(--sk-edge) 0 0 / 100% 100% no-repeat; }
+.style-skate .b-brand { background: #1b1b1b; }
+/* paper labels */
+.style-skate .b-round .round-text, .style-skate .b-casters { background: var(--sk-paperimg) 0 0 / 100% 100% no-repeat; -webkit-mask: none; mask: none; }
+.style-skate .b-round .round-text { padding: 0 18px; }
+/* gaffer strip for on deck */
+.style-skate .ondeck-text { background: var(--sk-tape) 0 0 / 100% 100% no-repeat; -webkit-mask: none; mask: none; padding: 0 24px; }
+.style-skate .bg-base { background: linear-gradient(rgba(8,8,8,.32), rgba(8,8,8,.55)), var(--sk-wall) 50% 30% / cover no-repeat, #111; }
+.style-skate .bg-splat.s1, .style-skate .bg-splat.s2 { opacity: .14; }
+.style-skate .status-text, .style-skate .vs-text, .style-skate .b-nocam .initial { -webkit-mask-size: 520px 520px; mask-size: 520px 520px; }
