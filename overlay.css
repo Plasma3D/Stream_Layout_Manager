@@ -255,6 +255,14 @@ body.bg-ref.scene-game #stage { background-position: center; background-size: 10
 .b-meta .tlogo { width: 28px; height: 28px; }
 .b-names.no-team .b-meta { height: 0; } .b-names.no-team .name { height: 80px; }
 .p1 .b-names .txt { justify-content: flex-end; } .p2 .b-names .txt { justify-content: flex-start; }
+/* flag but no team: flag on the outer side of the name, on the same line */
+.b-names.flag-only { flex-direction: row; align-items: center; gap: 18px; }
+.p2 .b-names.flag-only { flex-direction: row-reverse; }
+.b-names.flag-only .b-meta { height: auto; flex: none; }
+.b-names.flag-only .b-meta .team, .b-names.flag-only .b-meta .tlogo { display: none; }
+.b-names.flag-only .b-meta .flag { width: 48px; height: 32px; }
+.b-names.flag-only .name { flex: 1; min-width: 0; }
+.p1 .b-names.flag-only .txt { justify-content: flex-start; } .p2 .b-names.flag-only .txt { justify-content: flex-end; }
 .b-score { position: relative; width: 110px; flex: none; overflow: visible;
   background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0) 45%, rgba(0,0,0,.35)), var(--c); }
 .b-score .digits .d { font-size: 84px; }

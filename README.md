@@ -114,6 +114,7 @@ Keep the overlay sides the same as in-game (use **Swap**). The capture must be a
 ## OBS scenes and auto switch
 
 The **OBS** tab shows your OBS scenes as buttons (the live one is red). In the app, **Ctrl+Alt+F1–F8** switch to them even while OBS has focus.
+Every time a scene goes live, its overlay plays its intro animation again (the plates slide in, the break screen builds up). With the logo transition on, the intro waits until the logo leaves.
 **Auto switch** (needs Auto score): when someone wins the set it goes to your break scene after 5 seconds, and back to the game scene when the next fight starts.
 
 ### Logo transition

@@ -270,6 +270,7 @@
       });
     };
     fn.replay = () => { if (shown) q(async () => { await leave(); await wait(120); cancelScripted(el); await enter(); }); };
+    fn.reenter = () => { if (shown) q(async () => { cancelScripted(el); await enter(); }); }; // play the intro again, no outro first
     return fn;
   }
   const OUT = { fill: 'forwards', easing: E.in };
@@ -352,6 +353,7 @@
       [showTop, showBottom, showCornerL, showCornerR, ...CAMS.map(c => c[2])].forEach(t => t.replay());
     }
   }
+  const gameIntro = () => [showTop, showBottom, showCornerL, showCornerR, ...CAMS.map(c => c[2])].forEach(t => t.reenter());
 
   // =====================================================================
   //  BREAK SCENE
@@ -373,6 +375,7 @@
   }
 
   async function breakIntro() {
+    introAt = performance.now();
     cancelScripted(brk);
     A($('.bg', brk), [{ opacity: 0, transform: 'scale(1.15)' }, { opacity: 1, transform: 'none' }], { duration: 1200 });
     A($('.b-brand', brk), [{ transform: 'translateX(-80px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 800, delay: 200 });
@@ -471,6 +474,8 @@
         setText(S[p].name, JSON.stringify([name, d.tag || '']), { animate: !first, html: esc(name) + tagHtml });
         setText(S[p].team, [d.team, d.pronouns].filter(Boolean).join('  ·  '), { animate: !first });
         S[p].plate.classList.toggle('no-team', !d.team && !d.pronouns && !d.country && !d.teamLogo);
+        // only a flag (no team): it goes beside the name instead of alone in the row above
+        S[p].plate.classList.toggle('flag-only', !!d.country && !d.team && !d.pronouns && !d.teamLogo);
       }
       setFlag(S[p].flag, d.country, !first);
       setTeamLogo(S[p].tlogo, d.teamLogo, !first);
@@ -496,10 +501,34 @@
       if (bo.textContent !== want) bo.textContent = want;
     }
 
+    if (first || st.cmd?.id !== prev.cmd?.id) {
+      if (st.cmd?.name === 'transition' && !first) transitionAt = performance.now();
+      if (st.cmd?.name === 'intro' || first) introAt = performance.now();
+    }
     if (SCENE === 'game') renderGame(st, prev, first);
     else renderBreak(st, prev, first);
     prev = st;
   }
+
+  // ---------- replay the intro when the scene goes live in OBS ----------
+  // OBS fires obsSourceActiveChanged on browser sources when their scene goes
+  // on/off program. With the logo transition the scene switches while the
+  // logo covers the screen (800 ms in), so the intro waits for the reveal
+  // (sweep-off starts at 1300 ms).
+  let introAt = 0, transitionAt = -1e9, introTimer = 0;
+  function sceneIntro() {
+    if (!prev) return;                                   // nothing rendered yet: the first render plays it
+    const now = performance.now();
+    if (now - introAt < 1500) return;                    // just played (page load or the Replay button)
+    const since = now - transitionAt;
+    const delay = since < 2500 ? Math.max(0, 1250 - since) : 0;
+    clearTimeout(introTimer);
+    introTimer = setTimeout(() => {
+      introAt = performance.now();
+      if (SCENE === 'game') gameIntro(); else breakIntro();
+    }, delay);
+  }
+  addEventListener('obsSourceActiveChanged', e => { if (e.detail?.active) sceneIntro(); else clearTimeout(introTimer); });
 
   Sync.on(render);
 })();
