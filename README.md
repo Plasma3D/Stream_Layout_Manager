@@ -1,29 +1,76 @@
 # Stream Layout Manager
 
-An animated tournament overlay for Street Fighter 6 in OBS, with a desktop app to run it.
+Animated tournament overlays for OBS, run from one desktop app. Built for fighting game locals and majors: Street Fighter 6, Guilty Gear -Strive-, Fatal Fury: City of the Wolves, Avatar, Virtua Fighter 5 R.E.V.O., Capcom vs. SNK 2 and more.
 
-![In-game overlay](screenshots/1-in-game.png)
-![Break screen](screenshots/2-break-screen.png)
+![All screens](screenshots/mockup.jpg)
 
-**16-bit style** (Style & colors → Style: 16-bit):
+## Features
 
-![16-bit in-game](screenshots/4-retro-in-game.png)
-![16-bit break screen](screenshots/5-retro-break.png)
+**Screens for every part of the stream** (each is one OBS browser source)
+- **In-game HUD**: names, teams, flags, score, round and BO, **MATCH PT**, event, commentators and socials. Fits each game's own HUD.
+- **Break / versus**: both players with photos, score, up next and "after that", a scrolling ticker.
+- **Commentary** and **Play cam**: a big camera frame with the commentators or both players under it.
+- **Bracket**: live start.gg bracket, winners and losers side, the set on stream marked.
+- **Pools**: every pool of a phase on one screen, plus a fixed screen per phase and per pool for big events.
+- **Logo transition**: colour bands and your logo sweep across while OBS changes scene.
 
-**Pro style:**
+**Run the show from one place**
+- 4 styles, switched live: **Neon**, **16-bit**, **Pro**, **Skate**. Any colours.
+- **start.gg**: load a set and both players, the round and BO fill in. Import all entrants.
+- **Auto score** (SF6): reads the game's HUD from OBS and adds games to the score by itself.
+- **OBS control**: scene buttons, global hotkeys (`Ctrl+Alt+…`), auto switch to the break screen when a set ends.
+- **Stream view**: see OBS's live output and your Twitch / YouTube / Kick chat next to the panel.
+- **Phone remote**: the full panel on your phone, protected by a PIN.
+- **Saved players**: every player's team, country, pronouns, logo and photo are remembered.
 
-![Pro in-game](screenshots/6-pro-in-game.png)
-![Pro break screen](screenshots/7-pro-break.png)
+## Gallery
 
-**Skate style:**
+<details open><summary><b>The app</b></summary>
 
-![Skate in-game](screenshots/8-skate-in-game.png)
-![Skate break screen](screenshots/9-skate-break.png)
-
-<details><summary>Control app</summary>
-
-![Control app](screenshots/3-control-app.png)
+| Control panel | Stream view (panel + OBS output + chat) |
+|---|---|
+| <img src="screenshots/app-panel.jpg" width="260"> | ![Stream view](screenshots/app-stream-view.jpg) |
 </details>
+
+<details><summary><b>Skate style</b>: every screen</summary>
+
+| | |
+|---|---|
+| ![In-game](screenshots/skate-in-game.jpg) In-game | ![Break](screenshots/skate-break.jpg) Break / versus |
+| ![Commentary](screenshots/skate-commentary.jpg) Commentary | ![Play cam](screenshots/skate-playcam.jpg) Play cam |
+| ![Bracket](screenshots/skate-bracket.jpg) Bracket | ![Pools](screenshots/skate-pools.jpg) Pools |
+| ![Transition](screenshots/transition.jpg) Logo transition (mid-sweep) | |
+</details>
+
+<details><summary><b>Neon style</b></summary>
+
+| | |
+|---|---|
+| ![In-game](screenshots/neon-in-game.jpg) In-game | ![Break](screenshots/neon-break.jpg) Break / versus |
+| ![Commentary](screenshots/neon-commentary.jpg) Commentary | ![Play cam](screenshots/neon-playcam.jpg) Play cam |
+| ![Bracket](screenshots/neon-bracket.jpg) Bracket | ![Pools](screenshots/neon-pools.jpg) Pools |
+</details>
+
+<details><summary><b>16-bit and Pro styles</b></summary>
+
+| | |
+|---|---|
+| ![16-bit in-game](screenshots/retro-in-game.jpg) 16-bit in-game | ![16-bit break](screenshots/retro-break.jpg) 16-bit break |
+| ![16-bit commentary](screenshots/retro-commentary.jpg) 16-bit commentary | |
+| ![Pro in-game](screenshots/pro-in-game.jpg) Pro in-game | ![Pro break](screenshots/pro-break.jpg) Pro break |
+| ![Pro bracket](screenshots/pro-bracket.jpg) Pro bracket | |
+</details>
+
+<details><summary><b>Other games</b>: the HUD moves to fit each one</summary>
+
+| | |
+|---|---|
+| ![Guilty Gear -Strive-](screenshots/game-ggst.jpg) Guilty Gear -Strive- | ![Fatal Fury: City of the Wolves](screenshots/game-cotw.jpg) Fatal Fury: City of the Wolves |
+| ![Avatar](screenshots/game-avatar.jpg) Avatar | ![Virtua Fighter 5 R.E.V.O.](screenshots/game-vf5.jpg) Virtua Fighter 5 R.E.V.O. |
+| ![Capcom vs. SNK 2](screenshots/game-cvs2.jpg) Capcom vs. SNK 2 (4:3, info in the side columns) | |
+</details>
+
+All names in the screenshots are made up.
 
 ## Start it (every stream)
 
