@@ -34,8 +34,8 @@ body.bg-ref.scene-game #stage { background-position: center; background-size: 10
    - timer box starts at y ~48 between x 896-1024
    - super art gauges sit at y 950-1025 (x 100-405 / 1520-1820)
    Everything here stays inside those gaps. */
-#top, #bottom, .cam-frame, .corner-info { will-change: transform; }
-#top.hidden, #bottom.hidden, .cam-frame.hidden, .corner-info.hidden { visibility: hidden; }
+#top, #bottom, .corner-info { will-change: transform; }
+#top.hidden, #bottom.hidden, .corner-info.hidden { visibility: hidden; }
 
 #top { position: absolute; left: 0; top: 0; width: 1920px; height: 56px; }
 .tp { position: absolute; top: 0; height: 46px; display: flex; filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)); }
@@ -131,10 +131,8 @@ body.bg-ref.scene-game #stage { background-position: center; background-size: 10
 .corner-info .mic { width: 14px; height: 18px; }
 .corner-info.empty { display: none; }
 
-/* ======================= CAMERA FRAME ======================= */
-.cam-frame { --x: 40px; --y: 640px; --w: 400px; --h: 225px; position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); }
-.cam-frame.p1 { --c: var(--p1); } .cam-frame.p2 { --c: var(--p2); }
-.cam-glow { position: absolute; inset: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.15), 0 0 30px rgba(var(--accrgb), .35); }
+/* ======================= FRAME PIECES (camera holes on the break / commentary / play cam screens) ======================= */
+
 .edge { position: absolute; background: linear-gradient(90deg, var(--p1), var(--accent), var(--p2)); background-size: 300% 100%; animation: edgeflow 6s linear infinite; }
 .edge.t, .edge.b { left: 0; right: 0; height: 3px; } .edge.t { top: -3px; transform-origin: 0 50%; } .edge.b { bottom: -3px; transform-origin: 100% 50%; }
 .edge.l, .edge.r { top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, var(--p1), var(--accent), var(--p2)); background-size: 100% 300%; }
@@ -145,19 +143,9 @@ body.bg-ref.scene-game #stage { background-position: center; background-size: 10
 .corner.tr { right: -9px; top: -9px; border-width: 6px 6px 0 0; }
 .corner.bl { left: -9px; bottom: -9px; border-width: 0 0 6px 6px; }
 .corner.br { right: -9px; bottom: -9px; border-width: 0 6px 6px 0; }
-.cam-tab {
-  position: absolute; left: 14px; bottom: -40px; height: 28px; display: flex; align-items: center; gap: 8px;
-  padding: 0 18px 0 12px; background: var(--accent); color: var(--ink);
-  font-weight: 900; font-size: 17px; letter-spacing: 2px; text-transform: uppercase;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-}
-.cam-tab.empty { display: none; }
+
 .dot { width: 10px; height: 10px; border-radius: 50%; background: #ff1f3d; box-shadow: 0 0 0 2px rgba(0,0,0,.25); animation: livedot 1.2s ease-in-out infinite; }
 @keyframes livedot { 50% { opacity: .25; transform: scale(.7); } }
-.cam-frame .corner { border-color: var(--c); filter: drop-shadow(0 0 6px var(--c)); }
-.cam-frame .cam-tab { background: var(--c); }
-.cam-frame.p2 .cam-tab { left: auto; right: 14px; clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%); padding: 0 12px 0 18px; }
-.cam-frame.tab-top .cam-tab { bottom: auto; top: -40px; }
 
 /* ======================= BREAK / VERSUS SCENE ======================= */
 #break { position: absolute; inset: 0; --camW: 500px; --camH: 640px; --cam1x: 170px; --cam2x: 1250px; --camY: 222px; --plateW: 600px; }
@@ -329,6 +317,21 @@ body.scene-casters .bg, body.scene-casters #break.no-cams .bg {
 .c-names .c2 { flex-direction: row-reverse; }
 .c-names .cname { min-width: 0; max-width: 560px; }
 .c-names.solo { justify-content: center; }
+
+/* play cam (?scene=playcam): the player camera, both players + score under it */
+.pc-name { display: none !important; }
+body.scene-playcam .c-caster { display: none !important; }
+body.scene-playcam .c-names { justify-content: center; }
+body.scene-playcam .pc-name { display: flex !important; align-items: center; gap: 22px; }
+.pc-p { display: flex; align-items: center; gap: 14px; }
+.pc-p.p2 { flex-direction: row-reverse; }
+.pc-vs { flex: none; font-weight: 900; font-size: 20px; letter-spacing: 2px; opacity: .55; }
+.pc-side { flex: none; padding: 2px 10px; background: var(--p1); color: #fff; font-weight: 900; font-size: 22px; letter-spacing: 2px; }
+.pc-p.p2 .pc-side { background: var(--p2); }
+.pc-team { flex: none; font-weight: 800; font-size: 22px; letter-spacing: 1px; text-transform: uppercase; opacity: .6; }
+.pc-team[hidden] { display: none; }
+.pc-name .pc-text { min-width: 0; max-width: 520px; }
+.pc-score { flex: none; min-width: 46px; padding: 0 10px; text-align: center; background: var(--accent); color: var(--ink); font-weight: 900; font-size: 26px; }
 
 /* bracket: winners on top, losers below; one column per round (later rounds only, up to 8 sets a column) */
 .bk-main { position: absolute; left: 60px; right: 60px; top: 200px; bottom: 82px; flex-direction: column; gap: 18px; }

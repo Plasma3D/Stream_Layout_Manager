@@ -79,12 +79,11 @@ body.style-retro {
 .style-retro .logo-fallback { font-family: var(--px); color: #f8d838; letter-spacing: 0; }
 .style-retro .mic { background: #f8d838; }
 
-/* ---------- IN-GAME: camera frame ---------- */
-.style-retro .cam-glow { box-shadow: 0 0 0 3px #000, 0 0 0 6px #e8e8ff, 0 0 0 9px #000; }
+/* ---------- frame pieces ---------- */
+
 .style-retro .edge { display: none; }
 .style-retro .corner { filter: none; border-color: #f8d838; }
-.style-retro .cam-frame .corner { filter: none; border-color: var(--c); }
-.style-retro .cam-tab, .style-retro .cam-frame.p2 .cam-tab { clip-path: none; font-family: var(--px); font-size: 9px; letter-spacing: 0; box-shadow: inset 0 0 0 3px #000; }
+
 .style-retro .dot { border-radius: 0; animation: px-blink 1s steps(1) infinite; }
 
 /* ---------- BREAK SCREEN ---------- */

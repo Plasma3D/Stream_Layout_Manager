@@ -36,7 +36,7 @@ body.style-skate {
   background: var(--sk-scratch) 0 0 / 600px 600px, linear-gradient(180deg, #19161d, var(--sk-black)); }
 
 /* kill the other styles' decoration */
-.style-skate .plate-stripes, .style-skate .sheen, .style-skate .score-bg::after, .style-skate #bottom::before, .style-skate .cam-glow,
+.style-skate .plate-stripes, .style-skate .sheen, .style-skate .score-bg::after, .style-skate #bottom::before,
 .style-skate .vs-text::before, .style-skate .vs-text::after, .style-skate .vs-ring { display: none; }
 
 /* ======================= IN-GAME ======================= */
@@ -87,10 +87,7 @@ body.style-skate {
 .style-skate .mic { background: var(--accent); }
 
 /* in-game cams: only the name tag (nothing over the game portraits) */
-.style-skate .cam-frame .edge, .style-skate .cam-frame .corner { display: none; }
-.style-skate .cam-tab, .style-skate .cam-frame.p2 .cam-tab { clip-path: none; height: 26px; bottom: -32px; padding: 0 14px; background: var(--c); color: #fff; transform: rotate(-2deg);
-  font-family: var(--sk-marker); font-weight: 400; font-size: 16px; letter-spacing: 1px; text-shadow: 2px 2px 0 #000;
-  -webkit-mask: var(--sk-torn) 0 0 / 100% 100%; mask: var(--sk-torn) 0 0 / 100% 100%; }
+
 .style-skate .dot { box-shadow: none; background: #fff; }
 
 /* ======================= BREAK SCREEN ======================= */
@@ -274,7 +271,6 @@ body.style-skate {
 .style-skate .bg-base { background: linear-gradient(rgba(8,8,8,.12), rgba(8,8,8,.42)), var(--sk-wall) 50% 50% / cover no-repeat, #111; }
 .style-skate .ondeck-text { background-image: url(assets/skate/tape-short.png); }
 
-
 /* ======================= IN-GAME v3 (real stickers) =======================
    grip-tape plates, colour-tinted square stickers for the score, a hazard
    label for the round, a white sticker for the bottom strip and corners,
@@ -321,3 +317,6 @@ body.style-skate {
 .style-skate .pl-card { box-shadow: 3px 4px 0 rgba(0,0,0,.6); color: var(--sk-bone); }
 .style-skate .pl-card:nth-child(odd) { transform: rotate(-.5deg); } .style-skate .pl-card:nth-child(even) { transform: rotate(.4deg); }
 .style-skate .pl-id, .style-skate .pl-row, .style-skate .pl-st, .style-skate .pl-tag { font-weight: 400; }
+.style-skate .pc-team { color: #141414; font-family: var(--sk-block); font-weight: 400; }
+.style-skate .pc-side, .style-skate .pc-score, .style-skate .pc-vs { font-family: var(--sk-block); font-weight: 400; }
+.style-skate .pc-vs { color: #141414; }

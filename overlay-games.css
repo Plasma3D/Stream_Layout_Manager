@@ -67,9 +67,6 @@ body.game-cvs2 .corner-info { bottom: 14px; width: 216px; justify-content: cente
 body.game-cvs2 .corner-info.cl { left: 12px; }
 body.game-cvs2 .corner-info.cr { right: 12px; }
 /* cameras: one per side column, between the score and the round box (3:4 portrait, crop the cam in OBS to 216 x 288) */
-body.game-cvs2 .cam-frame { left: 12px !important; top: 300px !important; width: 216px !important; height: 288px !important; }
-body.game-cvs2 .cam-frame.p2 { left: auto !important; right: 12px; }
-body.game-cvs2 .cam-frame .cam-tab { bottom: -40px; top: auto; }
 
 /* CvS2 side columns: fill the empty pillarbox bars with a panel in the
    current style (left in P1's colour, right in P2's). Sits under everything. */

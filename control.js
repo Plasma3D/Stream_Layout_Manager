@@ -48,6 +48,7 @@
   $('#urlBreak').textContent = urlBreak;
   $('#urlTrans').textContent = urlGame.replace(/overlay\.html$/, 'transition.html');
   $('#urlCasters').textContent = urlGame + '?scene=casters';
+  $('#urlPlaycam').textContent = urlGame + '?scene=playcam';
   $('#urlBracket').textContent = urlGame + '?scene=bracket';
   $('#urlPools').textContent = urlGame + '?scene=pools';
   $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
@@ -300,7 +301,6 @@
   }
   function resetScores() { update({ p1: { score: 0 }, p2: { score: 0 } }); toast('Scores reset'); }
   function toggle(k) {
-    if (k === 'cams') { const on = !(st.cam?.show || st.cam2?.show); return update({ cam: { show: on }, cam2: { show: on } }); }
     update(patchOf(k, !get(st, k)));
   }
 
@@ -349,14 +349,6 @@
     return {};
   });
   chips($('#statusChips'), STATUSES, 'status');
-
-  // camera presets
-  $$('[data-campreset]').forEach(b => b.addEventListener('click', () => {
-    const [key, spot] = b.dataset.campreset.split(':');
-    // 192x108 over SF6's character portrait: the only in-game spot that hides no gameplay info
-    const pos = { p1: [0, 0, 192], p2: [1920 - 192, 0, 192], bl: [24, 1080 - 216 - 60, 384], br: [1920 - 384 - 24, 1080 - 216 - 60, 384] }[spot];
-    update({ [key]: { x: pos[0], y: pos[1], w: pos[2], show: true } });
-  }));
 
   // themes
   for (const [name, p1, p2, acc] of THEMES) {
@@ -431,7 +423,6 @@
       case 'KeyR': resetScores(); break;
       case 'KeyN': nextSet(); break;
       case 'KeyH': toggle('board.show'); break;
-      case 'KeyC': toggle('cams'); break;
       default: return;
     }
     e.preventDefault();
@@ -439,8 +430,6 @@
 
   // ---------- render state into the panel ----------
   const OUT = {
-    'cam.w': v => v + 'px', 'cam.x': v => v + 'px', 'cam.y': v => v + 'px',
-    'cam2.w': v => v + 'px', 'cam2.x': v => v + 'px', 'cam2.y': v => v + 'px',
   };
   let prevScores = {};
   let castersSplit = false;
@@ -477,7 +466,7 @@
     $('#dkRound').textContent = [s.round, Number(s.bestOf) ? 'BO' + s.bestOf : ''].filter(Boolean).join(' · ');
     $$('#styleSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (s.style || 'neon')));
     $$('#boSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.v) === Number(s.bestOf)));
-    $$('[data-toggle]').forEach(b => b.classList.toggle('on', b.dataset.toggle === 'cams' ? !!(s.cam?.show || s.cam2?.show) : !!get(s, b.dataset.toggle)));
+    $$('[data-toggle]').forEach(b => b.classList.toggle('on', !!get(s, b.dataset.toggle)));
     $$('#roundChips button').forEach(b => b.classList.toggle('on', b.dataset.v === String(s.round).toUpperCase()));
     $$('#statusChips button').forEach(b => b.classList.toggle('on', b.dataset.v === String(s.status).toUpperCase()));
 
@@ -497,10 +486,6 @@
     const thumb = $('#logoThumb');
     if (s.logo) { if (thumb.getAttribute('src') !== s.logo) thumb.src = s.logo; } else thumb.removeAttribute('src');
 
-    $$('[data-camhint]').forEach(el => {
-      const c = s[el.dataset.camhint] || {}, w = Number(c.w) || 400, h = Math.round(w * 9 / 16);
-      el.innerHTML = `In OBS, put this webcam <b>under</b> the overlay at <b>${c.x ?? 0}, ${c.y ?? 0}</b>, bounding box <b>${w} × ${h}</b>.`;
-    });
   }
   // ---------- phone remote (settings only from the PC) ----------
   async function phoneApi(body) {

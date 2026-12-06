@@ -233,10 +233,6 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 body.app .app-only { display: revert; }
 .danger { padding-top: 10px; border-top: 1px solid var(--line); }
 
-.cam-block { padding: 8px 0 4px 10px; border-left: 3px solid var(--pc); margin-bottom: 10px; }
-.cam-block .sec-head { margin-bottom: 4px; }
-.cam-title { font: 800 italic 14px 'Saira Condensed', sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--pc); }
-.cam-block .sec-head .switch { margin: 0 0 0 auto; }
 
 /* ---------- score dock ---------- */
 .dock { flex: none; padding: 8px 12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line);

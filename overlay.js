@@ -5,8 +5,10 @@
   // game = in-game HUD; break = versus screen; casters = commentary cam;
   // bracket = one start.gg bracket (?group=<id> pins it); pools = every pool of a phase (?phase=<id>)
   // (casters, bracket + pools are built on the break screen: same background, header and ticker)
-  const SCENE = ['break', 'casters', 'bracket', 'pools'].includes(params.get('scene')) ? params.get('scene') : 'game';
+  // playcam = the player camera, both players' names + score under it (commentary screen's layout)
+  const SCENE = ['break', 'casters', 'bracket', 'pools', 'playcam'].includes(params.get('scene')) ? params.get('scene') : 'game';
   document.body.classList.add('scene-' + SCENE);
+  if (SCENE === 'playcam') document.body.classList.add('scene-casters'); // same layout
   if (SCENE === 'pools') document.body.classList.add('scene-bracket'); // same layout
   const PIN_GROUP = params.get('group') || '', PIN_PHASE = params.get('phase') || '';
   if (params.has('preview')) document.body.classList.add('preview');
@@ -311,23 +313,6 @@
   });
   const showCornerL = cornerToggle(cornerL), showCornerR = cornerToggle(cornerR);
 
-  // two camera frames: state.cam = P1's, state.cam2 = P2's
-  const camToggle = (cam, dx) => toggler(cam, async () => {
-    A($('.cam-glow', cam), [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 700 });
-    const end = drawFrame(cam);
-    A($('.cam-tab', cam), [{ transform: `translateX(${dx}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: end - 300, easing: E.back });
-    await wait(end);
-  }, async () => {
-    const o = { ...OUT, duration: 280 };
-    A($('.cam-tab', cam), [{ opacity: 1 }, { opacity: 0, transform: `translateX(${dx}px)` }], o);
-    $$('.corner', cam).forEach(c => A(c, [{ opacity: 1 }, { opacity: 0, transform: 'scale(1.8)' }], o));
-    A($('.cam-glow', cam), [{ opacity: 1 }, { opacity: 0 }], o);
-    for (const [sel, ax] of [['.edge.t', 'scaleX'], ['.edge.r', 'scaleY'], ['.edge.b', 'scaleX'], ['.edge.l', 'scaleY']])
-      A($(sel, cam), [{ transform: `${ax}(1)` }, { transform: `${ax}(0)` }], { ...o, duration: 380, delay: 120 });
-    await wait(520);
-  });
-  const CAMS = [['cam', $('#cam'), camToggle($('#cam'), -30)], ['cam2', $('#cam2'), camToggle($('#cam2'), 30)]];
-
   function renderGame(st, prev, first) {
     const b = st.board || {};
     setText($('.event-text', botEl), st.event || '', { animate: !first, autoWidth: true });
@@ -336,29 +321,16 @@
       setText($('.ci-text', el), text || '', { animate: !first, autoWidth: true });
     }
 
-    for (const [key, cam] of CAMS) {
-      const c = st[key] || {};
-      const w = Math.max(80, Number(c.w) || 400), h = Math.round(w * 9 / 16);
-      cam.style.setProperty('--x', (Number(c.x) || 0) + 'px');
-      cam.style.setProperty('--y', (Number(c.y) || 0) + 'px');
-      cam.style.setProperty('--w', w + 'px');
-      cam.style.setProperty('--h', h + 'px');
-      cam.classList.toggle('tab-top', (Number(c.y) || 0) + h + 50 > 1080);
-      $('.cam-label', cam).textContent = c.label || '';
-      $('.cam-tab', cam).classList.toggle('empty', !c.label);
-    }
-
     showTop(b.show);
     showBottom(b.show && b.bottom !== false);
     showCornerL(b.show && b.corners !== false && !!st.casters);
     showCornerR(b.show && b.corners !== false && !!st.social);
-    for (const [key, , show] of CAMS) show(!!(st[key] && st[key].show));
 
     if (!first && st.cmd?.id !== prev.cmd?.id && st.cmd?.name === 'intro') {
-      [showTop, showBottom, showCornerL, showCornerR, ...CAMS.map(c => c[2])].forEach(t => t.replay());
+      [showTop, showBottom, showCornerL, showCornerR].forEach(t => t.replay());
     }
   }
-  const gameIntro = () => [showTop, showBottom, showCornerL, showCornerR, ...CAMS.map(c => c[2])].forEach(t => t.reenter());
+  const gameIntro = () => [showTop, showBottom, showCornerL, showCornerR].forEach(t => t.reenter());
 
   // =====================================================================
   //  BREAK SCENE
@@ -402,12 +374,28 @@
     A(stage, [{ translate: '0 0' }, { translate: '-10px 6px' }, { translate: '9px -6px' }, { translate: '-6px 3px' }, { translate: '3px 0' }, { translate: '0 0' }], { duration: 380, delay: 1520, easing: 'linear' });
     A($('.b-casters', brk), [{ transform: 'translateX(-50%) translateY(40px)', opacity: 0 }, { transform: 'translateX(-50%)', opacity: 1 }], { duration: 700, delay: 1500, easing: E.back });
     A($('.b-ticker', brk), [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 700, delay: 1600 });
+    if (SCENE === 'playcam') {
+      drawFrame($('.c-cam', brk), 400, 1.6);
+      A($('.pc-name', brk), [{ transform: 'translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 1300, easing: E.back });
+    }
     if (SCENE === 'casters') {
       drawFrame($('.c-cam', brk), 400, 1.6);
       $$('.c-caster', brk).forEach((c, i) => A(c, [{ transform: 'translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 1300 + i * 150, easing: E.back }));
     }
     if (SCENE === 'bracket') bracketIntro(450);
     if (SCENE === 'pools') poolsIntro(450);
+  }
+
+  // ---------- play cam screen ----------
+  function renderPlaycam(st, first) {
+    // the box under the camera: both players and the score
+    for (const side of ['p1', 'p2']) {
+      const p = st[side] || {}, box = $('.pc-p.' + side, brk);
+      $('.pc-team', box).textContent = p.team || '';
+      $('.pc-team', box).hidden = !p.team;
+      setText($('.pc-text', box), p.name || (side === 'p1' ? 'Player 1' : 'Player 2'), { animate: !first, autoWidth: true });
+      $('.pc-score', box).textContent = p.score ?? 0;
+    }
   }
 
   // ---------- commentary screen ----------
@@ -605,7 +593,7 @@
   }
 
   function renderBreak(st, prev, first) {
-    const title = SCENE === 'casters' ? (st.castersTitle || 'COMMENTARY') : SCENE === 'bracket' ? (st.bracketTitle || 'BRACKET') : SCENE === 'pools' ? (st.poolsTitle || 'POOLS') : st.status;
+    const title = SCENE === 'casters' ? (st.castersTitle || 'COMMENTARY') : SCENE === 'playcam' ? (st.playcamTitle || 'PLAYER CAM') : SCENE === 'bracket' ? (st.bracketTitle || 'BRACKET') : SCENE === 'pools' ? (st.poolsTitle || 'POOLS') : st.status;
     setText($('.status-text', brk), title, { animate: !first });
     setText($('.b-event', brk), st.event, { animate: !first });
     const words = `${st.event || ''} • `.repeat(4);
@@ -616,6 +604,7 @@
     setTicker(st.ticker);
     brk.classList.toggle('no-cams', SCENE === 'break' && !(st.brk && st.brk.cams));
     if (SCENE === 'casters') renderCasters(st, first);
+    if (SCENE === 'playcam') renderPlaycam(st, first);
     if (SCENE === 'bracket') watchBracket(st);
     if (SCENE === 'pools') watchPools(st);
     for (const p of ['p1', 'p2']) setPhoto(p, st[p].photo, !first);

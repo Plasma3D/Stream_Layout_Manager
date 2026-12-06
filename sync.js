@@ -14,6 +14,7 @@
     caster2: '',
     castersTitle: 'COMMENTARY', // title of the commentary screen (?scene=casters)
     bracketTitle: 'BRACKET',    // title of the bracket screen (?scene=bracket)
+    playcamTitle: 'PLAYER CAM', // title of the play cam screen (?scene=playcam)
     poolsTitle: 'POOLS',        // title of the pools screen (?scene=pools)
     bracket: { groupId: '' },   // start.gg phase group shown there ('' = pick automatically)
     social: '',
@@ -21,8 +22,6 @@
     ticker: 'Welcome to the stream! Follow for more tournament action.',
     status: 'UP NEXT',
     board: { show: true, bottom: true, corners: true },
-    cam: { show: false, x: 40, y: 190, w: 384, label: '' },
-    cam2: { show: false, x: 1496, y: 190, w: 384, label: '' },
     brk: { cams: true },
     style: 'neon',
     game: 'sf6',

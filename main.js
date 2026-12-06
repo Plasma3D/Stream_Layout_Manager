@@ -72,7 +72,6 @@ const HOTKEYS = {
   'CommandOrControl+Alt+R': 'resetScores()',
   'CommandOrControl+Alt+N': 'nextSet()',
   'CommandOrControl+Alt+H': 'toggle("board.show")',
-  'CommandOrControl+Alt+C': 'toggle("cams")',
   'CommandOrControl+Alt+T': 'transition && window.SF6Actions.transition()',
 };
 // Ctrl+Alt+F1..F8 = OBS scenes in the order of the OBS tab (needs OBS connected)

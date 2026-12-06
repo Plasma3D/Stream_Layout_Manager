@@ -229,11 +229,12 @@
         <div><span>In-game</span><code id="urlGame"></code><button class="copy" data-copy="urlGame">Copy</button></div>
         <div><span>Break</span><code id="urlBreak"></code><button class="copy" data-copy="urlBreak">Copy</button></div>
         <div><span>Commentary</span><code id="urlCasters"></code><button class="copy" data-copy="urlCasters">Copy</button></div>
+        <div><span>Play cam</span><code id="urlPlaycam"></code><button class="copy" data-copy="urlPlaycam">Copy</button></div>
         <div><span>Bracket</span><code id="urlBracket"></code><button class="copy" data-copy="urlBracket">Copy</button></div>
         <div class="needs-pools"><span>Pools</span><code id="urlPools"></code><button class="copy" data-copy="urlPools">Copy</button></div>
         <div><span>Transition</span><code id="urlTrans"></code><button class="copy" data-copy="urlTrans">Copy</button></div>
       </div>
-      <p class="hint">Add each as a Browser source, 1920 × 1080. <b>Commentary</b>: put your camera <i>under</i> it in OBS, sized to the hole in the middle.</p>
+      <p class="hint">Add each as a Browser source, 1920 × 1080. <b>Commentary</b> and <b>Play cam</b>: put the camera <i>under</i> it in OBS at <b>352, 214</b>, size <b>1216 × 684</b> (the hole in the middle).</p>
     </details>
 
     <div class="sec box pc-only" id="phoneCard">
@@ -287,6 +288,7 @@
         <label class="fld"><span>Commentary title</span><input data-k="castersTitle" placeholder="COMMENTARY"></label>
         <label class="fld"><span>Bracket title</span><input data-k="bracketTitle" placeholder="BRACKET"></label>
       </div>
+      <label class="fld"><span>Play cam title</span><input data-k="playcamTitle" placeholder="PLAYER CAM"></label>
       <label class="fld needs-pools"><span>Pools title</span><input data-k="poolsTitle" placeholder="POOLS"></label>
       <label class="fld"><span>Bracket to show</span><select id="bkGroup"><option value="">Load a start.gg event first</option></select></label>
       <p class="hint">The bracket screen shows your start.gg event live (it updates every 20 s). The set on stream is marked <b>On stream</b>.
@@ -330,36 +332,11 @@
     </div>
 
     <details class="sec box more">
-      <summary>In-game cameras (one per player)</summary>
-      <p class="hint warn">SF6 has little free space. The portrait presets (192 × 108 over the character portrait) hide no gameplay info.</p>
-      <div class="cam-block" style="--pc: var(--p1)">
-        <div class="sec-head"><b class="cam-title">P1 camera</b>
-          <label class="switch"><input type="checkbox" data-k="cam.show" data-live><i></i><span class="sr">Show P1 camera frame</span></label></div>
-        <div class="chips"><button data-campreset="cam:p1">Over P1 portrait</button><button data-campreset="cam:p2">Over P2 portrait</button><button data-campreset="cam:bl">Bottom left</button></div>
-        <label class="slider"><span>Width <output data-out="cam.w"></output></span><input type="range" min="160" max="960" step="2" data-k="cam.w" data-live data-num></label>
-        <label class="slider"><span>X <output data-out="cam.x"></output></span><input type="range" min="0" max="1880" step="1" data-k="cam.x" data-live data-num></label>
-        <label class="slider"><span>Y <output data-out="cam.y"></output></span><input type="range" min="0" max="1040" step="1" data-k="cam.y" data-live data-num></label>
-        <label class="fld"><span>Label (optional)</span><input data-k="cam.label" placeholder="Leave empty for none"></label>
-        <p class="hint" data-camhint="cam"></p>
-      </div>
-      <div class="cam-block" style="--pc: var(--p2)">
-        <div class="sec-head"><b class="cam-title">P2 camera</b>
-          <label class="switch"><input type="checkbox" data-k="cam2.show" data-live><i></i><span class="sr">Show P2 camera frame</span></label></div>
-        <div class="chips"><button data-campreset="cam2:p1">Over P1 portrait</button><button data-campreset="cam2:p2">Over P2 portrait</button><button data-campreset="cam2:br">Bottom right</button></div>
-        <label class="slider"><span>Width <output data-out="cam2.w"></output></span><input type="range" min="160" max="960" step="2" data-k="cam2.w" data-live data-num></label>
-        <label class="slider"><span>X <output data-out="cam2.x"></output></span><input type="range" min="0" max="1880" step="1" data-k="cam2.x" data-live data-num></label>
-        <label class="slider"><span>Y <output data-out="cam2.y"></output></span><input type="range" min="0" max="1040" step="1" data-k="cam2.y" data-live data-num></label>
-        <label class="fld"><span>Label (optional)</span><input data-k="cam2.label" placeholder="Leave empty for none"></label>
-        <p class="hint" data-camhint="cam2"></p>
-      </div>
-    </details>
-
-    <details class="sec box more">
       <summary>Hotkeys</summary>
       <ul class="keys">
         <li><kbd>1</kbd> / <kbd>2</kbd> P1 / P2 +1 · <kbd>Shift</kbd> for −1</li>
         <li><kbd>S</kbd> swap · <kbd>R</kbd> reset scores · <kbd>N</kbd> next set</li>
-        <li><kbd>H</kbd> scoreboard · <kbd>C</kbd> both cameras</li>
+        <li><kbd>H</kbd> scoreboard</li>
         <li class="app-only">Anywhere (OBS focused): <kbd>Ctrl</kbd>+<kbd>Alt</kbd> + the same keys · <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F1</kbd>–<kbd>F8</kbd> scenes</li>
       </ul>
     </details>
@@ -374,7 +351,6 @@
     <span id="dkRound" class="dk-round"></span>
     <span class="dk-tools">
       <button class="icon-btn" data-act="intro" title="Replay the intro animation" aria-label="Replay intro">▶</button>
-      <button class="icon-btn toggle-btn" data-toggle="cams" title="Show / hide both camera frames (C)" aria-label="Camera frames">Cams</button>
       <button class="icon-btn toggle-btn" data-toggle="board.show" title="Show / hide scoreboard (H)" aria-label="Scoreboard">Board</button>
     </span>
   </div>

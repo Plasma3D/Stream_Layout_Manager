@@ -20,7 +20,7 @@ body.style-pro {
 
 /* kill decoration everywhere */
 .style-pro .plate-stripes, .style-pro .plate-bg::after,
-.style-pro .score-bg::after, .style-pro #bottom::before, .style-pro .cam-glow,
+.style-pro .score-bg::after, .style-pro #bottom::before,
 .style-pro .bg-splat, .style-pro .bg-words, .style-pro .bg-stripes, .style-pro .bg-floor,
 .style-pro .b-names::before, .style-pro .vs-text::before, .style-pro .vs-text::after, .style-pro .b-status-bar { display: none; }
 
@@ -68,15 +68,9 @@ body.style-pro {
 .style-pro .mic { background: var(--pr-mute); }
 
 /* in-game cams: 2px flat frame, open at the bottom so SF6's name bars stay clear */
-.style-pro .cam-frame .corner { display: none; }
+
 .style-pro .edge { background: var(--c) !important; animation: none; }
-.style-pro .cam-frame .edge.t { height: 3px; top: -3px; }
-.style-pro .cam-frame .edge.l, .style-pro .cam-frame .edge.r { width: 2px; bottom: 25%; }
-.style-pro .cam-frame .edge.l { left: -2px; } .style-pro .cam-frame .edge.r { right: -2px; }
-.style-pro .cam-frame .edge.b { display: none; }
-.style-pro .cam-tab, .style-pro .cam-frame.p2 .cam-tab { clip-path: none; height: 24px; bottom: -30px; padding: 0 12px; background: var(--pr-panel); color: #fff;
-  font-family: var(--pr-cond); font-weight: 700; font-size: 15px; letter-spacing: 1.5px; box-shadow: inset 3px 0 0 var(--c); }
-.style-pro .cam-frame.p2 .cam-tab { box-shadow: inset -3px 0 0 var(--c); }
+
 .style-pro .dot { width: 8px; height: 8px; box-shadow: none; }
 
 /* ======================= BREAK SCREEN ======================= */
@@ -160,7 +154,7 @@ body.style-pro {
 .style-pro .tp-center .round-text { width: 150px; font-size: 14px; letter-spacing: .08em; }
 .style-pro #bottom .event-text, .style-pro .corner-info { font-size: 17px; letter-spacing: .08em; }
 /* in-game cams: top bar only, nothing running down over the portraits */
-.style-pro .cam-frame .edge.l, .style-pro .cam-frame .edge.r { display: none; }
+
 /* break: centre stack shares one left edge and width */
 .style-pro .b-casters, .style-pro .b-ondeck { width: 340px; justify-content: flex-start; }
 .style-pro .b-ondeck { top: 698px; }

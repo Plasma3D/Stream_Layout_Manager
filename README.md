@@ -41,7 +41,7 @@ Start it **before** OBS (or refresh the browser sources once it is open).
 | Break / versus screen | `http://localhost:3005/overlay.html?scene=break` | 1920 × 1080 |
 
 - **Break screen player frames are portrait.** Upload a **Photo** for each player in the app (it is saved with the player). Or turn on *Layout → Player camera holes* and put cams *under* the break source at `170, 222` and `1250, 222`, each `500 × 640` (crop to portrait).
-- **In-game cameras (one per player):** *Style → In-game cameras* has a P1 and a P2 frame, each with its own switch, size, position and label. SF6 has little free space: the portrait presets (192 × 108 over each character portrait) hide no gameplay info. **Cams** in the score bar (or `C`) shows / hides both.
+- **Player camera:** use the **Play cam** screen (below) as its own OBS scene. The in-game HUD has no camera frames.
 - **SF6 settings:** set the in-game player names to match, since SF6 shows them on the health bars.
 
 ## Game
@@ -55,7 +55,7 @@ Pick the game in *Event → Game*. The in-game overlay moves to fit that game's 
 | Fatal Fury: City of the Wolves | Taller plates that cover the game's "PLAYER 1 / 2" tags. |
 | Avatar | Shorter round box so it ends above the timer. |
 | Virtua Fighter 5 R.E.V.O. | Round box moves to the bottom centre (the timer reaches the top edge). |
-| Capcom vs. SNK 2 | 4:3 game in the middle: names, big scores, cameras (216 × 288), round, event and casters go in the side columns. Stretch the game to 1440 × 1080 in OBS. |
+| Capcom vs. SNK 2 | 4:3 game in the middle: names, big scores, round, event and casters go in the side columns. Stretch the game to 1440 × 1080 in OBS. |
 | Other game | Default layout. |
 
 - **Any game except SF6:** Auto score and Auto switch are turned off (they read SF6's own HUD). Score with the buttons, hotkeys or the phone, and switch scenes with the scene buttons or `Ctrl+Alt+F1–F8`. The logo transition still works.
@@ -116,6 +116,7 @@ Keep the overlay sides the same as in-game (use **Swap**). The capture must be a
 Two more browser sources (*OBS tab → Browser sources for OBS*), 1920 × 1080, in the same 4 styles as the break screen:
 
 - **Commentary** (`overlay.html?scene=casters`): a big 16:9 camera hole in the middle with both commentators' names under it. In OBS put your camera **under** this source and size it to the hole. Titles: *Event tab → Commentary & bracket screens*.
+- **Play cam** (`overlay.html?scene=playcam`): a player camera, big in the middle (same hole as Commentary: `352, 214`, `1216 × 684`), with both players (side, team, name) and the score under it. The URL is in *OBS tab → Browser sources*.
 - **Bracket** (`overlay.html?scene=bracket`): your start.gg event's bracket, updated every 20 seconds: winners on top, losers below, the later rounds (up to 8 sets a round). The set being played is marked **Live**, the one on stream **On stream**. Pick which pool / phase it shows in *Event tab → Bracket to show* (Automatic = top 8 / finals once it has players, pools before that). Needs start.gg connected and an event loaded (*Match tab → Bracket*).
 - **Pools** (`overlay.html?scene=pools`): every pool of a phase on one screen, updated every 30 seconds: progress, the sets being played and up next, and who got out of each finished pool.
 - **A screen per phase and pool**: *Event tab → A screen for each phase and pool* lists a fixed URL for each one (`?scene=pools&phase=<id>`, `?scene=bracket&group=<id>`). Add one OBS browser source per URL; each always shows that phase or pool, whatever the panel picks. The pools options only show up when your start.gg event has a phase split into pools.
