@@ -208,6 +208,7 @@ async function handler(req, res) {
       if (route === 'sets' && eventId) return send(res, 200, await startgg.sets(eventId));
       if (route === 'entrants' && eventId) return send(res, 200, await startgg.entrants(eventId));
       if (route === 'bracket' && eventId) return send(res, 200, await startgg.bracket(eventId, url.searchParams.get('groupId') || ''));
+      if (route === 'pools' && eventId) return send(res, 200, await startgg.pools(eventId, url.searchParams.get('phaseId') || ''));
       return send(res, 404, { error: 'Unknown start.gg action' });
     }
     if (req.method === 'POST' && !sameOrigin(req)) return send(res, 403, { error: 'Forbidden origin' });

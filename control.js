@@ -49,6 +49,7 @@
   $('#urlTrans').textContent = urlGame.replace(/overlay\.html$/, 'transition.html');
   $('#urlCasters').textContent = urlGame + '?scene=casters';
   $('#urlBracket').textContent = urlGame + '?scene=bracket';
+  $('#urlPools').textContent = urlGame + '?scene=pools';
   $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
     const text = $('#' + b.dataset.copy).textContent;
     try { await navigator.clipboard.writeText(text); toast('Copied: ' + text); }
@@ -690,7 +691,7 @@
     const ev = s.sgg?.eventId || '';
     if (ev === bkFor) return;
     bkFor = ev;
-    if (!ev) { bkSel.innerHTML = '<option value="">Load a start.gg event first</option>'; return; }
+    if (!ev) { bkSel.innerHTML = '<option value="">Load a start.gg event first</option>'; $('#bkScreens').hidden = true; document.body.classList.remove('has-pools'); return; }
     try {
       const j = await sgg('bracket?eventId=' + encodeURIComponent(ev));
       if (bkFor !== ev) return;
@@ -698,8 +699,38 @@
       bkSel.append(new Option(`Automatic (now: ${j.group?.name || '–'})`, ''));
       for (const g of j.groups || []) bkSel.append(new Option(g.name, g.id));
       bkSel.value = Sync.state.bracket?.groupId || '';
-    } catch (e) { bkSel.innerHTML = ''; bkSel.append(new Option('start.gg: ' + e.message, '')); bkFor = ''; }
+      screenList(j);
+    } catch (e) { bkSel.innerHTML = ''; bkSel.append(new Option('start.gg: ' + e.message, '')); bkFor = ''; $('#bkScreens').hidden = true; document.body.classList.remove('has-pools'); }
   }
+  // fixed URLs: a pools overview per phase with pools, a bracket per phase / pool
+  function screenList(j) {
+    const list = $('#bkScreenList'); list.innerHTML = '';
+    const row = (label, url, parent = list) => {
+      const d = document.createElement('div'), sp = document.createElement('span'), c = document.createElement('code'), b = document.createElement('button');
+      sp.textContent = label; sp.title = label; c.textContent = url;
+      b.className = 'copy'; b.type = 'button'; b.textContent = 'Copy'; b.dataset.url = url;
+      d.append(sp, c, b); parent.append(d);
+    };
+    for (const ph of j.phases || []) {
+      const groups = (j.groups || []).filter(g => g.phaseId === ph.id);
+      if (groups.length > 1) {
+        row('Pools · ' + ph.name, `${urlGame}?scene=pools&phase=${ph.id}`);
+        const det = document.createElement('details'), sum = document.createElement('summary'), inner = document.createElement('div');
+        det.className = 'bk-pools'; sum.textContent = `${ph.name}: bracket of each pool (${groups.length})`; inner.className = 'obs-urls';
+        for (const g of groups) row('Pool ' + (g.ident || g.name), `${urlGame}?scene=bracket&group=${g.id}`, inner);
+        det.append(sum, inner); list.append(det);
+      } else if (groups.length) row('Bracket · ' + ph.name, `${urlGame}?scene=bracket&group=${groups[0].id}`);
+    }
+    // only for big events: a phase split into pools
+    const hasPools = (j.phases || []).some(p => p.count > 1);
+    $('#bkScreens').hidden = !hasPools;
+    document.body.classList.toggle('has-pools', hasPools);
+  }
+  $('#bkScreenList').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-url]'); if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.url); toast('Copied: ' + b.dataset.url); }
+    catch { toast('Copy failed: select the text manually'); }
+  });
   bkSel.addEventListener('change', () => update({ bracket: { groupId: bkSel.value } }));
   Sync.on(s => {
     loadBkGroups(s);

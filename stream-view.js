@@ -25,11 +25,43 @@
     el.bPrev.classList.toggle('on', p); el.bChat.classList.toggle('on', c);
     if (resize && window.sf6app) {
       const avail = screen.availWidth || 1920;
-      window.sf6app.setWidth(p && c ? Math.min(avail, 1760) : p ? Math.min(avail, 1400) : c ? PANEL_W + CHAT_W : 480);
+      window.sf6app.setWidth(p && c ? Math.min(avail, 1760) : p ? Math.min(avail, 1400) : c ? (cfg.panelW || PANEL_W) + (cfg.chatW || CHAT_W) : 480);
     }
     if (p) runPreview(); else stopPreview();
     if (c) loadChat();
   }
+  // ---------- drag the column borders to resize (saved) ----------
+  const shell = document.querySelector('.shell');
+  const clampW = () => {
+    const W = innerWidth, fit = (v, min) => Math.round(Math.max(min, Math.min(W - 300, v)));
+    shell.style.setProperty('--panelW', fit(cfg.panelW || PANEL_W, 340) + 'px');
+    shell.style.setProperty('--chatW', fit(cfg.chatW || CHAT_W, 240) + 'px');
+  };
+  function splitter(host, side) {
+    const h = document.createElement('div');
+    h.className = 'sv-split'; h.title = 'Drag to resize';
+    host.prepend(h);
+    h.addEventListener('pointerdown', e => {
+      e.preventDefault(); h.setPointerCapture(e.pointerId);
+      h.classList.add('drag'); document.body.classList.add('sv-drag');
+      // the chat border belongs to the panel too when the preview is off
+      const panel = side === 'panel' || !cfg.preview;
+      const move = ev => {
+        const lim = v => Math.round(Math.max(panel ? 340 : 240, Math.min(innerWidth - 300, v)));
+        if (panel) cfg.panelW = lim(ev.clientX); else cfg.chatW = lim(innerWidth - ev.clientX);
+        clampW();
+      };
+      const up = () => {
+        h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+        h.classList.remove('drag'); document.body.classList.remove('sv-drag'); save();
+      };
+      h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+    });
+    h.addEventListener('dblclick', () => { if (side === 'panel' || !cfg.preview) cfg.panelW = PANEL_W; else cfg.chatW = CHAT_W; clampW(); save(); });
+  }
+  splitter(el.prev, 'panel'); splitter(el.chat, 'chat');
+  clampW(); addEventListener('resize', clampW);
+
   el.bPrev.addEventListener('click', () => { cfg.preview = !cfg.preview; save(); layout(true); });
   el.bChat.addEventListener('click', () => { cfg.chat = !cfg.chat; save(); layout(true); });
 

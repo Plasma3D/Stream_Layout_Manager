@@ -111,12 +111,14 @@ How it decides:
 
 Keep the overlay sides the same as in-game (use **Swap**). The capture must be a full 16:9 picture.
 
-## Commentary and bracket screens
+## Commentary, bracket and pools screens
 
 Two more browser sources (*OBS tab → Browser sources for OBS*), 1920 × 1080, in the same 4 styles as the break screen:
 
 - **Commentary** (`overlay.html?scene=casters`): a big 16:9 camera hole in the middle with both commentators' names under it. In OBS put your camera **under** this source and size it to the hole. Titles: *Event tab → Commentary & bracket screens*.
 - **Bracket** (`overlay.html?scene=bracket`): your start.gg event's bracket, updated every 20 seconds: winners on top, losers below, the later rounds (up to 8 sets a round). The set being played is marked **Live**, the one on stream **On stream**. Pick which pool / phase it shows in *Event tab → Bracket to show* (Automatic = top 8 / finals once it has players, pools before that). Needs start.gg connected and an event loaded (*Match tab → Bracket*).
+- **Pools** (`overlay.html?scene=pools`): every pool of a phase on one screen, updated every 30 seconds: progress, the sets being played and up next, and who got out of each finished pool.
+- **A screen per phase and pool**: *Event tab → A screen for each phase and pool* lists a fixed URL for each one (`?scene=pools&phase=<id>`, `?scene=bracket&group=<id>`). Add one OBS browser source per URL; each always shows that phase or pool, whatever the panel picks. The pools options only show up when your start.gg event has a phase split into pools.
 
 ## OBS scenes and auto switch
 

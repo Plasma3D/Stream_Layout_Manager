@@ -2,10 +2,13 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const params = new URLSearchParams(location.search);
-  // game = in-game HUD; break = versus screen; casters = commentary cam; bracket = start.gg bracket
-  // (casters + bracket are built on the break screen: same background, header and ticker)
-  const SCENE = ['break', 'casters', 'bracket'].includes(params.get('scene')) ? params.get('scene') : 'game';
+  // game = in-game HUD; break = versus screen; casters = commentary cam;
+  // bracket = one start.gg bracket (?group=<id> pins it); pools = every pool of a phase (?phase=<id>)
+  // (casters, bracket + pools are built on the break screen: same background, header and ticker)
+  const SCENE = ['break', 'casters', 'bracket', 'pools'].includes(params.get('scene')) ? params.get('scene') : 'game';
   document.body.classList.add('scene-' + SCENE);
+  if (SCENE === 'pools') document.body.classList.add('scene-bracket'); // same layout
+  const PIN_GROUP = params.get('group') || '', PIN_PHASE = params.get('phase') || '';
   if (params.has('preview')) document.body.classList.add('preview');
   const SHOW_REF = params.has('bg'); // ?bg (or the old ?bg=sf6): show the selected game's HUD reference behind the in-game overlay
 
@@ -404,6 +407,7 @@
       $$('.c-caster', brk).forEach((c, i) => A(c, [{ transform: 'translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 1300 + i * 150, easing: E.back }));
     }
     if (SCENE === 'bracket') bracketIntro(450);
+    if (SCENE === 'pools') poolsIntro(450);
   }
 
   // ---------- commentary screen ----------
@@ -424,7 +428,7 @@
   const bkId = key => key.split('|').slice(0, 2).join('|');
   function bkMsg(text) { bkMain.classList.add('msg'); $('.bk-msg', bkMain).textContent = text; }
   function watchBracket(st) {
-    const ev = st.sgg?.eventId || '', g = st.bracket?.groupId || '';
+    const ev = st.sgg?.eventId || '', g = PIN_GROUP || st.bracket?.groupId || '';
     const key = ev + '|' + g + '|' + (st.p1?.name || '') + '|' + (st.p2?.name || '');
     if (key === BK.key) return;
     const same = bkId(BK.key) === ev + '|' + g;
@@ -452,7 +456,11 @@
     let rounds = [...by.keys()].sort((a, b) => Math.abs(a) - Math.abs(b)).map(r => ({ r, sets: by.get(r) }));
     // grand final reset only once it is on
     rounds = rounds.filter(x => !(/reset/i.test(x.sets[0].roundText) && !x.sets.some(s => s.p.some(p => p.name))));
-    while (rounds.length > 1 && rounds[0].sets.length > 8) rounds.shift();
+    // start after the last round with more than 8 sets (byes can make an early round small,
+    // e.g. losers round 1 of a 50-player bracket, with a big round right after it)
+    let big = -1;
+    rounds.forEach((x, i) => { if (x.sets.length > 8) big = i; });
+    if (big >= 0) rounds = big < rounds.length - 1 ? rounds.slice(big + 1) : rounds.slice(-1);
     for (const x of rounds) x.sets.sort((a, b) => a.identifier.length - b.identifier.length || a.identifier.localeCompare(b.identifier));
     return rounds;
   }
@@ -491,10 +499,89 @@
       }
       // card height from the real column height: the busiest round fills it
       const h = $('.bk-sets', sec).clientHeight || 300;
-      sec.style.setProperty('--cardH', Math.round(Math.max(34, Math.min(78, h / most - 12))) + 'px');
+      const cardH = Math.round(Math.max(34, Math.min(78, h / most - 12)));
+      sec.style.setProperty('--cardH', cardH + 'px');
+      sec.classList.toggle('tight', cardH < 52);
     }
     // first data after the page intro already ran: animate the columns in now
     if (!BK.built) { BK.built = true; if (performance.now() - introAt > 2500) bracketIntro(0); }
+  }
+  // ---------- pools screen: every pool of a phase at a glance (polled every 30 s) ----------
+  // ?phase=<id> pins it to one phase; otherwise the first phase with more than one pool.
+  const PL = { key: '', title: '', timer: 0, built: false, data: null };
+  const plGrid = $('.pl-grid', bkMain);
+  function watchPools(st) {
+    const ev = st.sgg?.eventId || '', ph = PIN_PHASE || st.bracket?.phaseId || '';
+    const key = ev + '|' + ph + '|' + (st.p1?.name || '') + '|' + (st.p2?.name || '');
+    if (key === PL.key) return;
+    const same = bkId(PL.key) === ev + '|' + ph;
+    PL.key = key;
+    if (same && PL.data) return drawPools(PL.data, st);
+    clearTimeout(PL.timer);
+    if (!ev) { PL.data = null; return bkMsg('Load your start.gg event in the panel (Match tab → Bracket) to show it here'); }
+    loadPools(ev, ph);
+  }
+  async function loadPools(ev, ph) {
+    clearTimeout(PL.timer);
+    try {
+      const r = await fetch(`/api/startgg/pools?eventId=${encodeURIComponent(ev)}&phaseId=${encodeURIComponent(ph)}`);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'start.gg error ' + r.status);
+      if (bkId(PL.key) !== ev + '|' + ph) return;
+      PL.data = j; drawPools(j, Sync.state);
+    } catch (e) { if (!PL.data) bkMsg(e.message); }
+    if (!SNAP) PL.timer = setTimeout(() => loadPools(ev, ph), 30000);
+  }
+  function drawPools(j, st) {
+    const pools = j.pools || [];
+    if (!pools.length) return bkMsg('No pools in this phase');
+    bkMain.classList.remove('msg');
+    const title = j.phase?.name || '';
+    if (title !== PL.title) { PL.title = title; setText(roundText, title, { animate: PL.built }); }
+    // grid: as square-ish as the 16:9 area allows
+    const n = pools.length, cols = Math.min(n, Math.max(1, Math.ceil(Math.sqrt(n * 1.6)))), rows = Math.ceil(n / cols);
+    plGrid.style.setProperty('--plCols', cols);
+    plGrid.style.setProperty('--plRows', rows);
+    const cardH = ((bkMain.clientHeight || 798) - (rows - 1) * 16) / rows;
+    // text grows with the card (few pools = big cards), shrinks for many pools
+    const sc = Math.max(.7, Math.min(1.6, cardH / 240));
+    plGrid.style.setProperty('--plS', sc.toFixed(3));
+    const lines = Math.max(1, Math.min(6, Math.floor((cardH - 24 - 54 * sc) / (36 * sc))));
+    const onStream = [st.p1?.name, st.p2?.name].map(v => String(v || '').trim().toLowerCase()).sort().join('|');
+    plGrid.innerHTML = '';
+    for (const p of pools) {
+      const card = mk('div', 'pl-card ' + p.state);
+      const head = mk('div', 'pl-head');
+      head.append(mk('b', 'pl-id', p.ident || p.name), mk('span', 'pl-st', p.state === 'done' ? 'DONE' : p.state === 'live' ? 'LIVE' : 'NOT STARTED'));
+      const bar = mk('div', 'pl-bar'), fill = mk('i');
+      fill.style.width = (p.total ? Math.round(p.done / p.total * 100) : 0) + '%';
+      bar.append(fill);
+      const list = mk('div', 'pl-rows');
+      const row = (tag, text, cls, score) => {
+        const r = mk('div', 'pl-row' + (cls ? ' ' + cls : ''));
+        r.append(mk('span', 'pl-tag', tag), mk('span', 'pl-n', text));
+        if (score) r.append(mk('span', 'pl-s', score));
+        list.append(r);
+      };
+      if (p.state === 'done') {
+        p.out.slice(0, lines).forEach((name, i) => row(i ? '2ND' : '1ST', name, 'out'));
+      } else {
+        const sets = [...p.live.map(s => ['live', s]), ...p.next.map(s => ['next', s])].slice(0, lines);
+        for (const [kind, s] of sets) {
+          const names = s.p.map(q => q.name);
+          const stream = kind === 'live' && names.map(x => x.toLowerCase()).sort().join('|') === onStream;
+          const sc = kind === 'live' && s.p.every(q => q.score != null) ? s.p.map(q => q.score).join('-') : '';
+          row(stream ? 'STREAM' : kind === 'live' ? 'LIVE' : 'NEXT', names.join(' vs '), kind + (stream ? ' stream' : ''), sc);
+        }
+        if (!sets.length) row('', p.state === 'wait' ? 'Waiting to start' : 'Waiting for players', 'idle');
+      }
+      card.append(head, bar, list);
+      plGrid.append(card);
+    }
+    if (!PL.built) { PL.built = true; if (performance.now() - introAt > 2500) poolsIntro(0); }
+  }
+  function poolsIntro(delay) {
+    $$('.pl-card', bkMain).forEach((c, i) => A(c, [{ transform: 'translateY(40px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 550, delay: delay + 450 + i * 60, easing: E.out }));
   }
   function bracketIntro(delay) {
     $$('.bk-col', bkMain).forEach((c, i) => A(c, [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: delay + 500 + i * 90, easing: E.out }));
@@ -518,7 +605,7 @@
   }
 
   function renderBreak(st, prev, first) {
-    const title = SCENE === 'casters' ? (st.castersTitle || 'COMMENTARY') : SCENE === 'bracket' ? (st.bracketTitle || 'BRACKET') : st.status;
+    const title = SCENE === 'casters' ? (st.castersTitle || 'COMMENTARY') : SCENE === 'bracket' ? (st.bracketTitle || 'BRACKET') : SCENE === 'pools' ? (st.poolsTitle || 'POOLS') : st.status;
     setText($('.status-text', brk), title, { animate: !first });
     setText($('.b-event', brk), st.event, { animate: !first });
     const words = `${st.event || ''} • `.repeat(4);
@@ -530,6 +617,7 @@
     brk.classList.toggle('no-cams', SCENE === 'break' && !(st.brk && st.brk.cams));
     if (SCENE === 'casters') renderCasters(st, first);
     if (SCENE === 'bracket') watchBracket(st);
+    if (SCENE === 'pools') watchPools(st);
     for (const p of ['p1', 'p2']) setPhoto(p, st[p].photo, !first);
     for (const p of ['p1', 'p2']) S[p].initial.textContent = initials(st[p].name || (p === 'p1' ? 'PLAYER 1' : 'PLAYER 2')).slice(0, 1) || '?';
     const od = $('.b-ondeck', brk);
@@ -589,8 +677,8 @@
       setWL(p, d.tag, !first);
       setWinner(p, firstTo > 0 && (Number(d.score) || 0) >= firstTo, !first);
     }
-    setText(roundText, SCENE === 'bracket' ? (BK.title || st.round || '') : (st.round || ''), { animate: !first });
-    const boText = SCENE === 'bracket' ? '' : st.bestOf ? 'BO' + st.bestOf : (SCENE === 'game' ? 'VS' : '');
+    setText(roundText, SCENE === 'bracket' ? (BK.title || st.round || '') : SCENE === 'pools' ? (PL.title || '') : (st.round || ''), { animate: !first });
+    const boText = SCENE === 'bracket' || SCENE === 'pools' ? '' : st.bestOf ? 'BO' + st.bestOf : (SCENE === 'game' ? 'VS' : '');
     if (bo.textContent !== boText) {
       bo.textContent = boText;
       if (!first) A(bo, [{ transform: 'scale(1.6)', filter: 'brightness(2)' }, { transform: 'none', filter: 'none' }], { duration: 500, easing: E.back });

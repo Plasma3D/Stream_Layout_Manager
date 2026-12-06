@@ -138,8 +138,10 @@ module.exports = function createStartgg(dataDir) {
   // Every phase group of the event (to pick from) + the sets of one group.
   // Default group: the last one (top 8 / finals) once it has players,
   // before that the first one (pools). Cached 15 s: the overlay polls it.
-  const bkCache = new Map();
+  const bkCache = new Map(), setCache = new Map(), phaseCache = new Map();
   async function groupSets(id) {
+    const hit = setCache.get(id);
+    if (hit && Date.now() - hit.t < 15000) return hit.v;
     const out = [];
     for (let page = 1; page <= 6; page++) { // up to 240 sets
       const d = await gql(`query ($id: ID, $page: Int) { phaseGroup(id: $id) { sets(page: $page, perPage: 40, sortType: ROUND) {
@@ -159,18 +161,64 @@ module.exports = function createStartgg(dataDir) {
       }
       if (!c || page >= (c.pageInfo?.totalPages || 1)) break;
     }
+    setCache.set(id, { t: Date.now(), v: out });
     return out;
+  }
+  // phases of an event, each with its groups (pools). Cached 60 s.
+  async function phases(eventId) {
+    const hit = phaseCache.get(eventId);
+    if (hit && Date.now() - hit.t < 60000) return hit.v;
+    const d = await gql(`query ($id: ID) { event(id: $id) { name phases { id name phaseGroups(query: { page: 1, perPage: 64 }) { nodes { id displayIdentifier } } } } }`, { id: eventId });
+    const list = (d.event?.phases || []).map(ph => {
+      const ns = ph.phaseGroups?.nodes || [];
+      return { id: String(ph.id), name: ph.name || '', groups: ns.map(g => ({ id: String(g.id), ident: String(g.displayIdentifier || ''), name: ns.length > 1 ? `${ph.name} · ${g.displayIdentifier}` : ph.name, phaseId: String(ph.id), phase: ph.name || '' })) };
+    });
+    const v = { event: d.event?.name || '', phases: list };
+    phaseCache.set(eventId, { t: Date.now(), v });
+    return v;
+  }
+  // pools screen: every group of one phase, summed up (progress, live sets, who got out)
+  // Default phase: the first one with more than one group.
+  async function pools(eventId, phaseId) {
+    const key = eventId + '|' + (phaseId || '');
+    const hit = bkCache.get('pools|' + key);
+    if (hit && Date.now() - hit.t < 15000) return hit.v;
+    const ev = await phases(eventId);
+    if (!ev.phases.length) throw Object.assign(new Error('This event has no bracket yet.'), { status: 404 });
+    const phase = ev.phases.find(p => p.id === String(phaseId || '')) || ev.phases.find(p => p.groups.length > 1) || ev.phases[0];
+    const out = new Array(phase.groups.length);
+    let next = 0;
+    async function worker() { // 4 at a time: start.gg allows ~80 requests a minute
+      while (next < phase.groups.length) { const i = next++; out[i] = summary(phase.groups[i], await groupSets(phase.groups[i].id)); }
+    }
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    const v = { event: ev.event, phase: { id: phase.id, name: phase.name }, phases: ev.phases.map(p => ({ id: p.id, name: p.name, count: p.groups.length })), pools: out };
+    bkCache.set('pools|' + key, { t: Date.now(), v });
+    return v;
+  }
+  function summary(g, sets) {
+    const done = sets.filter(s => s.state === 3).length;
+    const ready = s => s.p.every(p => p.name);
+    const live = sets.filter(s => s.state === 2 && ready(s));
+    const upcoming = sets.filter(s => s.state === 1 && ready(s)).sort((a, b) => Math.abs(a.round) - Math.abs(b.round));
+    const state = sets.length && done === sets.length ? 'done' : done || live.length ? 'live' : 'wait';
+    // who gets out of the pool: winners of the last winners-side and last losers-side set
+    const out = [];
+    if (state === 'done') for (const side of [1, -1]) {
+      const own = sets.filter(s => side > 0 ? s.round > 0 : s.round < 0);
+      if (!own.length) continue;
+      const last = Math.max(...own.map(s => Math.abs(s.round)));
+      for (const s of own.filter(s => Math.abs(s.round) === last)) { const w = s.p.find(p => p.win); if (w && !out.includes(w.name)) out.push(w.name); }
+    }
+    const brief = s => ({ p: s.p.map(p => ({ name: p.name, score: p.score })), roundText: s.roundText });
+    return { id: g.id, ident: g.ident, name: g.name, total: sets.length, done, state, live: live.map(brief), next: upcoming.slice(0, 6).map(brief), out };
   }
   async function bracket(eventId, groupId) {
     const key = eventId + '|' + (groupId || '');
     const hit = bkCache.get(key);
     if (hit && Date.now() - hit.t < 15000) return hit.v;
-    const d = await gql(`query ($id: ID) { event(id: $id) { name phases { id name phaseGroups(query: { page: 1, perPage: 64 }) { nodes { id displayIdentifier } } } } }`, { id: eventId });
-    const groups = [];
-    for (const ph of d.event?.phases || []) {
-      const ns = ph.phaseGroups?.nodes || [];
-      for (const g of ns) groups.push({ id: String(g.id), name: ns.length > 1 ? `${ph.name} · ${g.displayIdentifier}` : ph.name });
-    }
+    const ev = await phases(eventId);
+    const groups = ev.phases.flatMap(p => p.groups);
     if (!groups.length) throw Object.assign(new Error('This event has no bracket yet.'), { status: 404 });
     let group = groups.find(g => g.id === String(groupId || '')), sets;
     if (group) sets = await groupSets(group.id);
@@ -178,10 +226,10 @@ module.exports = function createStartgg(dataDir) {
       group = groups[groups.length - 1]; sets = await groupSets(group.id);
       if (groups.length > 1 && !sets.some(s => s.p.some(p => p.name))) { group = groups[0]; sets = await groupSets(group.id); }
     }
-    const v = { event: d.event?.name || '', group, groups, sets };
+    const v = { event: ev.event, group, groups, phases: ev.phases.map(p => ({ id: p.id, name: p.name, count: p.groups.length })), sets };
     bkCache.set(key, { t: Date.now(), v });
     return v;
   }
 
-  return { connect, status, lookup, sets, entrants, bracket, parseSlug, get connected() { return !!token; } };
+  return { connect, status, lookup, sets, entrants, bracket, pools, parseSlug, get connected() { return !!token; } };
 };

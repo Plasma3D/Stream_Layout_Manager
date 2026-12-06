@@ -318,3 +318,6 @@ body.style-skate {
 .style-skate .bk-rt { font-weight: 400; color: var(--sk-bone); }
 .style-skate .bk-msg { font-weight: 400; color: var(--sk-bone); }
 .style-skate .bk-set.live { box-shadow: 0 0 0 3px var(--accent), 3px 4px 0 rgba(0,0,0,.6); }
+.style-skate .pl-card { box-shadow: 3px 4px 0 rgba(0,0,0,.6); color: var(--sk-bone); }
+.style-skate .pl-card:nth-child(odd) { transform: rotate(-.5deg); } .style-skate .pl-card:nth-child(even) { transform: rotate(.4deg); }
+.style-skate .pl-id, .style-skate .pl-row, .style-skate .pl-st, .style-skate .pl-tag { font-weight: 400; }

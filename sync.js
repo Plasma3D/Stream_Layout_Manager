@@ -14,6 +14,7 @@
     caster2: '',
     castersTitle: 'COMMENTARY', // title of the commentary screen (?scene=casters)
     bracketTitle: 'BRACKET',    // title of the bracket screen (?scene=bracket)
+    poolsTitle: 'POOLS',        // title of the pools screen (?scene=pools)
     bracket: { groupId: '' },   // start.gg phase group shown there ('' = pick automatically)
     social: '',
     ondeck: '',

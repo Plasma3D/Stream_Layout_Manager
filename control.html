@@ -230,6 +230,7 @@
         <div><span>Break</span><code id="urlBreak"></code><button class="copy" data-copy="urlBreak">Copy</button></div>
         <div><span>Commentary</span><code id="urlCasters"></code><button class="copy" data-copy="urlCasters">Copy</button></div>
         <div><span>Bracket</span><code id="urlBracket"></code><button class="copy" data-copy="urlBracket">Copy</button></div>
+        <div class="needs-pools"><span>Pools</span><code id="urlPools"></code><button class="copy" data-copy="urlPools">Copy</button></div>
         <div><span>Transition</span><code id="urlTrans"></code><button class="copy" data-copy="urlTrans">Copy</button></div>
       </div>
       <p class="hint">Add each as a Browser source, 1920 × 1080. <b>Commentary</b>: put your camera <i>under</i> it in OBS, sized to the hole in the middle.</p>
@@ -281,13 +282,20 @@
       <div class="chips" id="statusChips"></div>
     </div>
     <div class="sec">
-      <div class="sec-head"><h2>Commentary &amp; bracket screens</h2></div>
+      <div class="sec-head"><h2>Commentary, bracket &amp; pools screens</h2></div>
       <div class="g2">
         <label class="fld"><span>Commentary title</span><input data-k="castersTitle" placeholder="COMMENTARY"></label>
         <label class="fld"><span>Bracket title</span><input data-k="bracketTitle" placeholder="BRACKET"></label>
       </div>
+      <label class="fld needs-pools"><span>Pools title</span><input data-k="poolsTitle" placeholder="POOLS"></label>
       <label class="fld"><span>Bracket to show</span><select id="bkGroup"><option value="">Load a start.gg event first</option></select></label>
-      <p class="hint">The bracket screen shows your start.gg event live (it updates every 20 s). The set on stream is marked <b>On stream</b>.</p>
+      <p class="hint">The bracket screen shows your start.gg event live (it updates every 20 s). The set on stream is marked <b>On stream</b>.
+        <span class="needs-pools">The pools screen shows every pool of a phase: progress, live and next sets, and who got out.</span></p>
+      <div class="bk-screens" id="bkScreens" hidden>
+        <span class="bk-screens-h">A screen for each phase and pool</span>
+        <p class="hint">One OBS browser source per URL (1920 × 1080): each one always shows that phase or pool.</p>
+        <div class="obs-urls" id="bkScreenList"></div>
+      </div>
     </div>
   </section>
 
