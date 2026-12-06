@@ -17,7 +17,7 @@
     ['Ice', '#7dd3fc', '#a78bfa', '#e0f2fe'],
     ['16-bit Arcade', '#e83820', '#2860f8', '#f8d838'],
   ];
-  const STYLE_PALETTE = { neon: ['#ff2e63', '#00d4ff', '#ffd600'], retro: ['#e83820', '#2860f8', '#f8d838'], pro: ['#e8304a', '#2f80ff', '#ffd400'] };
+  const STYLE_PALETTE = { neon: ['#ff2e63', '#00d4ff', '#ffd600'], retro: ['#e83820', '#2860f8', '#f8d838'], pro: ['#e8304a', '#2f80ff', '#ffd400'], skate: ['#ff3b1f', '#1e9bff', '#ffe11f'] };
 
   let st = Sync.state;
   const dirty = new Map();
@@ -46,6 +46,7 @@
   const urlBreak = urlGame + '?scene=break';
   $('#urlGame').textContent = urlGame;
   $('#urlBreak').textContent = urlBreak;
+  $('#urlTrans').textContent = urlGame.replace(/overlay\.html$/, 'transition.html');
   $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
     const text = $('#' + b.dataset.copy).textContent;
     try { await navigator.clipboard.writeText(text); toast('Copied: ' + text); }

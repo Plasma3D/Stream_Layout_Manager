@@ -269,3 +269,8 @@ body.app .app-only { display: revert; }
   .g2 { grid-template-columns: 1fr; }
   .sbtn { width: 40px; } .sbtn.plus { width: 50px; }
 }
+
+/* logo transition row under the scene buttons */
+.trans-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.trans-row .switch { margin: 0; }
+.trans-row .btn { margin-left: auto; }

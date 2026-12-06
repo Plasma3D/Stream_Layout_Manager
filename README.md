@@ -47,6 +47,7 @@ Start it **before** OBS (or refresh the browser sources once it is open).
 - **Neon:** smooth motion, glow, angled plates.
 - **16-bit:** pixel font, pixel window borders, stepped (frame-by-frame) animation, sunset break screen.
 - **Pro:** major-tournament broadcast look. Flat dark panels, condensed type on one alignment grid, white score boxes, player colour as a thin bar, flat hit effects.
+- **Skate:** 2000s skate and graffiti poster look. Saturated paint splatters, marker lettering with drips, torn paper and tape labels, taped photo frames.
 
 Color presets and pickers work with both.
 
@@ -60,6 +61,7 @@ Color presets and pickers work with both.
 | `R` | `Ctrl+Alt+R` | Reset scores |
 | `N` | `Ctrl+Alt+N` | Next set (scores + [W]/[L] cleared) |
 | `H` | `Ctrl+Alt+H` | Show/hide scoreboard |
+| | `Ctrl+Alt+T` | Play the logo transition |
 
 - Text fields update the overlay on **Enter** or **Update overlay**.
 - **Saved players:** every player you use is remembered (team, pronouns, country, team logo, photo). Type a saved name and press Enter, or use **→ P1 / → P2** in *Saved players*. You can export and import the list as JSON.
@@ -85,6 +87,16 @@ Keep the overlay sides the same as in-game (use **Swap**). The capture must be a
 
 The **OBS** tab shows your OBS scenes as buttons (the live one is red). In the app, **Ctrl+Alt+F1–F8** switch to them even while OBS has focus.
 **Auto switch** (needs Auto score): when someone wins the set it goes to your break scene after 5 seconds, and back to the game scene when the next fight starts.
+
+### Logo transition
+
+Colour bands sweep across, your tour logo (or its initials) and event name pop in, and the scene changes while the screen is covered.
+
+1. Add a browser source with the **Transition** URL (*Event → OBS URLs*, `http://localhost:3005/transition.html`), 1920 × 1080, at the **top** of one scene.
+2. Add the same source to every other scene with *Add → Browser → Add Existing*.
+3. In the **OBS** tab turn on **Logo transition on switch**. Scene buttons, `Ctrl+Alt+F1–F8` and auto switch now play it.
+
+**Play** (or `Ctrl+Alt+T`) plays it without changing the scene. It follows the overlay style and colours. Keep your OBS transition at Cut or a short Fade (under 0.4 s).
 
 ## Phone remote
 
