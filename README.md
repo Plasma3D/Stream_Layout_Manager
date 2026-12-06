@@ -122,7 +122,7 @@ Every time a scene goes live, its overlay plays its intro animation again (the p
 **Preview** and **Chat** in the top bar add columns next to the panel (the window widens by itself):
 
 - **Preview**: what OBS is sending out (the live scene), about 10 frames a second. Needs OBS connected in the OBS tab.
-- **Chat**: type your Twitch channel name, or paste a YouTube live or Kick link, then **Load**.
+- **Chat**: type your Twitch channel name, or paste a YouTube live or Kick link, then **Load**. To type in the chat, click **Log in**, sign in in the window that opens, then close it: the chat reloads logged in (the login is kept).
 
 ### Logo transition
 

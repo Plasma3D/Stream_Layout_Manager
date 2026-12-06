@@ -92,6 +92,15 @@
     el.frame.hidden = !url;
     if (url && url !== loaded) { loaded = url; el.frame.src = url; }
   }
+  // sign in: opens the platform's login page in an app window; closing it reloads the chat
+  function loginUrl() {
+    const url = chatUrl(cfg.chatSrc);
+    if (/youtube\.com/.test(url)) return 'https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F';
+    if (/kick\.com/.test(url)) return 'https://kick.com/';
+    return 'https://www.twitch.tv/login';
+  }
+  $('#svLogin').addEventListener('click', () => window.sf6app && window.sf6app.openLogin && window.sf6app.openLogin(loginUrl()));
+  if (window.sf6app && window.sf6app.onLoginDone) window.sf6app.onLoginDone(() => { if (loaded) { el.frame.src = 'about:blank'; setTimeout(() => { el.frame.src = loaded; }, 50); } });
   el.input.value = cfg.chatSrc || '';
   el.form.addEventListener('submit', e => {
     e.preventDefault();

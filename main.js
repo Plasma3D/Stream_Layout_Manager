@@ -28,10 +28,29 @@ async function createWindow() {
     titleBarOverlay: { color: '#0b0b12', symbolColor: '#ecebf5', height: 44 },
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.js') },
   });
-  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  // chat sign-in pages (e.g. the chat column's own "Log in") open in an app window, so the login reaches the chat
+  win.webContents.setWindowOpenHandler(({ url }) => { if (isLoginUrl(url)) openLogin(url); else shell.openExternal(url); return { action: 'deny' }; });
   await win.loadURL(`http://localhost:${server.PORT}/control.html`);
   registerHotkeys();
 }
+
+// ---------- chat sign-in ----------
+// A small app window on the same session as the chat column: after you sign in
+// and close it, the chat reloads already logged in. Without "Electron" in the
+// user agent (some sign-in pages refuse embedded browsers).
+const LOGIN_HOSTS = /(^|\.)(twitch\.tv|google\.com|youtube\.com|kick\.com)$/i;
+function isLoginUrl(u) { try { const x = new URL(u); return x.protocol === 'https:' && LOGIN_HOSTS.test(x.hostname); } catch { return false; } }
+let loginWin = null;
+function openLogin(url) {
+  if (loginWin && !loginWin.isDestroyed()) { loginWin.loadURL(url); loginWin.focus(); return; }
+  loginWin = new BrowserWindow({ width: 520, height: 780, parent: win, title: 'Sign in to chat', backgroundColor: '#0e0e10', autoHideMenuBar: true,
+    icon: path.join(__dirname, 'assets', 'icon.png'), webPreferences: { contextIsolation: true, sandbox: true } });
+  loginWin.webContents.setUserAgent(loginWin.webContents.getUserAgent().replace(/\s(Electron|SF6OverlayStudio|sf6-overlay-studio)\/\S+/gi, ''));
+  loginWin.webContents.setWindowOpenHandler(({ url: u }) => { if (isLoginUrl(u)) loginWin.loadURL(u); else shell.openExternal(u); return { action: 'deny' }; });
+  loginWin.on('closed', () => { loginWin = null; if (win && !win.isDestroyed()) win.webContents.send('sf6:login-done'); });
+  loginWin.loadURL(url);
+}
+ipcMain.on('sf6:open-login', (e, url) => { if (win && e.sender === win.webContents && isLoginUrl(url)) openLogin(url); });
 
 // stream view on/off: the panel asks for a wider / narrower window (kept on screen)
 ipcMain.on('sf6:set-width', (e, w) => {
