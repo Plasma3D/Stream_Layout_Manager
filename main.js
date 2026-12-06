@@ -44,7 +44,7 @@ let loginWin = null;
 function openLogin(url) {
   if (loginWin && !loginWin.isDestroyed()) { loginWin.loadURL(url); loginWin.focus(); return; }
   loginWin = new BrowserWindow({ width: 520, height: 780, parent: win, title: 'Sign in to chat', backgroundColor: '#0e0e10', autoHideMenuBar: true,
-    icon: path.join(__dirname, 'assets', 'icon.png'), webPreferences: { contextIsolation: true, sandbox: true } });
+    icon: path.join(__dirname, 'assets', 'icon.png'), webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'login-preload.js') } });
   loginWin.webContents.setUserAgent(loginWin.webContents.getUserAgent().replace(/\s(Electron|SF6OverlayStudio|sf6-overlay-studio)\/\S+/gi, ''));
   loginWin.webContents.setWindowOpenHandler(({ url: u }) => { if (isLoginUrl(u)) loginWin.loadURL(u); else shell.openExternal(u); return { action: 'deny' }; });
   loginWin.on('closed', () => { loginWin = null; if (win && !win.isDestroyed()) win.webContents.send('sf6:login-done'); });
