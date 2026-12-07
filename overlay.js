@@ -6,9 +6,12 @@
   // bracket = one start.gg bracket (?group=<id> pins it); pools = every pool of a phase (?phase=<id>)
   // (casters, bracket + pools are built on the break screen: same background, header and ticker)
   // playcam = the player camera, both players' names + score under it (commentary screen's layout)
-  const SCENE = ['break', 'casters', 'bracket', 'pools', 'playcam'].includes(params.get('scene')) ? params.get('scene') : 'game';
+  // replay = instant replay: the play cam layout, an OBS media source plays the clip in the hole
+  const SCENE = ['break', 'casters', 'bracket', 'pools', 'playcam', 'replay'].includes(params.get('scene')) ? params.get('scene') : 'game';
   document.body.classList.add('scene-' + SCENE);
-  if (SCENE === 'playcam') document.body.classList.add('scene-casters'); // same layout
+  const PC = SCENE === 'playcam' || SCENE === 'replay';
+  if (PC) document.body.classList.add('scene-casters'); // same layout
+  if (SCENE === 'replay') document.body.classList.add('scene-playcam');
   if (SCENE === 'pools') document.body.classList.add('scene-bracket'); // same layout
   const PIN_GROUP = params.get('group') || '', PIN_PHASE = params.get('phase') || '';
   if (params.has('preview')) document.body.classList.add('preview');
@@ -374,7 +377,8 @@
     A(stage, [{ translate: '0 0' }, { translate: '-10px 6px' }, { translate: '9px -6px' }, { translate: '-6px 3px' }, { translate: '3px 0' }, { translate: '0 0' }], { duration: 380, delay: 1520, easing: 'linear' });
     A($('.b-casters', brk), [{ transform: 'translateX(-50%) translateY(40px)', opacity: 0 }, { transform: 'translateX(-50%)', opacity: 1 }], { duration: 700, delay: 1500, easing: E.back });
     A($('.b-ticker', brk), [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 700, delay: 1600 });
-    if (SCENE === 'playcam') {
+    if (PC) {
+      if (SCENE === 'replay') A($('.rp-tag', brk), [{ transform: 'translateX(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: 900, easing: E.back });
       drawFrame($('.c-cam', brk), 400, 1.6);
       A($('.pc-name', brk), [{ transform: 'translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 1300, easing: E.back });
     }
@@ -593,7 +597,7 @@
   }
 
   function renderBreak(st, prev, first) {
-    const title = SCENE === 'casters' ? (st.castersTitle || 'COMMENTARY') : SCENE === 'playcam' ? (st.playcamTitle || 'PLAYER CAM') : SCENE === 'bracket' ? (st.bracketTitle || 'BRACKET') : SCENE === 'pools' ? (st.poolsTitle || 'POOLS') : st.status;
+    const title = SCENE === 'casters' ? (st.castersTitle || 'COMMENTARY') : SCENE === 'playcam' ? (st.playcamTitle || 'PLAYER CAM') : SCENE === 'replay' ? (st.replayTitle || 'INSTANT REPLAY') : SCENE === 'bracket' ? (st.bracketTitle || 'BRACKET') : SCENE === 'pools' ? (st.poolsTitle || 'POOLS') : st.status;
     setText($('.status-text', brk), title, { animate: !first });
     setText($('.b-event', brk), st.event, { animate: !first });
     const words = `${st.event || ''} • `.repeat(4);
@@ -604,7 +608,8 @@
     setTicker(st.ticker);
     brk.classList.toggle('no-cams', SCENE === 'break' && !(st.brk && st.brk.cams));
     if (SCENE === 'casters') renderCasters(st, first);
-    if (SCENE === 'playcam') renderPlaycam(st, first);
+    if (PC) renderPlaycam(st, first);
+    if (SCENE === 'replay') $('.rp-slow', brk).hidden = !(st.replay && st.replay.slow);
     if (SCENE === 'bracket') watchBracket(st);
     if (SCENE === 'pools') watchPools(st);
     for (const p of ['p1', 'p2']) setPhoto(p, st[p].photo, !first);

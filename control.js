@@ -49,6 +49,7 @@
   $('#urlTrans').textContent = urlGame.replace(/overlay\.html$/, 'transition.html');
   $('#urlCasters').textContent = urlGame + '?scene=casters';
   $('#urlPlaycam').textContent = urlGame + '?scene=playcam';
+  $('#urlReplay').textContent = urlGame + '?scene=replay';
   $('#urlBracket').textContent = urlGame + '?scene=bracket';
   $('#urlPools').textContent = urlGame + '?scene=pools';
   $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
@@ -423,6 +424,7 @@
       case 'KeyR': resetScores(); break;
       case 'KeyN': nextSet(); break;
       case 'KeyH': toggle('board.show'); break;
+      case 'KeyP': if (window.SF6Actions.replay) window.SF6Actions.replay(); break;
       default: return;
     }
     e.preventDefault();

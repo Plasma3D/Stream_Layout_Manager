@@ -19,6 +19,7 @@ Get the latest version from **[Releases](https://github.com/Plasma3D/sf6-overlay
 - **Commentary** and **Play cam**: a big camera frame with the commentators or both players under it.
 - **Bracket**: live start.gg bracket, winners and losers side, the set on stream marked.
 - **Pools**: every pool of a phase on one screen, plus a fixed screen per phase and per pool for big events.
+- **Instant replay**: one key saves the last seconds from OBS, plays them (normal or slow motion) in a REPLAY frame, then goes back.
 - **Logo transition**: colour bands and your logo sweep across while OBS changes scene.
 
 **Run the show from one place**
@@ -46,7 +47,7 @@ Get the latest version from **[Releases](https://github.com/Plasma3D/sf6-overlay
 | ![In-game](screenshots/skate-in-game.jpg) In-game | ![Break](screenshots/skate-break.jpg) Break / versus |
 | ![Commentary](screenshots/skate-commentary.jpg) Commentary | ![Play cam](screenshots/skate-playcam.jpg) Play cam |
 | ![Bracket](screenshots/skate-bracket.jpg) Bracket | ![Pools](screenshots/skate-pools.jpg) Pools |
-| ![Transition](screenshots/transition.jpg) Logo transition (mid-sweep) | |
+| ![Instant replay](screenshots/skate-replay.jpg) Instant replay | ![Transition](screenshots/transition.jpg) Logo transition (mid-sweep) |
 </details>
 
 <details><summary><b>Neon style</b></summary>
@@ -144,6 +145,7 @@ Color presets and pickers work with every style.
 | `N` | `Ctrl+Alt+N` | Next set (scores + [W]/[L] cleared) |
 | `H` | `Ctrl+Alt+H` | Show/hide scoreboard |
 | | `Ctrl+Alt+T` | Play the logo transition |
+| `P` | `Ctrl+Alt+P` | Instant replay (press again to go back early) |
 
 - Text fields update the overlay on **Enter** or **Update overlay**.
 - **Saved players:** every player you use is remembered (team, pronouns, country, team logo, photo). Type a saved name and press Enter, or use **→ P1 / → P2** in *Saved players*. You can export and import the list as JSON.
@@ -187,6 +189,16 @@ Every time a scene goes live, its overlay plays its intro animation again (the p
 
 - **Preview**: what OBS is sending out (the live scene), about 10 frames a second. Needs OBS connected in the OBS tab.
 - **Chat**: type your Twitch channel name, or paste a YouTube live or Kick link, then **Load**. To type in the chat, click **Log in**, sign in in the window that opens, then close it: the chat reloads logged in (the login is kept).
+
+### Instant replay
+
+Saves the last seconds of your stream from OBS and plays them on a **REPLAY** screen (`overlay.html?scene=replay`, the Play cam layout with a REPLAY tag), then switches back by itself.
+
+1. In OBS: **Settings → Output → Replay Buffer → Enable**, 20 seconds is a good length.
+2. In the app's **OBS** tab → **Instant replay**, click **Set up the replay scene for me**. It adds an *Instant Replay* scene with the clip (a media source in the screen's hole), the replay screen on top, and your logo transition source if you have one.
+3. Press **Replay**, `P` in the app or `Ctrl+Alt+P` anywhere. The first press starts the replay buffer if it is off; after that every press plays the last seconds. Press again to go back early.
+
+**Speed:** normal, 75 % or slow motion (50 %, shows a **SLOW MO** tag). The title is in *Event tab → Replay title*.
 
 ### Logo transition
 

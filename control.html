@@ -187,6 +187,20 @@
       <p class="hint">In OBS add the <b>Transition</b> URL (Event tab → OBS URLs) as a 1920 × 1080 browser source at the top of each scene (use <i>Add Existing</i> after the first). The scene changes while the logo covers the screen.</p>
     </div>
 
+    <div class="sec box" id="rpCard">
+      <div class="sec-head"><h2>Instant replay</h2><span class="hint app-only">P · Ctrl+Alt+P</span></div>
+      <div class="fld-2">
+        <label class="fld"><span>Speed</span><select id="rpSpeed"><option value="100">Normal speed</option><option value="75">75 %</option><option value="50">Slow motion (50 %)</option></select></label>
+        <button class="btn primary rp-btn" id="rpBtn" type="button" title="Save the last seconds and play them (P, Ctrl+Alt+P). Press again to go back.">⟲ Replay</button>
+      </div>
+      <div class="g2">
+        <label class="fld"><span>Replay scene</span><select id="rpScene"><option value="">Pick scene…</option></select></label>
+        <label class="fld"><span>Clip source</span><select id="rpInput"><option value="">Connect to pick…</option></select></label>
+      </div>
+      <button class="btn ghost sm" id="rpSetup" type="button">Set up the replay scene for me</button>
+      <p class="hint">Saves the last seconds from OBS's <b>Replay Buffer</b>, plays them on the replay scene, then switches back by itself. Turn the buffer on once in OBS: <b>Settings → Output → Replay Buffer</b> (20 s is good). <b>Set up</b> adds an <i>Instant Replay</i> scene with the clip and the replay screen.</p>
+    </div>
+
     <div class="sec box" id="autoCard">
       <div class="sec-head"><h2>Auto score</h2><span class="auto-pill" id="autoStatus">Off</span>
         <label class="switch"><input type="checkbox" id="autoOn"><i></i><span class="sr">Add games to the score automatically</span></label></div>
@@ -230,6 +244,7 @@
         <div><span>Break</span><code id="urlBreak"></code><button class="copy" data-copy="urlBreak">Copy</button></div>
         <div><span>Commentary</span><code id="urlCasters"></code><button class="copy" data-copy="urlCasters">Copy</button></div>
         <div><span>Play cam</span><code id="urlPlaycam"></code><button class="copy" data-copy="urlPlaycam">Copy</button></div>
+        <div><span>Replay</span><code id="urlReplay"></code><button class="copy" data-copy="urlReplay">Copy</button></div>
         <div><span>Bracket</span><code id="urlBracket"></code><button class="copy" data-copy="urlBracket">Copy</button></div>
         <div class="needs-pools"><span>Pools</span><code id="urlPools"></code><button class="copy" data-copy="urlPools">Copy</button></div>
         <div><span>Transition</span><code id="urlTrans"></code><button class="copy" data-copy="urlTrans">Copy</button></div>
@@ -289,6 +304,7 @@
         <label class="fld"><span>Bracket title</span><input data-k="bracketTitle" placeholder="BRACKET"></label>
       </div>
       <label class="fld"><span>Play cam title</span><input data-k="playcamTitle" placeholder="PLAYER CAM"></label>
+      <label class="fld"><span>Replay title</span><input data-k="replayTitle" placeholder="INSTANT REPLAY"></label>
       <label class="fld needs-pools"><span>Pools title</span><input data-k="poolsTitle" placeholder="POOLS"></label>
       <label class="fld"><span>Bracket to show</span><select id="bkGroup"><option value="">Load a start.gg event first</option></select></label>
       <p class="hint">The bracket screen shows your start.gg event live (it updates every 20 s). The set on stream is marked <b>On stream</b>.
@@ -306,7 +322,7 @@
     <details class="sec box more" open>
       <summary>Preview</summary>
       <div class="sec-head">
-        <div class="seg" id="previewSeg"><button data-scene="game" class="on">In-game</button><button data-scene="break">Break</button><button data-scene="casters">Comms</button><button data-scene="playcam">Play cam</button><button data-scene="bracket">Bracket</button><button data-scene="pools" class="needs-pools">Pools</button></div>
+        <div class="seg" id="previewSeg"><button data-scene="game" class="on">In-game</button><button data-scene="break">Break</button><button data-scene="casters">Comms</button><button data-scene="playcam">Play cam</button><button data-scene="replay">Replay</button><button data-scene="bracket">Bracket</button><button data-scene="pools" class="needs-pools">Pools</button></div>
         <label class="switch mini ref-only"><input type="checkbox" id="refBg" checked><i></i><span>Game frame</span></label>
       </div>
       <div class="preview"><iframe id="previewFrame" title="Overlay preview"></iframe></div>

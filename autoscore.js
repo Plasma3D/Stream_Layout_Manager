@@ -129,7 +129,7 @@
       ws.onmessage = async ev => {
         const m = JSON.parse(ev.data);
         if (m.op === 0) { // Hello
-          const d = { rpcVersion: 1, eventSubscriptions: 4 }; // 4 = scene events
+          const d = { rpcVersion: 1, eventSubscriptions: 4 | 64 | 256 }; // scenes, outputs (replay saved), media inputs (clip ended)
           if (m.d.authentication) {
             if (!password) { ws.close(); return reject(new Error('OBS needs the WebSocket password')); }
             const secret = await sha256b64(password + m.d.authentication.salt);

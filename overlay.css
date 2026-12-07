@@ -318,6 +318,15 @@ body.scene-casters .bg, body.scene-casters #break.no-cams .bg {
 .c-names .cname { min-width: 0; max-width: 560px; }
 .c-names.solo { justify-content: center; }
 
+/* instant replay (?scene=replay): play cam layout + a REPLAY tag on the clip */
+.rp-tag { display: none; }
+body.scene-replay .rp-tag { display: flex; position: absolute; left: 26px; top: 26px; z-index: 3; align-items: center; gap: 12px;
+  padding: 8px 16px 8px 14px; background: rgba(8, 8, 14, .82); color: #fff; font-weight: 900; font-size: 26px; letter-spacing: 3px; }
+.rp-dot { width: 14px; height: 14px; border-radius: 50%; background: #ff2d2d; box-shadow: 0 0 12px #ff2d2d; animation: rpBlink 1s steps(2, jump-none) infinite; }
+@keyframes rpBlink { 50% { opacity: .15; } }
+.rp-slow { padding: 2px 10px; background: var(--accent); color: #111; font-size: 18px; letter-spacing: 2px; }
+.rp-slow[hidden] { display: none; }
+
 /* play cam (?scene=playcam): the player camera, both players + score under it */
 .pc-name { display: none !important; }
 body.scene-playcam .c-caster { display: none !important; }
