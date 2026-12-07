@@ -5,7 +5,7 @@
 ; Saved data lives in %APPDATA% and is never touched by install or uninstall.
 
 #define AppName "Stream Layout Manager"
-#define AppVersion "1.3.0"
+#define AppVersion "1.4.0"
 #define AppExe "Stream Layout Manager.exe"
 #define BuildDir "..\dist\Stream Layout Manager-win32-x64"
 
