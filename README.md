@@ -27,7 +27,7 @@ Get the latest version from **[Releases](https://github.com/Plasma3D/sf6-overlay
 - **start.gg**: load a set and both players, the round and BO fill in. Import all entrants.
 - **Auto score** (SF6): reads the game's HUD from OBS and adds games to the score by itself.
 - **OBS control**: scene buttons, global hotkeys (`Ctrl+Alt+…`), auto switch to the break screen when a set ends.
-- **Stream view**: see OBS's live output and your Twitch / YouTube / Kick chat next to the panel.
+- **Stream view**: see OBS's live output (smooth, through OBS Virtual Camera) and your Twitch / YouTube / Kick chat next to the panel.
 - **Phone remote**: the full panel on your phone, protected by a PIN.
 - **Saved players**: every player's team, country, pronouns, logo and photo are remembered.
 
@@ -187,7 +187,9 @@ Every time a scene goes live, its overlay plays its intro animation again (the p
 
 **Preview** and **Chat** in the top bar add columns next to the panel (the window widens by itself):
 
-- **Preview**: what OBS is sending out (the live scene), about 10 frames a second. Needs OBS connected in the OBS tab.
+- **Preview**: what OBS is sending out (the live scene). Needs OBS connected in the OBS tab.
+  - **Smooth** (default): smooth video through **OBS Virtual Camera**, at your OBS frame rate and with almost no extra load on OBS. The app turns the virtual camera on by itself, and off again when you close the preview.
+  - **10 fps**: click the *Smooth* button to switch. Uses screenshots instead, about 10 a second, and keeps the virtual camera free for Discord, Zoom and so on. The app also uses this mode by itself if OBS Virtual Camera isn't available.
 - **Chat**: type your Twitch channel name, or paste a YouTube live or Kick link, then **Load**. To type in the chat, click **Log in**, sign in in the window that opens, then close it: the chat reloads logged in (the login is kept).
 
 ### Instant replay

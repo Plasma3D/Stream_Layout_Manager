@@ -319,6 +319,12 @@ body.sv-on .tabs { grid-row: 3; } body.sv-on .panels { grid-row: 4; } body.sv-on
 .sv-preview.off .sv-head b::before { background: var(--mute); }
 .sv-scene { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sv-fps { margin-left: auto; font-variant-numeric: tabular-nums; }
+.sv-mode { flex: none; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--mute); font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.sv-mode.on { border-color: var(--good, #2ecc71); color: var(--text); }
+.sv-mode.warn { border-color: #e6a23c; color: #e6a23c; }
+#svVid { display: none; max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; }
+.sv-screen.vc #svVid { display: block; }
+.sv-screen.vc img { display: none !important; }
 .sv-screen, .sv-chat-box { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .sv-screen img { max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; }
 .sv-screen img:not([src]), .sv-preview.off .sv-screen img { display: none; }

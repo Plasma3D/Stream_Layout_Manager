@@ -1,6 +1,7 @@
 /* Stream view (desktop app): two optional columns next to the panel
    - Preview: what OBS is sending out (the program scene), grabbed over the
-     OBS WebSocket link the OBS tab already keeps open (~10 frames a second).
+     OBS Virtual Camera (smooth, 30-60 fps), or screenshots over the OBS WebSocket
+     link the OBS tab already keeps open (~10 frames a second).
    - Chat: the stream chat (Twitch channel name, or a YouTube live / Kick link).
    Turning a column on widens the window; turning both off brings it back. */
 (function () {
@@ -66,20 +67,76 @@
   el.bChat.addEventListener('click', () => { cfg.chat = !cfg.chat; save(); layout(true); });
 
   // ---------- preview: OBS program output ----------
-  let runId = 0, frames = 0, fpsT = 0;
+  // Smooth (default): OBS's Virtual Camera shows the program output as real video (30-60 fps,
+  // almost free for OBS). The app turns the virtual camera on if it is off, and off again when
+  // the preview closes. Without it (turned off, or not found): screenshots over the OBS
+  // WebSocket, ~10 a second, so OBS isn't slowed down while streaming.
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  function stopPreview() { runId++; el.img.removeAttribute('src'); }
+  const screenBox = $('#svScreen'), vid = $('#svVid'), modeBtn = $('#svMode');
+  let runId = 0, frames = 0, fpsT = 0;
+  let vc = null, vcOurs = false, vcFail = '', vcFailObs = null, vcFrames = 0, vcT = 0;
+  function renderMode() {
+    const smooth = cfg.smooth !== false;
+    modeBtn.classList.toggle('on', smooth && !vcFail);
+    modeBtn.classList.toggle('warn', smooth && !!vcFail);
+    modeBtn.textContent = smooth ? (vcFail ? 'Smooth: off' : 'Smooth') : '10 fps';
+    modeBtn.title = smooth
+      ? (vcFail ? 'Smooth preview not available: ' + vcFail + '. Showing 10 fps instead. Click to switch to 10 fps.' : 'Smooth preview through OBS Virtual Camera. Click to use 10 fps screenshots instead (keeps the virtual camera free).')
+      : 'Preview from screenshots, about 10 a second. Click for a smooth preview through OBS Virtual Camera.';
+  }
+  modeBtn.addEventListener('click', () => { cfg.smooth = cfg.smooth === false; save(); vcFail = ''; stopVc(); renderMode(); if (cfg.preview) runPreview(); });
+  function countFrame() { vcFrames++; if (vc) vid.requestVideoFrameCallback(countFrame); }
+  async function startVc(obs) {
+    const st = await obs.call('GetVirtualCamStatus').catch(() => { throw new Error('this OBS has no virtual camera'); });
+    if (!st.outputActive) { await obs.call('StartVirtualCam'); vcOurs = true; await sleep(1500); }
+    const find = async () => (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'videoinput' && /obs virtual cam/i.test(d.label));
+    let cam = await find();
+    if (!cam) throw new Error('OBS Virtual Camera was not found on this PC');
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { deviceId: { exact: cam.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } } });
+    vc = stream; vid.srcObject = stream;
+    stream.getVideoTracks()[0].addEventListener('ended', () => { if (vc === stream) { vc = null; vid.srcObject = null; } });
+    await vid.play();
+    vcFrames = 0; vcT = performance.now(); vid.requestVideoFrameCallback(countFrame);
+  }
+  function stopVc() {
+    if (vc) vc.getTracks().forEach(t => t.stop());
+    vc = null; vid.srcObject = null; screenBox.classList.remove('vc');
+    const obs = window.SF6Actions.obs && window.SF6Actions.obs();
+    if (vcOurs && obs) obs.call('StopVirtualCam').catch(() => { });
+    vcOurs = false;
+  }
+  function stopPreview() { runId++; el.img.removeAttribute('src'); el.fps.textContent = ''; stopVc(); }
+  addEventListener('beforeunload', stopVc); // app closing: turn off the virtual camera we turned on
   function runPreview() {
     const id = ++runId;
+    renderMode();
     (async () => {
       while (id === runId) {
         const t0 = performance.now();
         const obs = window.SF6Actions.obs && window.SF6Actions.obs();
         const scene = window.SF6Actions.programScene && window.SF6Actions.programScene();
         if (!obs || !scene || document.hidden) {
-          if (!obs) { el.prev.classList.add('off'); el.scene.textContent = ''; el.fps.textContent = ''; }
+          if (!obs) { el.prev.classList.add('off'); el.scene.textContent = ''; el.fps.textContent = ''; if (vc) { vc.getTracks().forEach(t => t.stop()); vc = null; vid.srcObject = null; screenBox.classList.remove('vc'); } vcOurs = false; }
           await sleep(800); continue;
         }
+        // smooth: OBS Virtual Camera (tried again after OBS reconnects)
+        if (vcFail && vcFailObs !== obs) { vcFail = ''; renderMode(); }
+        if (cfg.smooth !== false && !vcFail) {
+          if (!vc) {
+            el.fps.textContent = 'starting…';
+            try { await startVc(obs); }
+            catch (e) { vcFail = e.message || 'no virtual camera'; vcFailObs = obs; stopVc(); renderMode(); continue; }
+            if (id !== runId) { stopVc(); return; }
+          }
+          screenBox.classList.add('vc');
+          el.prev.classList.remove('off');
+          el.scene.textContent = scene;
+          const now = performance.now();
+          if (now - vcT > 900) { el.fps.textContent = Math.round(vcFrames * 1000 / (now - vcT)) + ' fps'; vcFrames = 0; vcT = now; }
+          await sleep(500); continue;
+        }
+        screenBox.classList.remove('vc');
         try {
           // grab at the size it is shown (sharp, but no bigger than 1280 wide)
           const box = el.img.parentElement;

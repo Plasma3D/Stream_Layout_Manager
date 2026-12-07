@@ -391,8 +391,8 @@
 
 <!-- ============ STREAM VIEW (desktop app, wide window) ============ -->
 <section class="sv-preview" id="svPreview" hidden>
-  <div class="sv-head"><b>Program</b><span class="sv-scene" id="svScene"></span><span class="sv-fps" id="svFps"></span></div>
-  <div class="sv-screen"><img id="svImg" alt="OBS program output"><p class="sv-empty" id="svEmpty">Connect to OBS in the <b>OBS</b> tab to see your stream here.</p></div>
+  <div class="sv-head"><b>Program</b><span class="sv-scene" id="svScene"></span><span class="sv-fps" id="svFps"></span><button class="sv-mode" id="svMode" type="button">Smooth</button></div>
+  <div class="sv-screen" id="svScreen"><video id="svVid" muted playsinline></video><img id="svImg" alt="OBS program output"><p class="sv-empty" id="svEmpty">Connect to OBS in the <b>OBS</b> tab to see your stream here.</p></div>
 </section>
 <section class="sv-chat" id="svChat" hidden>
   <form class="sv-head sv-chat-form" id="svChatForm">
