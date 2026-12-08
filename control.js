@@ -25,9 +25,71 @@
 
   // ---------- toast ----------
   let toastT;
-  function toast(msg) {
+  function toast(msg, ms = 1800) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800);
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms);
+  }
+
+  // ---------- preferences (this device; the desktop app shows them in Settings) ----------
+  const PREFS_KEY = 'sf6ov:prefs';
+  let prefs = {};
+  try { prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {}; } catch { prefs = {}; }
+  const PREF_DEFAULTS = { confirm: true, sound: true, obsAuto: true };
+  const pref = k => (prefs[k] === undefined ? PREF_DEFAULTS[k] : prefs[k]);
+  function setPref(k, v) { prefs[k] = v; try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { } }
+
+  // Reset / Next set wipe the score: with "Ask first" on, the first press only asks (buttons, keys and hotkeys alike)
+  let armed = '', armedT;
+  function confirmed(id, label) {
+    if (!pref('confirm')) return true;
+    if (armed === id) { armed = ''; clearTimeout(armedT); return true; }
+    armed = id; clearTimeout(armedT); armedT = setTimeout(() => { armed = ''; }, 3000);
+    toast(`Press ${label} again to confirm`, 3000);
+    return false;
+  }
+
+  // ---------- set history (saved by the server, shared with the phone) ----------
+  let history = [];
+  const fmtTime = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const fmtDate = t => new Date(t).toLocaleDateString();
+  function renderHistory() {
+    const list = $('#histList'); if (!list) return;
+    $('#histCount').textContent = history.length ? `${history.length} set${history.length === 1 ? '' : 's'}` : '';
+    list.innerHTML = '';
+    if (!history.length) { list.innerHTML = '<p class="hint">No sets yet. A set is saved here when you press <b>Next set</b>.</p>'; return; }
+    for (const h of history.slice(-100).reverse()) {
+      const row = document.createElement('div'); row.className = 'hist';
+      const w = h.p1.score > h.p2.score ? 1 : h.p2.score > h.p1.score ? 2 : 0;
+      const t = document.createElement('span'); t.className = 'hist-t'; t.textContent = fmtTime(h.t); t.title = fmtDate(h.t);
+      const r = document.createElement('span'); r.className = 'hist-r'; r.textContent = h.round + (h.bestOf ? ` · BO${h.bestOf}` : '');
+      const m = document.createElement('span'); m.className = 'hist-m';
+      const n1 = document.createElement('b'); n1.textContent = h.p1.name; n1.className = w === 1 ? 'win' : '';
+      const sc = document.createElement('span'); sc.className = 'hist-s'; sc.textContent = `${h.p1.score} – ${h.p2.score}`;
+      const n2 = document.createElement('b'); n2.textContent = h.p2.name; n2.className = w === 2 ? 'win' : '';
+      m.append(n1, sc, n2); row.append(t, r, m); list.append(row);
+    }
+  }
+  async function loadHistory() {
+    try { const r = await fetch('/api/history', { cache: 'no-store' }); if (r.ok) history = await r.json(); } catch { }
+    renderHistory();
+  }
+  async function recordSet(s) {
+    const pl = p => ({ name: String(s[p].name || p.toUpperCase()), team: String(s[p].team || ''), score: Number(s[p].score) || 0 });
+    const entry = { event: String(s.event || ''), round: String(s.round || ''), bestOf: Number(s.bestOf) || 0, game: String(s.game || ''), p1: pl('p1'), p2: pl('p2') };
+    try {
+      const r = await fetch('/api/history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
+      if (r.ok) history = await r.json();
+    } catch { }
+    renderHistory();
+  }
+  function exportHistory() {
+    const q = v => `"${String(v).replace(/"/g, '""')}"`;
+    const rows = [['Date', 'Time', 'Event', 'Round', 'Best of', 'Player 1', 'Team 1', 'Score 1', 'Score 2', 'Player 2', 'Team 2', 'Winner']];
+    for (const h of history) rows.push([fmtDate(h.t), fmtTime(h.t), h.event, h.round, h.bestOf || '', h.p1.name, h.p1.team, h.p1.score, h.p2.score, h.p2.name, h.p2.team,
+      h.p1.score > h.p2.score ? h.p1.name : h.p2.score > h.p1.score ? h.p2.name : '']);
+    const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `set-history-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   // ---------- connection ----------
@@ -291,6 +353,10 @@
   }
   function nextSet() {
     apply();
+    const s1 = Number(st.p1.score) || 0, s2 = Number(st.p2.score) || 0;
+    // an unfinished set asks first; a finished one goes straight on
+    if ((s1 || s2) && Math.max(s1, s2) < firstTo() && !confirmed('next', 'Next set')) return;
+    if (s1 || s2) recordSet(JSON.parse(JSON.stringify(st)));
     const gf = /GRAND/i.test(st.round);
     update({ p1: { score: 0, ...(gf ? {} : { tag: '' }) }, p2: { score: 0, ...(gf ? {} : { tag: '' }) } });
     toast('Ready for the next set');
@@ -300,7 +366,9 @@
     update({ p1: { ...st.p2 }, p2: { ...st.p1 } });
     toast('Sides swapped');
   }
-  function resetScores() { update({ p1: { score: 0 }, p2: { score: 0 } }); toast('Scores reset'); }
+  function resetScores() {
+    if ((Number(st.p1.score) || Number(st.p2.score)) && !confirmed('reset', 'Reset')) return;
+    update({ p1: { score: 0 }, p2: { score: 0 } }); toast('Scores reset'); }
   function toggle(k) {
     update(patchOf(k, !get(st, k)));
   }
@@ -315,6 +383,12 @@
     },
     intro: () => { update({ cmd: { name: 'intro', id: Date.now() } }); toast('Replaying intro'); },
     clearLogo: () => update({ logo: '' }),
+    histCsv: () => (history.length ? exportHistory() : toast('No sets yet')),
+    histClear: async () => {
+      if (!history.length || !confirm(`Delete all ${history.length} saved sets?`)) return;
+      try { const r = await fetch('/api/history', { method: 'DELETE' }); if (r.ok) history = await r.json(); } catch { }
+      renderHistory();
+    },
     resetAll: () => { if (confirm('Reset every field, color and layout setting to defaults?')) { Sync.reset(); toast('Everything reset'); } },
   };
   $$('[data-act]').forEach(b => b.addEventListener('click', () => ACTIONS[b.dataset.act]?.()));
@@ -530,13 +604,14 @@
     $$('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
     $('.panels').scrollTop = 0;
     // Settings is not remembered: the app reopens (and presets save) on the tab used before it
+    if (name === 'event') loadHistory();
     if (name !== 'settings') try { localStorage.setItem('sf6ov:tab', name); } catch { }
   }
   $$('.tabs [data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
   showTab(localStorage.getItem('sf6ov:tab') || 'match');
 
   // used by the desktop app's global hotkeys (work while OBS has focus)
-  window.SF6Actions = { addScore, swap, resetScores, nextSet, toggle, showTab, run, setAppKeys, toast };
+  window.SF6Actions = { addScore, swap, resetScores, nextSet, toggle, showTab, run, setAppKeys, toast, pref, setPref };
 
   // ---------- start.gg ----------
   const SGG_STATE = { 1: ['Waiting', ''], 2: ['Live', 'live'], 4: ['Ready', ''], 6: ['Called', 'called'], 7: ['Queued', ''] };

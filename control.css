@@ -368,3 +368,14 @@ body.sv-on .tabs { grid-row: 3; } body.sv-on .panels { grid-row: 4; } body.sv-on
 .sv-chat-form input { flex: 1; min-width: 0; height: 27px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); font-size: 12px; }
 .sv-chat-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #0e0e10; }
 .sv-chat-box iframe[hidden] { display: none; }
+
+/* set history (Event tab) */
+.hist-list { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 10px; max-height: 320px; overflow-y: auto; }
+.hist { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 10px; padding: 7px 10px; border-radius: 9px; background: var(--card); border: 1px solid var(--line); font-size: 13px; }
+.hist-t { grid-row: span 2; color: var(--muted, #9a97b5); font-variant-numeric: tabular-nums; font-size: 12px; padding-top: 1px; }
+.hist-r { color: var(--muted, #9a97b5); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist-m { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.hist-m b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .75; }
+.hist-m b.win { opacity: 1; color: var(--accent); }
+.hist-s { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+[data-panel="settings"] .fld-2 { margin-bottom: 10px; }

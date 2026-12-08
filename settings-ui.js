@@ -24,6 +24,13 @@
     ver: $('#setVersion'), auto: $('#setAutoUpd'), check: $('#setCheckUpd'), updMsg: $('#setUpdMsg'),
   };
 
+  // Match & OBS: kept by the panel itself (control.js prefs), so they work before the app settings load
+  for (const [id, k] of [['#setConfirm', 'confirm'], ['#setSound', 'sound'], ['#setObsAuto', 'obsAuto']]) {
+    const box = $(id); if (!box) continue;
+    box.checked = !!A.pref(k);
+    box.addEventListener('change', () => A.setPref(k, box.checked));
+  }
+
   async function set(patch) { const r = await app.setSettings(patch); if (r) { S = r; render(); } return r; }
 
   // ---------- render ----------

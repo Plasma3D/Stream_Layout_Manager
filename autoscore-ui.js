@@ -45,6 +45,22 @@
   }
   function hideBar() { el.bar.hidden = true; clearTimeout(barT); }
 
+  // short chime when auto score adds a game (or needs an answer), so a wrong point gets noticed
+  let ac;
+  function chime(ask) {
+    if (!window.SF6Actions.pref('sound')) return;
+    try {
+      ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume();
+      const t0 = ac.currentTime;
+      (ask ? [660, 520] : [660, 990]).forEach((f, i) => {
+        const o = ac.createOscillator(), g = ac.createGain(), t = t0 + i * 0.12;
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+        o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.3);
+      });
+    } catch { }
+  }
+
   // +1 game; if that wins the set and auto switch is on, go to the break scene
   let switchT;
   function addGame(p) {
@@ -61,11 +77,11 @@
   const tracker = AutoScore.createTracker({
     onRound() { renderRounds(); },
     onGame(i) {
-      const p = side(i); addGame(p); renderRounds();
+      const p = side(i); addGame(p); renderRounds(); chime(false);
       bar(`Auto: ${nameOf(p)} won the game (+1)`, [['Undo', () => { clearTimeout(switchT); window.SF6Actions.addScore(p, -1); }]], 10000);
     },
     onUnsure(w) {
-      renderRounds();
+      renderRounds(); chime(true);
       bar(`A game ended at ${w[0]}–${w[1]} in rounds and the winner was not visible. Who won?`, [
         [nameOf('p1'), () => addGame('p1'), 'primary'], [nameOf('p2'), () => addGame('p2'), 'primary'], ['Nobody', null]]);
     },
@@ -225,7 +241,9 @@
 
   // ---------- OBS connection (stays up while the panel is open) ----------
   let obs = null, loopId = 0, retryT;
-  function scheduleRetry() { clearTimeout(retryT); if (cfg.conn || el.on.checked) retryT = setTimeout(() => connect(true), 5000); }
+  // desktop app, Settings → "Connect to OBS when the app opens" (browser / phone: only after a first manual connect)
+  const autoConn = () => document.body.classList.contains('app') && window.SF6Actions.pref('obsAuto');
+  function scheduleRetry() { clearTimeout(retryT); if (cfg.conn || el.on.checked || autoConn()) retryT = setTimeout(() => connect(true), 5000); }
   async function connect(quiet) {
     clearTimeout(retryT);
     cfg.url = el.url.value.trim() || defUrl; cfg.pass = el.pass.value; save();
@@ -326,5 +344,5 @@
   renderScenes();
   status(el.on.checked ? 'Connecting…' : 'Off', el.on.checked ? 'warn' : '');
   pill('OBS off', '');
-  if (cfg.conn || cfg.on) connect(true);
+  if (autoConn() || cfg.on) connect(true);
 })();

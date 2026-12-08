@@ -102,6 +102,7 @@ Saved players, logos and settings are kept. **Later** hides the bar until the ne
 
 - **Layout presets:** set the app up how you like it (window size and place, **Preview** / **Chat** columns, open tab, panel size), type a name and click **Save current**. **Apply** switches to it later. Pick one under **When the app opens** to always start that way; otherwise the app opens the way you closed it.
 - **Window:** always on top, open when Windows starts, panel size (80–125 %).
+- **Match & OBS:** ask before **Reset** / **Next set** (on: press twice within 3 s; Next set only asks while the set isn't finished), a short sound when Auto score adds a point, connect to OBS when the app opens. All on by default.
 - **Shortcuts:** click a key, then press the new one, to change any hotkey below (Esc cancels, Backspace removes it).
 - **Updates:** automatic checks on/off, **Check now**.
 
@@ -167,6 +168,8 @@ Color presets and pickers work with every style.
 All of these can be changed in **⚙ Settings → Shortcuts**.
 
 - Text fields update the overlay on **Enter** or **Update overlay**.
+- **Reset** and **Next set** (button, key or hotkey) ask first: press them twice. Turn this off in **⚙ Settings → Match & OBS**.
+- **Set history:** every set is saved when you press **Next set** (time, round, players, score, winner). See it in *Event → Set history*, and **Export CSV** for results after the event. The phone adds to the same list.
 - **Saved players:** every player you use is remembered (team, pronouns, country, team logo, photo). Type a saved name and press Enter, or use **→ P1 / → P2** in *Saved players*. You can export and import the list as JSON.
 
 ## Auto score (Beta)

@@ -20,6 +20,18 @@ const MIME = {
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf',
 };
 const startgg = require('./startgg.js')(DATA_DIR);
+
+// set history: one entry per finished set (Next set), newest last
+const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
+let history = [];
+try { history = JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8')); } catch { }
+if (!Array.isArray(history)) history = [];
+function saveHistory() { try { fs.writeFileSync(HISTORY_FILE, JSON.stringify(history)); } catch { } }
+function cleanSet(b) {
+  const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+  const pl = p => ({ name: str(p && p.name, 60), team: str(p && p.team, 60), score: Math.max(0, Math.min(99, Math.round(Number(p && p.score) || 0))) });
+  return { t: Date.now(), event: str(b.event, 80), round: str(b.round, 60), bestOf: Math.max(0, Math.min(99, Math.round(Number(b.bestOf) || 0))), game: str(b.game, 30), p1: pl(b.p1), p2: pl(b.p2) };
+}
 const IMG_EXT = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif', 'image/webp': '.webp', 'image/svg+xml': '.svg' };
 
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -274,6 +286,17 @@ async function handler(req, res) {
       save();
       broadcast({ from: body.from, seq: body.seq });
       return send(res, 200, { ok: true });
+    }
+    if (url.pathname === '/api/history') {
+      if (req.method === 'POST') {
+        history.push(cleanSet(JSON.parse((await readBody(req, 1e4)).toString('utf8') || '{}')));
+        if (history.length > 1000) history = history.slice(-1000);
+        saveHistory();
+      } else if (req.method === 'DELETE') {
+        if (!sameOrigin(req)) return send(res, 403, { error: 'Forbidden origin' });
+        history = []; saveHistory();
+      }
+      return send(res, 200, history);
     }
     if (url.pathname === '/api/upload' && req.method === 'POST') {
       const type = (req.headers['content-type'] || '').split(';')[0];

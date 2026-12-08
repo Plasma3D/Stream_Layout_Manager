@@ -1,14 +1,14 @@
 {
   "name": "stream-layout-manager",
   "productName": "Stream Layout Manager",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Animated SF6 tournament overlay for OBS with a desktop control app",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
     "server": "node server.js --open",
-    "package": "electron-packager . \"Stream Layout Manager\" --platform=win32 --arch=x64 --out=dist --overwrite --asar --icon=assets/icon.ico --ignore=\"^/dist\" --ignore=\"^/state\\.json\" --ignore=\"^/uploads\" --ignore=\"^/phone\\.json\" --ignore=\"^/startgg\\.json\" --ignore=\"^/start-overlay\\.bat\" --ignore=\"^/assets/skate/src\" --ignore=\"^/screenshots\" --ignore=\"^/tools\" --ignore=\"^/assets/logo-src\\.png\""
+    "package": "electron-packager . \"Stream Layout Manager\" --platform=win32 --arch=x64 --out=dist --overwrite --asar --icon=assets/icon.ico --ignore=\"^/dist\" --ignore=\"^/state\\.json\" --ignore=\"^/uploads\" --ignore=\"^/phone\\.json\" --ignore=\"^/startgg\\.json\" --ignore=\"^/history\\.json\" --ignore=\"^/start-overlay\\.bat\" --ignore=\"^/assets/skate/src\" --ignore=\"^/screenshots\" --ignore=\"^/tools\" --ignore=\"^/assets/logo-src\\.png\""
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
