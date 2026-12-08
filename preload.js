@@ -6,4 +6,9 @@ contextBridge.exposeInMainWorld('sf6app', {
   // chat sign-in window; the callback runs when it is closed
   openLogin: url => ipcRenderer.send('sf6:open-login', String(url)),
   onLoginDone: fn => ipcRenderer.on('sf6:login-done', () => fn()),
+  // auto-update (updater.js)
+  onUpdate: fn => ipcRenderer.on('sf6:update', (e, u) => fn(u)),
+  onUpdateProgress: fn => ipcRenderer.on('sf6:update-progress', (e, p) => fn(p)),
+  installUpdate: () => ipcRenderer.send('sf6:update-install'),
+  openUpdatePage: () => ipcRenderer.send('sf6:update-page'),
 });

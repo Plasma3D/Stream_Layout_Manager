@@ -11,6 +11,7 @@ const legacyData = path.join(app.getPath('appData'), 'SF6 Overlay Studio');
 if (fs.existsSync(legacyData)) app.setPath('userData', legacyData);
 process.env.SF6_DATA_DIR = app.getPath('userData');
 const server = require('./server.js');
+const updater = require('./updater.js');
 
 let win = null;
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -37,6 +38,7 @@ async function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => { if (isLoginUrl(url)) openLogin(url); else shell.openExternal(url); return { action: 'deny' }; });
   await win.loadURL(`http://localhost:${server.PORT}/control.html`);
   registerHotkeys();
+  updater.start(win);
 }
 
 // ---------- chat sign-in ----------

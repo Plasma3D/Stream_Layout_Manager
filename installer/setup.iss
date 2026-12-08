@@ -5,7 +5,9 @@
 ; Saved data lives in %APPDATA% and is never touched by install or uninstall.
 
 #define AppName "Stream Layout Manager"
+#ifndef AppVersion
 #define AppVersion "1.4.0"
+#endif
 #define AppExe "Stream Layout Manager.exe"
 #define BuildDir "..\dist\Stream Layout Manager-win32-x64"
 
@@ -53,3 +55,14 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; auto-update (updater.js) runs the installer with /SILENT /RELAUNCH: open the app again afterwards
+Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: Relaunch
+
+[Code]
+function Relaunch: Boolean;
+var i: Integer;
+begin
+  Result := False;
+  for i := 1 to ParamCount do
+    if CompareText(ParamStr(i), '/RELAUNCH') = 0 then Result := True;
+end;

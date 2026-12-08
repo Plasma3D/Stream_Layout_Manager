@@ -30,6 +30,7 @@ Get the latest version from **[Releases](https://github.com/Plasma3D/sf6-overlay
 - **Stream view**: see OBS's live output (smooth, through OBS Virtual Camera) and your Twitch / YouTube / Kick chat next to the panel.
 - **Phone remote**: the full panel on your phone, protected by a PIN.
 - **Saved players**: every player's team, country, pronouns, logo and photo are remembered.
+- **Auto-update**: the app tells you when a new version is out and updates itself in one click.
 
 ## Gallery
 
@@ -87,6 +88,15 @@ Start it **before** OBS (or refresh the browser sources once it is open).
 
 - Tip: right-click the exe → *Send to → Desktop (create shortcut)*.
 - No Node or browser needed. Match data, saved players and logos are kept in `%APPDATA%\Stream Layout Manager` (or `%APPDATA%\SF6 Overlay Studio` if you used the app under its old name: it keeps using that).
+
+### Updates
+
+The app checks GitHub for a new version when it starts and every 6 hours. When one is out, a bar shows at the top:
+
+- **Installed with the installer:** click **Update now**. It downloads the new installer, closes the app, updates it and opens it again (about a minute). Installed for all users (in Program Files)? Windows asks for permission once.
+- **Running from the zip:** click **Download** to open the release page, then unzip the new version.
+
+Saved players, logos and settings are kept. **Later** hides the bar until the next start.
 
 ## OBS setup (one time)
 
