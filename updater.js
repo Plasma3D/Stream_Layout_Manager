@@ -9,7 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const { spawn } = require('child_process');
 
-const REPO = 'Plasma3D/sf6-overlay-studio';
+const REPO = 'Plasma3D/Stream_Layout_Manager';
 const API = `https://api.github.com/repos/${REPO}/releases/latest`;
 const EVERY = 6 * 60 * 60 * 1000;
 // SLM_UPDATE_API: point the check at a test server

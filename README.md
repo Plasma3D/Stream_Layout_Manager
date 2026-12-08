@@ -6,7 +6,7 @@ Animated tournament overlays for OBS, run from one desktop app. Built for fighti
 
 ## Download
 
-Get the latest version from **[Releases](https://github.com/Plasma3D/sf6-overlay-studio/releases/latest)**:
+Get the latest version from **[Releases](https://github.com/Plasma3D/Stream_Layout_Manager/releases/latest)**:
 
 - `Stream-Layout-Manager-Setup-v….exe`: the installer. It adds a Start menu entry, a desktop shortcut and an uninstaller. If Windows shows "Windows protected your PC", click **More info → Run anyway** (the installer isn't code-signed).
 - `Stream-Layout-Manager-v…-win-x64.zip`: no install. Unzip it anywhere and run `Stream Layout Manager.exe`.
