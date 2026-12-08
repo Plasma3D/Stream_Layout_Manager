@@ -25,20 +25,22 @@ function newer(a, b) { // is version a newer than b?
 const exeDir = () => path.dirname(process.execPath);
 const installed = () => fs.existsSync(path.join(exeDir(), 'unins000.exe'));
 
-let win = null, latest = null, busy = false;
+let win = null, latest = null, busy = false, timer = null;
 const send = (ch, data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); };
 
+// returns { status: 'latest' | 'available' | 'error', version }
 async function check() {
   try {
     const r = await fetch(api(), { headers: { 'User-Agent': 'StreamLayoutManager-updater', Accept: 'application/vnd.github+json' } });
-    if (!r.ok) return;
+    if (!r.ok) return { status: 'error', error: 'GitHub answered ' + r.status };
     const rel = await r.json();
     const version = String(rel.tag_name || '').replace(/^v/i, '');
-    if (!version || rel.draft || rel.prerelease || !newer(version, app.getVersion())) return;
+    if (!version || rel.draft || rel.prerelease || !newer(version, app.getVersion())) return { status: 'latest', version: app.getVersion() };
     const setup = (rel.assets || []).find(a => /setup.*\.exe$/i.test(a.name));
     latest = { version, page: rel.html_url, setupUrl: setup && setup.browser_download_url, setupName: setup && setup.name, size: setup && setup.size };
     send('sf6:update', { version, current: app.getVersion(), canInstall: installed() && !!latest.setupUrl });
-  } catch { /* offline: try again later */ }
+    return { status: 'available', version };
+  } catch { return { status: 'error', error: 'no internet connection' }; } // offline: try again later
 }
 
 async function download(url, file, total) {
@@ -82,14 +84,20 @@ async function install() {
   }
 }
 
-function start(mainWin) {
+// only the built app checks by itself (not `npm start`)
+const canAuto = () => app.isPackaged || !!process.env.SLM_UPDATE_API;
+function setAuto(on) {
+  clearInterval(timer); timer = null;
+  if (on && canAuto()) timer = setInterval(check, EVERY);
+}
+function start(mainWin, auto = true) {
   win = mainWin;
   ipcMain.on('sf6:update-install', e => { if (e.sender === win.webContents) install(); });
   ipcMain.on('sf6:update-page', e => { if (e.sender === win.webContents && latest) shell.openExternal(latest.page); });
-  // only the built app updates itself (not `npm start`)
-  if (!app.isPackaged && !process.env.SLM_UPDATE_API) return;
-  setTimeout(check, 4000);
-  setInterval(check, EVERY);
+  setAuto(auto);
+  if (auto && canAuto()) setTimeout(check, 4000);
 }
+// Settings → Check now (works from source too)
+const checkNow = () => check();
 
-module.exports = { start, newer };
+module.exports = { start, setAuto, checkNow, newer };

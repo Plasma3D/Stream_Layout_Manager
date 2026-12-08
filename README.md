@@ -26,7 +26,7 @@ Get the latest version from **[Releases](https://github.com/Plasma3D/Stream_Layo
 - 4 styles, switched live: **Neon**, **16-bit**, **Pro**, **Skate**. Any colours.
 - **start.gg**: load a set and both players, the round and BO fill in. Import all entrants.
 - **Auto score** (SF6, Beta): reads the game's HUD from OBS and adds games to the score by itself.
-- **OBS control**: scene buttons, global hotkeys (`Ctrl+Alt+…`), auto switch (Beta) to the break screen when a set ends.
+- **OBS control**: scene buttons, global hotkeys (`Ctrl+Alt+…`, changeable in Settings), auto switch (Beta) to the break screen when a set ends.
 - **Stream view**: see OBS's live output (smooth, through OBS Virtual Camera) and your Twitch / YouTube / Kick chat next to the panel.
 - **Phone remote**: the full panel on your phone, protected by a PIN.
 - **Saved players**: every player's team, country, pronouns, logo and photo are remembered.
@@ -96,7 +96,14 @@ The app checks GitHub for a new version when it starts and every 6 hours. When o
 - **Installed with the installer:** click **Update now**. It downloads the new installer, closes the app, updates it and opens it again (about a minute). Installed for all users (in Program Files)? Windows asks for permission once.
 - **Running from the zip:** click **Download** to open the release page, then unzip the new version.
 
-Saved players, logos and settings are kept. **Later** hides the bar until the next start.
+Saved players, logos and settings are kept. **Later** hides the bar until the next start. Turn automatic checks off, or check by hand, in **⚙ Settings → Updates**.
+
+### Settings (⚙ tab)
+
+- **Layout presets:** set the app up how you like it (window size and place, **Preview** / **Chat** columns, open tab, panel size), type a name and click **Save current**. **Apply** switches to it later. Pick one under **When the app opens** to always start that way; otherwise the app opens the way you closed it.
+- **Window:** always on top, open when Windows starts, panel size (80–125 %).
+- **Shortcuts:** click a key, then press the new one, to change any hotkey below (Esc cancels, Backspace removes it).
+- **Updates:** automatic checks on/off, **Check now**.
 
 ## OBS setup (one time)
 
@@ -156,6 +163,8 @@ Color presets and pickers work with every style.
 | `H` | `Ctrl+Alt+H` | Show/hide scoreboard |
 | | `Ctrl+Alt+T` | Play the logo transition |
 | `P` | `Ctrl+Alt+P` | Instant replay (press again to go back early) |
+
+All of these can be changed in **⚙ Settings → Shortcuts**.
 
 - Text fields update the overlay on **Enter** or **Update overlay**.
 - **Saved players:** every player you use is remembered (team, pronouns, country, team logo, photo). Type a saved name and press Enter, or use **→ P1 / → P2** in *Saved players*. You can export and import the list as JSON.

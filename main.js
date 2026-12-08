@@ -9,7 +9,46 @@ const path = require('path');
 const fs = require('fs');
 const legacyData = path.join(app.getPath('appData'), 'SF6 Overlay Studio');
 if (fs.existsSync(legacyData)) app.setPath('userData', legacyData);
+if (process.env.SLM_USER_DATA) app.setPath('userData', process.env.SLM_USER_DATA); // tests: a separate data folder
 process.env.SF6_DATA_DIR = app.getPath('userData');
+
+const Hotkeys = require('./hotkeys.js');
+
+// ---------- app settings (app-settings.json in the data folder) ----------
+// Settings tab: updates, window, shortcuts, layout presets. Also remembers the window's last size and place.
+const SET_FILE = path.join(app.getPath('userData'), 'app-settings.json');
+const SET_DEFAULTS = { autoUpdate: true, alwaysOnTop: false, zoom: 1, hotkeys: null, presets: [], startPreset: '', lastBounds: null, lastMax: false };
+let settings = { ...SET_DEFAULTS };
+try { settings = { ...SET_DEFAULTS, ...JSON.parse(fs.readFileSync(SET_FILE, 'utf8')) }; } catch { }
+if (!Array.isArray(settings.presets)) settings.presets = [];
+let saveT;
+function saveSettings(now) {
+  clearTimeout(saveT);
+  const write = () => { try { fs.writeFileSync(SET_FILE, JSON.stringify(settings, null, 2)); } catch { } };
+  if (now) write(); else saveT = setTimeout(write, 300);
+}
+const ZOOMS = [0.8, 0.9, 1, 1.1, 1.25];
+const clampZoom = z => ZOOMS.includes(Number(z)) ? Number(z) : 1;
+// a saved size/place is only used when it is still (mostly) on a connected screen
+function onScreen(b) {
+  return !!b && b.width >= 300 && b.height >= 300 && screen.getAllDisplays().some(d => {
+    const a = d.workArea;
+    return b.x < a.x + a.width - 60 && b.x + b.width > a.x + 60 && b.y >= a.y - 20 && b.y < a.y + a.height - 60;
+  });
+}
+const num = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v)) : undefined);
+function cleanView(v) {
+  v = v && typeof v === 'object' ? v : {};
+  return { preview: !!v.preview, chat: !!v.chat, panelW: num(v.panelW), chatW: num(v.chatW), tab: String(v.tab || 'match').slice(0, 20) };
+}
+function cleanHotkeys(h) {
+  const out = { app: {}, global: {} };
+  for (const kind of ['app', 'global']) for (const a of Hotkeys.ACTIONS) {
+    const k = h && h[kind] && h[kind][a.id];
+    out[kind][a.id] = typeof k === 'string' ? k.slice(0, 60) : a[kind];
+  }
+  return out;
+}
 const server = require('./server.js');
 const updater = require('./updater.js');
 
@@ -25,8 +64,14 @@ app.on('second-instance', () => {
 async function createWindow() {
   await server.start({ quiet: true });
   Menu.setApplicationMenu(null);
+  // open like last time, or with the layout preset picked in Settings
+  const start = settings.presets.find(p => p.name === settings.startPreset);
+  if (start) settings.zoom = clampZoom(start.zoom);
+  const bounds = start ? start.bounds : settings.lastBounds;
+  const restored = onScreen(bounds);
   win = new BrowserWindow({
-    width: 480, height: 900, minWidth: 360, minHeight: 560,
+    ...(restored ? { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height } : { width: 480, height: 900 }),
+    minWidth: 360, minHeight: 560,
     title: 'Stream Layout Manager',
     backgroundColor: '#0b0b12',
     icon: path.join(__dirname, 'assets', 'icon.png'),
@@ -36,10 +81,74 @@ async function createWindow() {
   });
   // chat sign-in pages (e.g. the chat column's own "Log in") open in an app window, so the login reaches the chat
   win.webContents.setWindowOpenHandler(({ url }) => { if (isLoginUrl(url)) openLogin(url); else shell.openExternal(url); return { action: 'deny' }; });
-  await win.loadURL(`http://localhost:${server.PORT}/control.html`);
+  if (start ? start.maximized : restored && settings.lastMax) win.maximize();
+  win.setAlwaysOnTop(!!settings.alwaysOnTop);
+  win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(settings.zoom));
+  win.on('close', () => { settings.lastMax = win.isMaximized(); settings.lastBounds = win.getNormalBounds(); saveSettings(true); });
+  startView = start ? start.view : null;
+  // ?restored: the window already has its saved size, so the stream view must not resize it
+  await win.loadURL(`http://localhost:${server.PORT}/control.html${restored ? '?restored=1' : ''}`);
   registerHotkeys();
-  updater.start(win);
+  updater.start(win, settings.autoUpdate);
 }
+let startView = null;
+
+// ---------- Settings tab (IPC) ----------
+const own = e => win && !win.isDestroyed() && e.sender === win.webContents;
+function publicSettings() {
+  return {
+    version: app.getVersion(), packaged: app.isPackaged,
+    autoUpdate: settings.autoUpdate, alwaysOnTop: settings.alwaysOnTop, zoom: settings.zoom,
+    openAtLogin: app.isPackaged ? app.getLoginItemSettings().openAtLogin : false,
+    hotkeys: Hotkeys.merge(settings.hotkeys), hotkeysFailed: hkFailed,
+    presets: settings.presets.map(p => ({ name: p.name, width: p.bounds.width, height: p.bounds.height, maximized: p.maximized, zoom: p.zoom, view: p.view })),
+    startPreset: settings.startPreset,
+  };
+}
+ipcMain.handle('sf6:settings-get', e => (own(e) ? publicSettings() : null));
+ipcMain.handle('sf6:settings-set', (e, patch) => {
+  if (!own(e) || !patch || typeof patch !== 'object') return null;
+  if ('autoUpdate' in patch) { settings.autoUpdate = !!patch.autoUpdate; updater.setAuto(settings.autoUpdate); }
+  if ('alwaysOnTop' in patch) { settings.alwaysOnTop = !!patch.alwaysOnTop; win.setAlwaysOnTop(settings.alwaysOnTop); }
+  if ('openAtLogin' in patch && app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!patch.openAtLogin });
+  if ('zoom' in patch) { settings.zoom = clampZoom(patch.zoom); win.webContents.setZoomFactor(settings.zoom); }
+  if ('hotkeys' in patch) { settings.hotkeys = cleanHotkeys(patch.hotkeys); registerHotkeys(); }
+  if ('startPreset' in patch) settings.startPreset = settings.presets.some(p => p.name === patch.startPreset) ? patch.startPreset : '';
+  saveSettings();
+  return publicSettings();
+});
+// while a shortcut is being recorded in Settings, the global ones must not fire
+ipcMain.on('sf6:hotkeys-pause', (e, on) => { if (own(e)) { hkPaused = !!on; registerHotkeys(); } });
+ipcMain.handle('sf6:preset-save', (e, data) => {
+  if (!own(e)) return null;
+  const name = String((data && data.name) || '').trim().slice(0, 40);
+  if (!name) return null;
+  const p = { name, bounds: win.getNormalBounds(), maximized: win.isMaximized(), zoom: settings.zoom, view: cleanView(data.view) };
+  const i = settings.presets.findIndex(x => x.name === name);
+  if (i >= 0) settings.presets[i] = p; else settings.presets.push(p);
+  saveSettings();
+  return publicSettings();
+});
+ipcMain.handle('sf6:preset-apply', (e, name) => {
+  const p = own(e) && settings.presets.find(x => x.name === name);
+  if (!p) return null;
+  if (win.isMaximized()) win.unmaximize();
+  if (onScreen(p.bounds)) win.setBounds(p.bounds, true);
+  if (p.maximized) win.maximize();
+  settings.zoom = clampZoom(p.zoom); win.webContents.setZoomFactor(settings.zoom);
+  saveSettings();
+  return { view: p.view, settings: publicSettings() };
+});
+ipcMain.handle('sf6:preset-delete', (e, name) => {
+  if (!own(e)) return null;
+  settings.presets = settings.presets.filter(x => x.name !== name);
+  if (settings.startPreset === name) settings.startPreset = '';
+  saveSettings();
+  return publicSettings();
+});
+// the panel asks once after it loads: the start-up preset's columns and tab
+ipcMain.handle('sf6:startup-view', e => { if (!own(e)) return null; const v = startView; startView = null; return v; });
+ipcMain.handle('sf6:update-check', e => (own(e) ? updater.checkNow() : null));
 
 // ---------- chat sign-in ----------
 // A small app window on the same session as the chat column: after you sign in
@@ -69,29 +178,25 @@ ipcMain.on('sf6:set-width', (e, w) => {
   win.setBounds({ x, y: b.y, width, height: b.height }, true);
 });
 
-// Global hotkeys: work even while OBS or the game has focus (also bindable on a Stream Deck)
-const HOTKEYS = {
-  'CommandOrControl+Alt+1': 'addScore("p1", 1)',
-  'CommandOrControl+Alt+2': 'addScore("p2", 1)',
-  'CommandOrControl+Alt+Shift+1': 'addScore("p1", -1)',
-  'CommandOrControl+Alt+Shift+2': 'addScore("p2", -1)',
-  'CommandOrControl+Alt+S': 'swap()',
-  'CommandOrControl+Alt+R': 'resetScores()',
-  'CommandOrControl+Alt+N': 'nextSet()',
-  'CommandOrControl+Alt+H': 'toggle("board.show")',
-  'CommandOrControl+Alt+T': 'transition && window.SF6Actions.transition()',
-  'CommandOrControl+Alt+P': 'replay && window.SF6Actions.replay()',
-};
-// Ctrl+Alt+F1..F8 = OBS scenes in the order of the OBS tab (needs OBS connected)
-for (let n = 1; n <= 8; n++) HOTKEYS[`CommandOrControl+Alt+F${n}`] = `scene && window.SF6Actions.scene(${n})`;
+// Global hotkeys: work even while OBS or the game has focus (also bindable on a Stream Deck).
+// Keys come from Settings → Shortcuts (hotkeys.js has the defaults); each runs SF6Actions.run(id) in the panel.
+let hkPaused = false, hkFailed = [];
 function registerHotkeys() {
-  for (const [accel, call] of Object.entries(HOTKEYS)) {
-    globalShortcut.register(accel, () => {
-      if (win && !win.isDestroyed()) win.webContents.executeJavaScript(`window.SF6Actions && window.SF6Actions.${call}`).catch(() => {});
-    });
+  globalShortcut.unregisterAll();
+  hkFailed = [];
+  if (hkPaused) return;
+  for (const [id, accel] of Object.entries(Hotkeys.merge(settings.hotkeys).global)) {
+    if (!accel) continue;
+    let ok = false;
+    try {
+      ok = globalShortcut.register(accel, () => {
+        if (win && !win.isDestroyed()) win.webContents.executeJavaScript(`window.SF6Actions && window.SF6Actions.run && window.SF6Actions.run(${JSON.stringify(id)})`).catch(() => {});
+      });
+    } catch { ok = false; }
+    if (!ok) hkFailed.push(id); // taken by another app, or not a valid key
   }
 }
-app.on('will-quit', () => { globalShortcut.unregisterAll(); server.flush(); });
+app.on('will-quit', () => { globalShortcut.unregisterAll(); server.flush(); saveSettings(true); });
 
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());

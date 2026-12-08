@@ -198,5 +198,13 @@
     cfg.chatSrc = v; save(); loaded = ''; loadChat();
   });
 
-  layout(!!(cfg.preview || cfg.chat)); // reopened with a column on: widen the window again
+  // layout presets (Settings tab): read / set the columns without touching the window size
+  window.SF6Actions.getView = () => ({ preview: !!cfg.preview, chat: !!cfg.chat, panelW: cfg.panelW, chatW: cfg.chatW });
+  window.SF6Actions.applyView = v => {
+    cfg.preview = !!v.preview; cfg.chat = !!v.chat;
+    if (v.panelW) cfg.panelW = v.panelW; if (v.chatW) cfg.chatW = v.chatW;
+    save(); clampW(); layout(false);
+  };
+  // reopened with a column on: widen the window again (not when the app restored its saved size)
+  layout(!/[?&]restored=1/.test(location.search) && !!(cfg.preview || cfg.chat));
 })();

@@ -11,4 +11,13 @@ contextBridge.exposeInMainWorld('sf6app', {
   onUpdateProgress: fn => ipcRenderer.on('sf6:update-progress', (e, p) => fn(p)),
   installUpdate: () => ipcRenderer.send('sf6:update-install'),
   openUpdatePage: () => ipcRenderer.send('sf6:update-page'),
+  checkUpdate: () => ipcRenderer.invoke('sf6:update-check'),
+  // Settings tab (main.js keeps app-settings.json)
+  getSettings: () => ipcRenderer.invoke('sf6:settings-get'),
+  setSettings: patch => ipcRenderer.invoke('sf6:settings-set', patch),
+  pauseHotkeys: on => ipcRenderer.send('sf6:hotkeys-pause', !!on),
+  savePreset: (name, view) => ipcRenderer.invoke('sf6:preset-save', { name, view }),
+  applyPreset: name => ipcRenderer.invoke('sf6:preset-apply', name),
+  deletePreset: name => ipcRenderer.invoke('sf6:preset-delete', name),
+  startupView: () => ipcRenderer.invoke('sf6:startup-view'),
 });

@@ -34,6 +34,7 @@
   <button role="tab" data-tab="obs">OBS</button>
   <button role="tab" data-tab="event">Event</button>
   <button role="tab" data-tab="style">Style</button>
+  <button role="tab" data-tab="settings" class="app-only tab-gear" title="Settings" aria-label="Settings">⚙</button>
 </nav>
 
 <main class="panels">
@@ -359,6 +360,41 @@
 
     <div class="danger"><button class="btn ghost sm" data-act="resetAll">Reset everything</button></div>
   </section>
+
+  <!-- ============ SETTINGS (desktop app) ============ -->
+  <section class="panel" data-panel="settings" role="tabpanel" hidden>
+    <div class="sec">
+      <div class="sec-head"><h2>Layout presets</h2></div>
+      <p class="hint preset-hint">Saves how the app looks: window size and place, the <b>Preview</b> / <b>Chat</b> columns and their widths, the open tab and the panel size.</p>
+      <div class="fld-2">
+        <label class="fld"><span>Preset name</span><input id="presetName" placeholder="e.g. Streaming, Setup, Laptop" maxlength="40" autocomplete="off"></label>
+        <button class="btn sm primary" id="presetSave" type="button">Save current</button>
+      </div>
+      <div class="preset-list" id="presetList"></div>
+      <label class="fld"><span>When the app opens</span><select id="presetStart"><option value="">Same as when I closed it</option></select></label>
+    </div>
+
+    <div class="sec box">
+      <div class="sec-head"><h2>Window</h2></div>
+      <label class="switch"><input type="checkbox" id="setTop"><i></i><span>Always on top of other windows</span></label>
+      <label class="switch"><input type="checkbox" id="setLogin"><i></i><span>Open when Windows starts</span></label>
+      <label class="fld"><span>Panel size</span><select id="setZoom"><option value="0.8">80 %</option><option value="0.9">90 %</option><option value="1">100 %</option><option value="1.1">110 %</option><option value="1.25">125 %</option></select></label>
+    </div>
+
+    <div class="sec box">
+      <div class="sec-head"><h2>Shortcuts</h2><button class="btn ghost sm" id="hkReset" type="button">Reset all</button></div>
+      <p class="hint">Click a key to change it, then press the new one. <b>Esc</b> cancels, <b>Backspace</b> removes it.<br>
+        <b>In the app:</b> one key (Shift allowed), works while this window is in front.<br>
+        <b>Anywhere:</b> with Ctrl and/or Alt (or F13–F24 alone); works while OBS or the game is in front, and from a Stream Deck.</p>
+      <div class="hk-table" id="hkTable"></div>
+    </div>
+
+    <div class="sec box">
+      <div class="sec-head"><h2>Updates</h2><span class="hint" id="setVersion"></span></div>
+      <label class="switch"><input type="checkbox" id="setAutoUpd"><i></i><span>Check for updates automatically</span></label>
+      <div class="upd-row"><button class="btn sm" id="setCheckUpd" type="button">Check now</button><span class="hint" id="setUpdMsg"></span></div>
+    </div>
+  </section>
 </main>
 
 <!-- ============ SCORE DOCK (always visible) ============ -->
@@ -417,6 +453,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="countries.js"></script>
+<script src="hotkeys.js"></script>
 <script src="sync.js"></script>
 <script src="games.js"></script>
 <script src="control.js"></script>
@@ -424,5 +461,6 @@
 <script src="autoscore-ui.js"></script>
 <script src="stream-view.js"></script>
 <script src="update-ui.js"></script>
+<script src="settings-ui.js"></script>
 </body>
 </html>

@@ -412,22 +412,37 @@
   }));
   $$('[data-ph-clear]').forEach(b => b.addEventListener('click', () => update({ [b.dataset.phClear]: { photo: '' } })));
 
-  // keyboard shortcuts
-  document.addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target.closest('input, textarea, select')) return;
-    const d = e.shiftKey ? -1 : 1;
-    switch (e.code) {
-      case 'Digit1': case 'Numpad1': addScore('p1', d); break;
-      case 'Digit2': case 'Numpad2': addScore('p2', d); break;
-      case 'KeyS': swap(); break;
-      case 'KeyR': resetScores(); break;
-      case 'KeyN': nextSet(); break;
-      case 'KeyH': toggle('board.show'); break;
-      case 'KeyP': if (window.SF6Actions.replay) window.SF6Actions.replay(); break;
-      default: return;
+  // ---------- shortcuts ----------
+  // every action with a shortcut (hotkeys.js); the app's global keys call run(id) too
+  function run(id) {
+    const A = window.SF6Actions;
+    const m = /^scene(\d)$/.exec(id);
+    if (m) return A.scene && A.scene(Number(m[1]));
+    switch (id) {
+      case 'p1up': return addScore('p1', 1);
+      case 'p1down': return addScore('p1', -1);
+      case 'p2up': return addScore('p2', 1);
+      case 'p2down': return addScore('p2', -1);
+      case 'swap': return swap();
+      case 'reset': return resetScores();
+      case 'next': return nextSet();
+      case 'board': return toggle('board.show');
+      case 'replay': return A.replay && A.replay();
+      case 'transition': return A.transition && A.transition();
     }
+  }
+  // in-app keys: Settings → Shortcuts can change them (the desktop app keeps them)
+  let appKeys = {};
+  function setAppKeys(map) { appKeys = {}; for (const [id, k] of Object.entries(map || {})) if (k) appKeys[k] = id; }
+  setAppKeys(SLMHotkeys.defaults().app);
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.target.closest('input, textarea, select') || document.body.classList.contains('hk-recording')) return;
+    const code = e.code.replace(/^Numpad(\d)$/, 'Digit$1'); // number pad works like the number row
+    const id = appKeys[(e.shiftKey ? 'Shift+' : '') + code] || appKeys[(e.shiftKey ? 'Shift+' : '') + e.code];
+    if (!id) return;
     e.preventDefault();
+    run(id);
   });
 
   // ---------- render state into the panel ----------
@@ -514,13 +529,14 @@
     $$('.tabs [data-tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     $$('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
     $('.panels').scrollTop = 0;
-    try { localStorage.setItem('sf6ov:tab', name); } catch { }
+    // Settings is not remembered: the app reopens (and presets save) on the tab used before it
+    if (name !== 'settings') try { localStorage.setItem('sf6ov:tab', name); } catch { }
   }
   $$('.tabs [data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
   showTab(localStorage.getItem('sf6ov:tab') || 'match');
 
   // used by the desktop app's global hotkeys (work while OBS has focus)
-  window.SF6Actions = { addScore, swap, resetScores, nextSet, toggle, showTab };
+  window.SF6Actions = { addScore, swap, resetScores, nextSet, toggle, showTab, run, setAppKeys, toast };
 
   // ---------- start.gg ----------
   const SGG_STATE = { 1: ['Waiting', ''], 2: ['Live', 'live'], 4: ['Ready', ''], 6: ['Called', 'called'], 7: ['Queued', ''] };

@@ -32,7 +32,14 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 4px
 @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(43,214,123,0); } }
 body.app .top { -webkit-app-region: drag; padding-right: 145px; }
 body.app .top button, body.app .top a, body.app .top input { -webkit-app-region: no-drag; }
-@media (max-width: 520px) { body.app .brand-name { display: none; } }
+/* the window buttons (top right, ~140 px) cover the header's right end: keep the pills clear of them.
+   Narrow window: the pills move to their own row under the title bar. */
+@media (max-width: 760px) { body.app .brand-name { display: none; } }
+@media (max-width: 560px) {
+  body.app .top { flex-wrap: wrap; padding-right: 12px; row-gap: 6px; }
+  body.app .brand { flex: 0 0 calc(100% - 140px); min-height: 28px; }
+  body.app .pills { flex: 1 1 100%; margin-left: 0; flex-wrap: wrap; }
+}
 
 .file-warn { margin: 0 12px 8px; padding: 8px 12px; border-radius: var(--r); background: rgba(255,214,0,.1); border: 1px solid rgba(255,214,0,.35); color: #ffe680; font-size: 12px; }
 
@@ -271,6 +278,28 @@ body.app .app-only { display: revert; }
 .autobar { position: fixed; left: 50%; bottom: 200px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px 12px; padding: 8px 8px 8px 14px; border-radius: 12px; width: max-content; max-width: calc(100vw - 16px); background: #16161f; border: 1px solid var(--accent); box-shadow: 0 10px 40px rgba(0,0,0,.6); font-weight: 600; font-size: 12.5px; }
 .autobar[hidden] { display: none; }
 .autobar-btns { display: flex; gap: 6px; }
+/* ---------- Settings tab ---------- */
+.tabs .tab-gear { flex: 0 0 44px; min-width: 44px; font: 400 18px/1 system-ui, sans-serif; }
+.preset-hint { margin-bottom: 12px; }
+[data-panel="settings"] #presetStart { margin-top: 4px; }
+.preset-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.preset-list:empty { display: none; }
+.preset { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+.preset b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preset .hint { margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preset .star { color: var(--accent); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.preset .btn { flex: none; }
+.sec .switch { margin: 6px 0; }
+.hk-table { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 8px; align-items: center; margin-top: 10px; font-size: 12.5px; }
+.hk-table .hk-h { font-size: 10.5px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--mute); }
+.hk-key { min-width: 64px; height: 28px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--line); background: #11111a; color: var(--text); font: 600 12px Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+.hk-key.global { min-width: 112px; }
+.hk-key:hover { border-color: var(--accent); }
+.hk-key.empty { color: var(--mute); font-weight: 500; }
+.hk-key.rec { border-color: var(--accent); background: rgba(255, 214, 0, .12); color: var(--accent); }
+.hk-key.bad { border-color: var(--bad); color: #ff9a9a; }
+.upd-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.upd-row .hint { margin: 0; }
 .beta { flex: none; padding: 1px 7px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
 .updbar { position: fixed; left: 50%; top: 52px; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px 12px; padding: 8px 8px 8px 14px; border-radius: 12px; width: max-content; max-width: calc(100vw - 16px); background: #16161f; border: 1px solid var(--accent); box-shadow: 0 10px 40px rgba(0,0,0,.6); font-weight: 600; font-size: 12.5px; }
 .updbar[hidden] { display: none; }
