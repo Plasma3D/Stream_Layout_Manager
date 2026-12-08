@@ -54,7 +54,9 @@
   let status = 'connecting';
 
   function setStatus(s) { status = s; statusListeners.forEach(f => f(s)); }
+  let ready = false; // a state came from the server (pages that start listening late render it at once)
   function apply(next) {
+    ready = true;
     raw = next || {};
     state = merge(DEFAULT_STATE, raw);
     listeners.forEach(f => f(state));
@@ -145,6 +147,7 @@
     DEFAULT_STATE: clone(DEFAULT_STATE),
     get state() { return state; },
     get status() { return status; },
+    get ready() { return ready; },
     serverMode,
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     onStatus(fn) { statusListeners.add(fn); fn(status); return () => statusListeners.delete(fn); },

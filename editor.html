@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Layout editor · Stream Layout Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header class="bar">
+  <img class="logo" src="assets/icon.png" alt="">
+  <label class="fld inline"><span>Layout</span><select id="layoutSel"></select></label>
+  <input id="layoutName" class="name" maxlength="60" placeholder="Layout name" title="Layout name">
+  <div class="grp">
+    <select id="newFrom" title="Start a new layout from">
+      <optgroup label="Edit a built-in style">
+        <option value="neon">From Neon</option><option value="retro">From 16-bit</option><option value="pro">From Pro</option><option value="skate">From Skate</option><option value="none">Blank</option>
+      </optgroup>
+      <optgroup label="Ready-made layouts">
+        <option value="tpl:clean">Clean top bar</option><option value="tpl:corner">Corner card</option><option value="tpl:esports">Esports bar</option>
+      </optgroup>
+    </select>
+    <button class="btn" id="newBtn" type="button">New</button>
+    <button class="btn ghost" id="dupBtn" type="button" title="Copy this layout">Copy</button>
+    <button class="btn ghost" id="delBtn" type="button" title="Delete this layout">Delete</button>
+  </div>
+  <div class="grp">
+    <button class="btn ghost" id="expBtn" type="button" title="Save this layout as one file, pictures, fonts and videos included, to share it">Export</button>
+    <button class="btn ghost" id="impBtn" type="button" title="Open a .slmlayout file">Import</button>
+    <input type="file" id="impFile" accept=".slmlayout,application/json" hidden>
+  </div>
+  <span class="grow"></span>
+  <span class="status" id="saveStatus"></span>
+  <button class="btn primary" id="liveBtn" type="button">Use on stream</button>
+</header>
+
+<aside class="side left">
+  <section>
+    <h2>Add</h2>
+    <div class="add">
+      <button class="btn" data-add="text" type="button"><b>T</b> Text</button>
+      <button class="btn" data-add="image" type="button"><b>▣</b> Image</button>
+      <button class="btn" data-add="shape" type="button"><b>■</b> Shape</button>
+      <button class="btn" data-add="score" type="button"><b>#</b> Score</button>
+      <button class="btn" data-add="ticker" type="button"><b>»</b> Ticker</button>
+      <button class="btn" data-add="clock" type="button"><b>◷</b> Clock</button>
+      <button class="btn" data-add="video" type="button"><b>▶</b> Video</button>
+    </div>
+  </section>
+  <section>
+    <h2>Screen</h2>
+    <div id="extraPanel" hidden>
+      <label class="fld"><span>Screen name</span><input id="xName" maxlength="40"></label>
+      <div class="fld"><span>OBS URL (browser source, 1920 × 1080)</span><code id="xUrl" class="url"></code></div>
+      <div class="row-btns"><button class="btn sm" id="xCopy" type="button">Copy URL</button><button class="btn sm ghost danger" id="xDel" type="button">Delete screen</button></div>
+      <p class="hint">Your own screen: only your blocks, on a see-through page. Same name in another layout = same URL, so OBS keeps working when you switch layouts.</p>
+    </div>
+    <div id="screenStd">
+    <label class="fld"><span>Built-in parts from</span>
+      <select id="baseSel"><option value="neon">Neon</option><option value="retro">16-bit</option><option value="pro">Pro</option><option value="skate">Skate</option><option value="none">None (only my blocks)</option></select></label>
+    <label class="fld"><span>Game screenshot (to place things)</span><select id="refSel"></select></label>
+    <input type="file" id="refFile" accept="image/png,image/jpeg,image/webp" hidden>
+    <p class="hint">Any game: take a 1920 × 1080 screenshot mid-fight and upload it, then keep your blocks clear of the game's own bars. (In-game screen.)</p>
+    </div>
+  </section>
+  <section>
+    <h2>Fonts</h2>
+    <div id="fontList" class="font-list"></div>
+    <button class="btn sm" id="fontAdd" type="button">Upload a font…</button>
+    <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" hidden>
+    <p class="hint">TTF, OTF or WOFF. It shows up in every Font list of this layout.</p>
+  </section>
+  <section class="layers-sec">
+    <h2>Layers <span class="hint">top first</span></h2>
+    <div id="layers" class="layers"></div>
+  </section>
+</aside>
+
+<main class="center" id="wrap">
+  <nav class="screens">
+    <div class="tabs" id="screenTabs"></div>
+    <button class="btn sm" id="playBtn" type="button" title="Play the entry animations of this screen">▶ Play animations</button>
+  </nav>
+  <div id="canvas">
+    <iframe id="frame" title="Layout preview" src="overlay.html?edit=1&amp;scene=game"></iframe>
+    <div id="handles"></div>
+  </div>
+  <div class="tips">Drag to move · corners to resize (Shift keeps the shape) · arrows nudge (Shift ×10) · Alt: no snapping · Ctrl+D copy · Del remove · Ctrl+Z undo</div>
+</main>
+
+<aside class="side right" id="props"></aside>
+
+<div class="toast" id="toast"></div>
+
+<script src="sync.js"></script>
+<script src="games.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

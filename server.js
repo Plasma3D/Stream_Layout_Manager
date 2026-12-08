@@ -18,6 +18,7 @@ const MIME = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
   '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf',
+  '.webm': 'video/webm', '.mp4': 'video/mp4',
 };
 const startgg = require('./startgg.js')(DATA_DIR);
 
@@ -27,11 +28,30 @@ let history = [];
 try { history = JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8')); } catch { }
 if (!Array.isArray(history)) history = [];
 function saveHistory() { try { fs.writeFileSync(HISTORY_FILE, JSON.stringify(history)); } catch { } }
+// custom layouts (layout editor): saved as one list, the one on stream is copied into the state
+const LAYOUTS_FILE = path.join(DATA_DIR, 'layouts.json');
+let layouts = [];
+try { layouts = JSON.parse(fs.readFileSync(LAYOUTS_FILE, 'utf8')); } catch { }
+if (!Array.isArray(layouts)) layouts = [];
+function saveLayouts() {
+  try { fs.writeFileSync(LAYOUTS_FILE + '.tmp', JSON.stringify(layouts)); fs.renameSync(LAYOUTS_FILE + '.tmp', LAYOUTS_FILE); } catch { }
+}
+function cleanLayout(L) {
+  if (!isObj(L) || !Array.isArray(L.blocks) || L.blocks.length > 300) return null;
+  const id = String(L.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  if (!id) return null;
+  return { ...L, id, name: String(L.name || 'Layout').slice(0, 60), blocks: L.blocks.filter(isObj), updated: Date.now() };
+}
 function cleanSet(b) {
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
   const pl = p => ({ name: str(p && p.name, 60), team: str(p && p.team, 60), score: Math.max(0, Math.min(99, Math.round(Number(p && p.score) || 0))) });
   return { t: Date.now(), event: str(b.event, 80), round: str(b.round, 60), bestOf: Math.max(0, Math.min(99, Math.round(Number(b.bestOf) || 0))), game: str(b.game, 30), p1: pl(b.p1), p2: pl(b.p2) };
 }
+// fonts for custom layouts (layout editor → Fonts); checked by their first bytes too
+const FONT_EXT = { 'font/ttf': '.ttf', 'font/otf': '.otf', 'font/woff': '.woff', 'font/woff2': '.woff2' };
+const FONT_MAGIC = { '.ttf': ['00010000', '74727565'], '.otf': ['4f54544f', '00010000'], '.woff': ['774f4646'], '.woff2': ['774f4632'] };
+// looping video backgrounds for custom layouts
+const VIDEO_EXT = { 'video/webm': '.webm', 'video/mp4': '.mp4' };
 const IMG_EXT = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif', 'image/webp': '.webp', 'image/svg+xml': '.svg' };
 
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -287,6 +307,20 @@ async function handler(req, res) {
       broadcast({ from: body.from, seq: body.seq });
       return send(res, 200, { ok: true });
     }
+    if (url.pathname === '/api/layouts') {
+      if (req.method === 'POST') {
+        const L = cleanLayout(JSON.parse((await readBody(req, 2e6)).toString('utf8') || '{}'));
+        if (!L) return send(res, 400, { error: 'Not a layout' });
+        const i = layouts.findIndex(x => x.id === L.id);
+        if (i >= 0) layouts[i] = L; else layouts.push(L);
+        saveLayouts();
+      } else if (req.method === 'DELETE') {
+        if (!sameOrigin(req)) return send(res, 403, { error: 'Forbidden origin' });
+        const id = url.searchParams.get('id');
+        layouts = layouts.filter(x => x.id !== id); saveLayouts();
+      }
+      return send(res, 200, layouts);
+    }
     if (url.pathname === '/api/history') {
       if (req.method === 'POST') {
         history.push(cleanSet(JSON.parse((await readBody(req, 1e4)).toString('utf8') || '{}')));
@@ -300,9 +334,12 @@ async function handler(req, res) {
     }
     if (url.pathname === '/api/upload' && req.method === 'POST') {
       const type = (req.headers['content-type'] || '').split(';')[0];
-      const ext = IMG_EXT[type];
-      if (!ext) return send(res, 400, { error: 'Unsupported image type' });
-      const buf = await readBody(req, 15e6);
+      const ext = IMG_EXT[type] || FONT_EXT[type] || VIDEO_EXT[type];
+      if (!ext) return send(res, 400, { error: 'Unsupported file type' });
+      const buf = await readBody(req, VIDEO_EXT[type] ? 300e6 : 15e6);
+      if (ext === '.webm' && buf.subarray(0, 4).toString('hex') !== '1a45dfa3') return send(res, 400, { error: 'Not a WebM video' });
+      if (ext === '.mp4' && buf.subarray(4, 8).toString('latin1') !== 'ftyp') return send(res, 400, { error: 'Not an MP4 video' });
+      if (FONT_MAGIC[ext] && !FONT_MAGIC[ext].includes(buf.subarray(0, 4).toString('hex'))) return send(res, 400, { error: 'Not a font file' });
       fs.mkdirSync(UPLOAD_DIR, { recursive: true });
       const slot = (url.searchParams.get('slot') || 'logo').replace(/[^a-z0-9]/gi, '').slice(0, 20) || 'logo';
       // the event logo replaces the previous one; team logos are kept (saved player profiles point at them)
@@ -323,6 +360,18 @@ async function handler(req, res) {
     const blocked = !file.startsWith(base + path.sep) || rel.includes(':') || !MIME[ext] || ext === '.json'
       || /(^|[\\/])(node_modules|dist|\.[^\\/]*)([\\/]|$)/i.test(path.relative(base, file));
     if (blocked) return send(res, 403, 'Forbidden', 'text/plain');
+    if (isUpload && (ext === '.mp4' || ext === '.webm')) { // videos: byte ranges, so they stream and loop smoothly
+      return fs.stat(file, (err, stat) => {
+        if (err) return send(res, 404, 'Not found', 'text/plain');
+        const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+        let start = 0, end = stat.size - 1;
+        if (m) { if (m[1]) start = Number(m[1]); if (m[2]) end = Math.min(end, Number(m[2])); if (!m[1] && m[2]) { start = Math.max(0, stat.size - Number(m[2])); end = stat.size - 1; } }
+        if (start > end || start >= stat.size) { res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` }); return res.end(); }
+        res.writeHead(m ? 206 : 200, { 'Content-Type': MIME[ext], 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+          ...(m ? { 'Content-Range': `bytes ${start}-${end}/${stat.size}` } : {}) });
+        fs.createReadStream(file, { start, end }).pipe(res);
+      });
+    }
     fs.readFile(file, (err, data) => {
       if (err) return send(res, 404, 'Not found', 'text/plain');
       send(res, 200, data, MIME[ext], isUpload ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } : {});

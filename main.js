@@ -80,7 +80,7 @@ async function createWindow() {
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.js') },
   });
   // chat sign-in pages (e.g. the chat column's own "Log in") open in an app window, so the login reaches the chat
-  win.webContents.setWindowOpenHandler(({ url }) => { if (isLoginUrl(url)) openLogin(url); else shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (isEditorUrl(url)) openEditor(url); else if (isLoginUrl(url)) openLogin(url); else shell.openExternal(url); return { action: 'deny' }; });
   if (start ? start.maximized : restored && settings.lastMax) win.maximize();
   win.setAlwaysOnTop(!!settings.alwaysOnTop);
   win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(settings.zoom));
@@ -157,6 +157,19 @@ ipcMain.handle('sf6:update-check', e => (own(e) ? updater.checkNow() : null));
 const LOGIN_HOSTS = /(^|\.)(twitch\.tv|google\.com|youtube\.com|kick\.com)$/i;
 function isLoginUrl(u) { try { const x = new URL(u); return x.protocol === 'https:' && LOGIN_HOSTS.test(x.hostname); } catch { return false; } }
 let loginWin = null;
+
+// layout editor (Style → Custom → Layout editor…): its own big window
+const isEditorUrl = u => { try { const x = new URL(u); return x.origin === `http://localhost:${server.PORT}` && x.pathname === '/editor.html'; } catch { return false; } };
+let editorWin = null;
+function openEditor(url) {
+  if (editorWin && !editorWin.isDestroyed()) { if (editorWin.isMinimized()) editorWin.restore(); editorWin.focus(); return; }
+  const area = screen.getPrimaryDisplay().workArea;
+  editorWin = new BrowserWindow({ width: Math.min(1600, area.width), height: Math.min(940, area.height), title: 'Layout editor', backgroundColor: '#0b0b12', autoHideMenuBar: true,
+    icon: path.join(__dirname, 'assets', 'icon.png'), webPreferences: { contextIsolation: true, sandbox: true } });
+  editorWin.webContents.setWindowOpenHandler(({ url: u }) => { shell.openExternal(u); return { action: 'deny' }; });
+  editorWin.on('closed', () => { editorWin = null; });
+  editorWin.loadURL(url);
+}
 function openLogin(url) {
   if (loginWin && !loginWin.isDestroyed()) { loginWin.loadURL(url); loginWin.focus(); return; }
   loginWin = new BrowserWindow({ width: 520, height: 780, parent: win, title: 'Sign in to chat', backgroundColor: '#0e0e10', autoHideMenuBar: true,

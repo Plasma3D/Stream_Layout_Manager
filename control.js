@@ -114,12 +114,29 @@
   $('#urlReplay').textContent = urlGame + '?scene=replay';
   $('#urlBracket').textContent = urlGame + '?scene=bracket';
   $('#urlPools').textContent = urlGame + '?scene=pools';
+  // screens added in the layout editor (Starting soon, BRB…): one more URL each, while that layout is on stream
+  let extraKey = '';
+  function renderExtraUrls(s) {
+    const box = $('#urlExtra'); if (!box) return;
+    const list = s.style === 'custom' && s.customLayout && Array.isArray(s.customLayout.extra) ? s.customLayout.extra : [];
+    const key = list.map(x => x.id + ':' + x.name).join('|');
+    if (key === extraKey) return; extraKey = key;
+    box.innerHTML = '';
+    for (const x of list) {
+      const row = document.createElement('div');
+      const sp = document.createElement('span'); sp.textContent = x.name;
+      const code = document.createElement('code'); code.textContent = urlGame + '?scene=custom&screen=' + x.id;
+      const btn = document.createElement('button'); btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'Copy';
+      btn.addEventListener('click', async () => { try { await navigator.clipboard.writeText(code.textContent); toast('Copied: ' + code.textContent); } catch { toast('Copy failed: select the text manually'); } });
+      row.append(sp, code, btn); box.append(row);
+    }
+  }
   $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
     const text = $('#' + b.dataset.copy).textContent;
     try { await navigator.clipboard.writeText(text); toast('Copied: ' + text); }
     catch { toast('Copy failed: select the text manually'); }
   }));
-  const hasRef = () => !!Games.byId(Sync.state.game).ref;
+  const hasRef = () => !!Games.byId(Sync.state.game).ref || !!(Sync.state.style === 'custom' && Sync.state.customLayout && Sync.state.customLayout.ref && Sync.state.customLayout.ref !== 'none');
   let previewScene = 'game';
   function setPreview(scene) {
     previewScene = scene;
@@ -397,8 +414,44 @@
   $$('[data-wl]').forEach(seg => seg.addEventListener('click', e => {
     const b = e.target.closest('button'); if (b) update({ [seg.dataset.wl]: { tag: b.dataset.v } });
   }));
-  $('#styleSeg').addEventListener('click', e => {
+  // ---------- custom layouts (made in the layout editor, editor.html) ----------
+  let layoutList = [];
+  async function loadLayouts() {
+    try { const r = await fetch('/api/layouts', { cache: 'no-store' }); if (r.ok) layoutList = await r.json(); } catch { }
+    renderLayoutPick();
+  }
+  function renderLayoutPick() {
+    const s = $('#layoutPick'); if (!s) return;
+    s.innerHTML = '';
+    if (!layoutList.length) { s.innerHTML = '<option value="">No layouts yet: open the editor</option>'; s.disabled = true; return; }
+    s.disabled = false;
+    if (st.style !== 'custom') { const o = document.createElement('option'); o.value = ''; o.textContent = 'Pick a layout…'; s.append(o); }
+    for (const L of layoutList) { const o = document.createElement('option'); o.value = L.id; o.textContent = L.name; s.append(o); }
+    s.value = st.style === 'custom' && st.customLayout ? st.customLayout.id : '';
+  }
+  function useLayout(id) {
+    const L = layoutList.find(x => x.id === id);
+    if (L) { update({ style: 'custom', customLayout: L }); toast('Layout on stream: ' + L.name); }
+  }
+  function openEditor() {
+    const id = st.style === 'custom' && st.customLayout ? st.customLayout.id : '';
+    window.open('editor.html' + (id ? '?id=' + encodeURIComponent(id) : ''), 'slm-editor');
+  }
+  $('#layoutPick').addEventListener('change', e => { if (e.target.value) useLayout(e.target.value); });
+  $('#layoutPick').addEventListener('focus', loadLayouts);
+  $('#openEditor').addEventListener('click', openEditor);
+  addEventListener('focus', loadLayouts); // back from the editor window
+  loadLayouts();
+
+  $('#styleSeg').addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b || (st.style || 'neon') === b.dataset.v) return;
+    if (b.dataset.v === 'custom') {
+      await loadLayouts();
+      const last = st.customLayout && layoutList.find(x => x.id === st.customLayout.id);
+      if (last || layoutList.length) useLayout((last || layoutList[layoutList.length - 1]).id);
+      else { toast('Make your first layout in the editor'); openEditor(); }
+      return;
+    }
     const [p1, p2, accent] = STYLE_PALETTE[b.dataset.v];
     update({ style: b.dataset.v, theme: { p1, p2, accent } });
   });
@@ -556,6 +609,12 @@
     }
     $('#dkRound').textContent = [s.round, Number(s.bestOf) ? 'BO' + s.bestOf : ''].filter(Boolean).join(' · ');
     $$('#styleSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (s.style || 'neon')));
+    renderExtraUrls(s);
+    if ($('#layoutPick') && document.activeElement !== $('#layoutPick')) {
+      // a layout made or renamed in the editor: fetch the list again
+      const cl = s.style === 'custom' && s.customLayout;
+      if (cl && !layoutList.some(x => x.id === cl.id && x.name === cl.name)) loadLayouts(); else renderLayoutPick();
+    }
     $$('#boSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.v) === Number(s.bestOf)));
     $$('[data-toggle]').forEach(b => b.classList.toggle('on', !!get(s, b.dataset.toggle)));
     $$('#roundChips button').forEach(b => b.classList.toggle('on', b.dataset.v === String(s.round).toUpperCase()));

@@ -379,3 +379,10 @@ body.sv-on .tabs { grid-row: 3; } body.sv-on .panels { grid-row: 4; } body.sv-on
 .hist-m b.win { opacity: 1; color: var(--accent); }
 .hist-s { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
 [data-panel="settings"] .fld-2 { margin-bottom: 10px; }
+
+/* Style tab: custom layouts */
+.custom-row { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
+.custom-row .fld { flex: 1; min-width: 0; margin: 0; }
+.custom-row .btn { flex: none; height: 36px; }
+.custom-hint { margin-top: 6px; }
+.url-extra { display: contents; }

@@ -7,3 +7,5 @@ uploads/
 *.log
 phone.json
 history.json
+layouts.json
+layouts.json.tmp

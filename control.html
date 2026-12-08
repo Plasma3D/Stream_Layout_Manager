@@ -249,6 +249,7 @@
         <div><span>Bracket</span><code id="urlBracket"></code><button class="copy" data-copy="urlBracket">Copy</button></div>
         <div class="needs-pools"><span>Pools</span><code id="urlPools"></code><button class="copy" data-copy="urlPools">Copy</button></div>
         <div><span>Transition</span><code id="urlTrans"></code><button class="copy" data-copy="urlTrans">Copy</button></div>
+        <div id="urlExtra" class="url-extra"></div>
       </div>
       <p class="hint">Add each as a Browser source, 1920 × 1080. <b>Commentary</b> and <b>Play cam</b>: put the camera <i>under</i> it in OBS at <b>352, 214</b>, size <b>1216 × 684</b> (the hole in the middle).</p>
     </details>
@@ -339,7 +340,12 @@
 
     <div class="sec">
       <div class="sec-head"><h2>Style</h2></div>
-      <div class="seg wide" id="styleSeg"><button data-v="neon">Neon</button><button data-v="retro">16-bit</button><button data-v="pro">Pro</button><button data-v="skate">Skate</button></div>
+      <div class="seg wide" id="styleSeg"><button data-v="neon">Neon</button><button data-v="retro">16-bit</button><button data-v="pro">Pro</button><button data-v="skate">Skate</button><button data-v="custom">Custom</button></div>
+      <div class="custom-row">
+        <label class="fld"><span>Custom layout</span><select id="layoutPick"><option value="">No layouts yet</option></select></label>
+        <button class="btn sm" id="openEditor" type="button">Layout editor…</button>
+      </div>
+      <p class="hint custom-hint">Build your own in-game layout: start from a built-in style, move and resize its parts, add your own pictures, text, shapes and scores. Works with any game (upload a screenshot of it).</p>
       <div class="colors">
         <label class="color"><input type="color" data-k="theme.p1" data-live><span>Player 1</span></label>
         <label class="color"><input type="color" data-k="theme.p2" data-live><span>Player 2</span></label>

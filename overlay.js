@@ -7,7 +7,8 @@
   // (casters, bracket + pools are built on the break screen: same background, header and ticker)
   // playcam = the player camera, both players' names + score under it (commentary screen's layout)
   // replay = instant replay: the play cam layout, an OBS media source plays the clip in the hole
-  const SCENE = ['break', 'casters', 'bracket', 'pools', 'playcam', 'replay'].includes(params.get('scene')) ? params.get('scene') : 'game';
+  // custom = a screen made in the layout editor (?scene=custom&screen=<id>): only the layout's own blocks
+  const SCENE = ['break', 'casters', 'bracket', 'pools', 'playcam', 'replay', 'custom'].includes(params.get('scene')) ? params.get('scene') : 'game';
   document.body.classList.add('scene-' + SCENE);
   const PC = SCENE === 'playcam' || SCENE === 'replay';
   if (PC) document.body.classList.add('scene-casters'); // same layout
@@ -317,7 +318,7 @@
   const showCornerL = cornerToggle(cornerL), showCornerR = cornerToggle(cornerR);
 
   function renderGame(st, prev, first) {
-    const b = st.board || {};
+    const b = window.SLMLayout && SLMLayout.EDIT ? { show: true, bottom: true, corners: true } : st.board || {}; // the editor shows every part
     setText($('.event-text', botEl), st.event || '', { animate: !first, autoWidth: true });
     for (const [el, text] of [[cornerL, st.casters], [cornerR, st.social]]) {
       el.classList.toggle('empty', !text);
@@ -331,9 +332,10 @@
 
     if (!first && st.cmd?.id !== prev.cmd?.id && st.cmd?.name === 'intro') {
       [showTop, showBottom, showCornerL, showCornerR].forEach(t => t.replay());
+      if (window.SLMLayout) SLMLayout.intro(300);
     }
   }
-  const gameIntro = () => [showTop, showBottom, showCornerL, showCornerR].forEach(t => t.reenter());
+  const gameIntro = () => { [showTop, showBottom, showCornerL, showCornerR].forEach(t => t.reenter()); if (window.SLMLayout) SLMLayout.intro(); };
 
   // =====================================================================
   //  BREAK SCENE
@@ -356,6 +358,8 @@
 
   async function breakIntro() {
     introAt = performance.now();
+    if (window.SLMLayout) SLMLayout.intro(SCENE === 'custom' ? 0 : 400); // custom layout blocks come in with the screen
+    if (SCENE === 'custom') return;
     cancelScripted(brk);
     A($('.bg', brk), [{ opacity: 0, transform: 'scale(1.15)' }, { opacity: 1, transform: 'none' }], { duration: 1200 });
     A($('.b-brand', brk), [{ transform: 'translateX(-80px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 800, delay: 200 });
@@ -627,7 +631,9 @@
   let prev = null, GAME = null;
   function render(st) {
     const first = !prev;
-    const want = params.get('style') || st.style;
+    // a custom layout (Style → Custom, layout.js) draws on top of its base style's parts
+    const base = window.SLMLayout ? SLMLayout.baseOf(st) : null;
+    const want = base || params.get('style') || st.style;
     const style = ['retro', 'pro', 'skate'].includes(want) ? want : 'neon';
     if (style !== STYLE) {
       STYLE = style;
@@ -643,8 +649,7 @@
     if (game.id !== GAME) {
       for (const g of Games.GAMES) document.body.classList.toggle('game-' + g.id, g.id === game.id);
       GAME = game.id;
-      stage.style.backgroundImage = SHOW_REF && game.ref && SCENE === 'game' ? `url(${game.ref})` : '';
-      document.body.classList.toggle('bg-ref', !!(SHOW_REF && game.ref));
+      // the game frame behind previews (?bg) is set by layout.js: a custom layout may bring its own screenshot
       if (!first) { requestAnimationFrame(refitAll); setTimeout(refitAll, 600); }
     }
     applyTheme(st.theme || {});
@@ -695,8 +700,11 @@
     }
     if (SCENE === 'game') renderGame(st, prev, first);
     else renderBreak(st, prev, first);
+    if (window.SLMLayout) SLMLayout.render(st, first);
     prev = st;
   }
+  // the layout editor changes the draft without a state change
+  window.SLMOverlay = { rerender: () => { if (prev) render(prev); }, intro: () => (SCENE === 'game' ? gameIntro() : breakIntro()) };
 
   // ---------- replay the intro when the scene goes live in OBS ----------
   // OBS fires obsSourceActiveChanged on browser sources when their scene goes
@@ -728,7 +736,7 @@
   // visible"): then hold the first render until the same moment, so the
   // intro is seen from the start. cmd.id is the panel's clock.
   let held = false;
-  Sync.on(st => {
+  const onState = st => {
     if (!prev) {
       if (held) return;
       const age = st.cmd?.name === 'transition' ? Date.now() - Number(st.cmd.id) : Infinity;
@@ -739,5 +747,8 @@
       }
     }
     render(st);
-  });
+  };
+  Sync.on(onState);
+  // the first state can arrive while the page is still loading its scripts: draw it now
+  if (Sync.ready && !prev) onState(Sync.state);
 })();

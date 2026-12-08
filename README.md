@@ -26,6 +26,7 @@ Get the latest version from **[Releases](https://github.com/Plasma3D/Stream_Layo
 - 4 styles, switched live: **Neon**, **16-bit**, **Pro**, **Skate**. Any colours.
 - **start.gg**: load a set and both players, the round and BO fill in. Import all entrants.
 - **Auto score** (SF6, Beta): reads the game's HUD from OBS and adds games to the score by itself.
+- **Custom layouts**: a layout editor to move and resize the built-in parts and add your own pictures, text, shapes and scores, for any game.
 - **OBS control**: scene buttons, global hotkeys (`Ctrl+Alt+…`, changeable in Settings), auto switch (Beta) to the break screen when a set ends.
 - **Stream view**: see OBS's live output (smooth, through OBS Virtual Camera) and your Twitch / YouTube / Kick chat next to the panel.
 - **Phone remote**: the full panel on your phone, protected by a PIN.
@@ -151,6 +152,28 @@ Pick the game in *Event → Game*. The in-game overlay moves to fit that game's 
 - **Skate:** 2000s street / skate look. Night concrete wall, worn block lettering, painted photo frames taped up with gaffer tape, torn paper labels, brush strokes.
 
 Color presets and pickers work with every style.
+
+### Custom layouts (layout editor)
+
+*Style → Custom → **Layout editor…*** opens a big editor window. Build your own in-game layout:
+
+1. **Start from a style:** pick *From Neon / 16-bit / Pro / Skate* and **New**, or *Blank*, or a ready-made layout (*Clean top bar, Corner card, Esports bar*). The style's parts (name plates and scores, round, bottom bar, corners) keep their animations: drag them, resize them from a corner, or hide them.
+2. **Add blocks:** **Text** (any match field, like P1 name, round or tournament name, or your own text), **Image** (your picture, or the event logo, a team logo, photo or flag), **Shape** (bars and boxes in the player colours, gradients, slant, border, glow) and **Score** (a number, or dots for the games to win), **Ticker** (scrolling text, like the Event tab's ticker), **Clock** (time now, or a countdown to a start time) and **Video** (a looping WebM / MP4 background, no sound).
+3. **Any game:** under *Game screenshot*, upload a 1920 × 1080 screenshot of your game mid-fight and place everything clear of its own bars.
+4. **Every screen:** the tabs above the canvas switch between *In-game, Break, Commentary, Play cam, Replay, Bracket* and *Pools*. Each has its own parts to move, resize or hide (the break screen's background too, to use your own picture) and its own blocks.
+5. **Use on stream** puts the layout in OBS. While it's on stream, every change shows live. Pick between your layouts in *Style → Custom layout*.
+6. **Your own screens:** **+ Add screen** at the end of the tabs adds a *Starting soon* (with a countdown), *Be right back*, *Thanks for watching* or *Blank* screen. Name it, then copy its OBS URL (also listed in *Overlay URLs* while the layout is on stream) into a new browser source.
+
+Every block can also:
+
+- **Appear only when:** the scoreboard is on, at match point, when the set is won (or by P1 / P2), when a player is [W] / [L], when commentators, social or a team are set.
+- **Animate in:** fade, slide, zoom, pop or wipe, with its own delay and length (▶ **Play animations** previews them). It plays when the screen goes live, and when its condition comes true. **Pulse when it changes** flashes it when its value changes.
+- **Mirror for P2:** build it once for P1. A flipped copy sits on the P2 side with P2's name, picture and colour.
+- **Use your fonts:** *Fonts → Upload a font…* (TTF, OTF, WOFF). They show in every Font list of the layout.
+
+**Share layouts:** **Export** saves the layout as one `.slmlayout` file with its pictures, fonts and videos inside. **Import** opens one on any PC.
+
+Snapping lines, arrow keys to nudge (Shift ×10), Ctrl+D copy, Delete, Ctrl+Z / Ctrl+Y undo and redo, layers to lock, hide and reorder. Everything saves by itself (`layouts.json` in the data folder).
 
 ## Hotkeys
 

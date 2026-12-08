@@ -6,7 +6,7 @@
 
 #define AppName "Stream Layout Manager"
 #ifndef AppVersion
-#define AppVersion "1.8.0"
+#define AppVersion "1.9.0"
 #endif
 #define AppExe "Stream Layout Manager.exe"
 #define BuildDir "..\dist\Stream Layout Manager-win32-x64"
