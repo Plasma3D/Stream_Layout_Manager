@@ -53,25 +53,40 @@
   }
 
   // ---------- saving ----------
-  let saveT, saveErr = '';
+  // changes stay in the editor until Save (Ctrl+S): then they are written and, if the layout is on stream, shown in OBS
+  let saving = false, dirty = false, saveErr = '';
   function status() {
     const s = $('#saveStatus'), live = isLive();
-    s.textContent = saveT ? 'Saving…' : saveErr ? 'Not saved: ' + saveErr : live ? 'Saved · on stream (changes show live)' : 'Saved';
-    s.classList.toggle('live', live && !saveT);
+    s.textContent = saving ? 'Saving…' : saveErr ? 'Not saved: ' + saveErr : dirty ? 'Unsaved changes' : 'Saved';
+    s.title = dirty ? (live ? 'Press Save (Ctrl+S): OBS shows the layout as last saved until then' : 'Press Save (Ctrl+S) to keep your changes') : '';
+    s.classList.toggle('live', live && !dirty && !saving && !saveErr);
+    s.classList.toggle('dirty', (dirty || !!saveErr) && !saving);
+    $('#saveBtn').disabled = !L || saving || (!dirty && !saveErr);
     const b = $('#liveBtn'); b.textContent = live ? 'On stream ✓' : 'Use on stream'; b.classList.toggle('on', live);
   }
-  function scheduleSave() { clearTimeout(saveT); saveT = setTimeout(saveNow, 500); status(); }
+  function scheduleSave() { dirty = true; status(); }
   async function saveNow() {
-    clearTimeout(saveT); saveT = 0;
-    if (!L) return;
+    if (!L) return false;
+    saving = true; status();
+    const sent = JSON.stringify(L);
     try {
-      const r = await fetch('/api/layouts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(L) });
+      const r = await fetch('/api/layouts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: sent });
       if (!r.ok) throw new Error((await r.json()).error || r.status);
       layouts = await r.json(); saveErr = '';
-      if (isLive()) Sync.update({ customLayout: clone(L) });
+      if (JSON.stringify(L) === sent) dirty = false; // not if something changed while saving
+      if (isLive()) Sync.update({ customLayout: JSON.parse(sent) });
     } catch (e) { saveErr = e.message; toast('Save failed: ' + e.message); }
-    status(); renderLayoutSel();
+    saving = false; status(); renderLayoutSel();
+    return !saveErr;
   }
+  // before leaving a layout with unsaved changes: save them, or drop them
+  async function keepChanges() {
+    if (!L || !dirty) return true;
+    if (confirm(`"${L.name}" has unsaved changes.\n\nOK: save them\nCancel: throw them away`)) return saveNow();
+    dirty = false; saveErr = '';
+    return true;
+  }
+  $('#saveBtn').addEventListener('click', async () => { if (await saveNow()) toast(isLive() ? 'Saved: OBS shows it now' : 'Saved'); });
 
   // ---------- changes (undo, draft, save) ----------
   function begin() {
@@ -102,7 +117,7 @@
     status();
   }
   function open(layout) {
-    if (saveT) saveNow();
+    dirty = false; saveErr = '';
     L = clone(layout); selId = null; undo = []; redo = [];
     if (extraId() && !extraCur()) setScreen('game'); // that layout has no such screen
     renderLayoutSel(); syncTop(); renderLayers(); renderProps(); pushDraft(); renderScreenTabs(); renderFonts();
@@ -110,14 +125,21 @@
     try { localStorage.setItem('sf6ov:editorLayout', L.id); } catch { }
   }
   async function createLayout(layout) {
+    if (!(await keepChanges())) return false;
     layouts.push(layout); L = layout; await saveNow(); open(layout);
+    return true;
   }
-  $('#layoutSel').addEventListener('change', e => { const x = layouts.find(l => l.id === e.target.value); if (x) open(x); });
+  $('#layoutSel').addEventListener('change', async e => {
+    const x = layouts.find(l => l.id === e.target.value);
+    if (!x) return;
+    if (!(await keepChanges())) { renderLayoutSel(); return; }
+    open(layouts.find(l => l.id === x.id) || x);
+  });
   $('#layoutName').addEventListener('input', e => { begin(); L.name = e.target.value.slice(0, 60) || 'Layout'; scheduleSave(); });
-  $('#newBtn').addEventListener('click', () => {
+  $('#newBtn').addEventListener('click', async () => {
     const base = $('#newFrom').value;
-    if (base.startsWith('tpl:')) { const t = readyMade(base.slice(4)); createLayout(t); toast(`New layout "${t.name}": change anything you like`); return; }
-    createLayout(template(base));
+    if (base.startsWith('tpl:')) { const t = readyMade(base.slice(4)); if (await createLayout(t)) toast(`New layout "${t.name}": change anything you like`); return; }
+    if (!(await createLayout(template(base)))) return;
     toast(base === 'none' ? 'New blank layout' : `New layout from ${BASE_NAMES[base]}: move, resize or hide its parts, add your own`);
   });
 
@@ -212,28 +234,28 @@
     lay2.name = String(lay2.name || 'Imported layout').slice(0, 50);
     if (layouts.some(x => x.name === lay2.name)) lay2.name += ' (imported)';
     if (!['neon', 'retro', 'pro', 'skate', 'none'].includes(lay2.base)) lay2.base = 'neon';
-    await createLayout(lay2);
-    toast(`Imported "${lay2.name}"`);
+    if (await createLayout(lay2)) toast(`Imported "${lay2.name}"`);
   });
-  $('#dupBtn').addEventListener('click', () => {
+  $('#dupBtn').addEventListener('click', async () => {
     if (!L) return;
-    const c = clone(L); c.id = uid(); c.name = (L.name + ' copy').slice(0, 60);
+    const c = clone(L); // the copy keeps unsaved changes too; the original stays as last saved
+    dirty = false; c.id = uid(); c.name = (L.name + ' copy').slice(0, 60);
     c.blocks.forEach(b => { b.id = uid(); });
     for (const list of Object.values(c.screens || {})) if (Array.isArray(list)) list.forEach(b => { b.id = uid(); });
     for (const x of c.extra || []) (x.blocks || []).forEach(b => { b.id = uid(); });
-    createLayout(c); toast('Copied');
+    if (await createLayout(c)) toast('Copied');
   });
   $('#delBtn').addEventListener('click', async () => {
     if (!L || !confirm(`Delete the layout "${L.name}"?`)) return;
     const wasLive = isLive(), base = L.base;
-    clearTimeout(saveT); saveT = 0;
+    dirty = false;
     try { layouts = await (await fetch('/api/layouts?id=' + encodeURIComponent(L.id), { method: 'DELETE' })).json(); } catch { }
     if (wasLive) Sync.update({ style: base === 'none' ? 'neon' : base, customLayout: null });
     if (!layouts.length) await createLayout(template('neon')); else open(layouts[0]);
   });
   $('#liveBtn').addEventListener('click', async () => {
     if (!L) return;
-    if (isLive()) return toast('Already on stream: changes show live');
+    if (isLive()) { if (dirty) { await saveNow(); return toast('Saved: OBS shows it now'); } return toast('Already on stream: press Save to show changes'); }
     await saveNow();
     Sync.update({ style: 'custom', customLayout: clone(L) });
     toast('On stream: OBS shows this layout now'); status(); renderLayoutSel();
@@ -554,7 +576,7 @@
   addEventListener('keydown', e => {
     const typing = e.target.closest('input, select, textarea');
     const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
-    if (mod && k === 's') { e.preventDefault(); saveNow(); toast('Saved'); return; }
+    if (mod && k === 's') { e.preventDefault(); $('#saveBtn').click(); return; }
     if (mod && k === 'z' && !typing) { e.preventDefault(); e.shiftKey ? step(redo, undo) : step(undo, redo); return; }
     if (mod && k === 'y' && !typing) { e.preventDefault(); step(redo, undo); return; }
     if (typing) return;
@@ -748,7 +770,7 @@
     if (!b) {
       props.innerHTML = `<h2>Properties</h2><p class="props-empty">Click a block on the screen, or add one on the left.</p>
         <hr><p class="hint"><b>How it works</b><br>The ${L && L.base !== 'none' ? BASE_NAMES[L.base] : ''} built-in parts keep their animations: move, resize or hide them.<br>
-        Add your own text, pictures, shapes and scores on top (or behind).<br>Everything saves by itself. <b>Use on stream</b> puts the layout in OBS.</p>`;
+        Add your own text, pictures, shapes and scores on top (or behind).<br><b>Save</b> (Ctrl+S) keeps your changes; <b>Use on stream</b> puts the layout in OBS. While it is on stream, OBS shows what you save.</p>`;
       return;
     }
     const head = document.createElement('div'); head.className = 'props-head';
@@ -869,5 +891,6 @@
   }
   waitFrame(load);
   Sync.on(() => { if (ready) { status(); renderLayoutSel(); } });
-  addEventListener('beforeunload', () => { if (saveT) saveNow(); });
+  // closing with unsaved changes: the browser asks (in the app, main.js shows the question)
+  addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 })();

@@ -382,6 +382,7 @@ body.sv-on .tabs { grid-row: 3; } body.sv-on .panels { grid-row: 4; } body.sv-on
 
 /* Style tab: custom layouts */
 .custom-row { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
+.custom-row[hidden] { display: none; }
 .custom-row .fld { flex: 1; min-width: 0; margin: 0; }
 .custom-row .btn { flex: none; height: 36px; }
 .custom-hint { margin-top: 6px; }

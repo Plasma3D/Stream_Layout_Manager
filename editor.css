@@ -13,10 +13,14 @@ h2 { margin: 0 0 8px; font: 900 italic 15px 'Saira Condensed', sans-serif; lette
 .bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: var(--card); border-bottom: 1px solid var(--line); }
 .bar .logo { width: 26px; height: 26px; }
 .bar .grow { flex: 1; }
-.bar .grp { display: flex; gap: 6px; }
+.bar .grp { display: flex; gap: 6px; align-items: center; }
+.bar .grp .fld.inline { margin-right: 2px; }
 .bar .name { width: 200px; }
 .status { color: var(--mute); font-size: 12px; white-space: nowrap; }
 .status.live { color: #2bd67b; }
+.fld.inline > span, .bar .status, .bar .btn { white-space: nowrap; }
+.status.dirty { color: #ffb020; font-weight: 600; }
+#saveBtn:disabled { opacity: .45; cursor: default; }
 
 input, select { background: var(--card2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 0; }
 input:focus, select:focus { outline: 2px solid var(--sel); outline-offset: -1px; }

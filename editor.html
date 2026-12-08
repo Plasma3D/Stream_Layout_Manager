@@ -11,17 +11,17 @@
 <body>
 <header class="bar">
   <img class="logo" src="assets/icon.png" alt="">
-  <label class="fld inline"><span>Layout</span><select id="layoutSel"></select></label>
-  <input id="layoutName" class="name" maxlength="60" placeholder="Layout name" title="Layout name">
+  <label class="fld inline" title="The layout you are editing"><span>Layout</span><select id="layoutSel"></select></label>
+  <label class="fld inline" title="Rename this layout"><span>Name</span><input id="layoutName" class="name" maxlength="60" placeholder="Layout name"></label>
   <div class="grp">
-    <select id="newFrom" title="Start a new layout from">
+    <label class="fld inline" title="Pick what a new layout starts from, then press New"><span>New from</span><select id="newFrom">
       <optgroup label="Edit a built-in style">
         <option value="neon">From Neon</option><option value="retro">From 16-bit</option><option value="pro">From Pro</option><option value="skate">From Skate</option><option value="none">Blank</option>
       </optgroup>
       <optgroup label="Ready-made layouts">
         <option value="tpl:clean">Clean top bar</option><option value="tpl:corner">Corner card</option><option value="tpl:esports">Esports bar</option>
       </optgroup>
-    </select>
+    </select></label>
     <button class="btn" id="newBtn" type="button">New</button>
     <button class="btn ghost" id="dupBtn" type="button" title="Copy this layout">Copy</button>
     <button class="btn ghost" id="delBtn" type="button" title="Delete this layout">Delete</button>
@@ -33,6 +33,7 @@
   </div>
   <span class="grow"></span>
   <span class="status" id="saveStatus"></span>
+  <button class="btn" id="saveBtn" type="button" title="Save your changes (Ctrl+S)" disabled>Save</button>
   <button class="btn primary" id="liveBtn" type="button">Use on stream</button>
 </header>
 

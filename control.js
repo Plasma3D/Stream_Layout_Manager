@@ -609,6 +609,7 @@
     }
     $('#dkRound').textContent = [s.round, Number(s.bestOf) ? 'BO' + s.bestOf : ''].filter(Boolean).join(' · ');
     $$('#styleSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (s.style || 'neon')));
+    $('.custom-row').hidden = s.style !== 'custom'; // layout picker + editor button: only with the Custom style
     renderExtraUrls(s);
     if ($('#layoutPick') && document.activeElement !== $('#layoutPick')) {
       // a layout made or renamed in the editor: fetch the list again

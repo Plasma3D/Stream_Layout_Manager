@@ -161,7 +161,7 @@ Color presets and pickers work with every style.
 2. **Add blocks:** **Text** (any match field, like P1 name, round or tournament name, or your own text), **Image** (your picture, or the event logo, a team logo, photo or flag), **Shape** (bars and boxes in the player colours, gradients, slant, border, glow) and **Score** (a number, or dots for the games to win), **Ticker** (scrolling text, like the Event tab's ticker), **Clock** (time now, or a countdown to a start time) and **Video** (a looping WebM / MP4 background, no sound).
 3. **Any game:** under *Game screenshot*, upload a 1920 × 1080 screenshot of your game mid-fight and place everything clear of its own bars.
 4. **Every screen:** the tabs above the canvas switch between *In-game, Break, Commentary, Play cam, Replay, Bracket* and *Pools*. Each has its own parts to move, resize or hide (the break screen's background too, to use your own picture) and its own blocks.
-5. **Use on stream** puts the layout in OBS. While it's on stream, every change shows live. Pick between your layouts in *Style → Custom layout*.
+5. **Save** (Ctrl+S) keeps your changes: the bar says **Unsaved changes** until you do, and the editor asks before you leave a layout with unsaved changes. **Use on stream** puts the layout in OBS. While it's on stream, OBS shows each change when you save it. Pick between your layouts in *Style → Custom layout*.
 6. **Your own screens:** **+ Add screen** at the end of the tabs adds a *Starting soon* (with a countdown), *Be right back*, *Thanks for watching* or *Blank* screen. Name it, then copy its OBS URL (also listed in *Overlay URLs* while the layout is on stream) into a new browser source.
 
 Every block can also:
@@ -173,7 +173,7 @@ Every block can also:
 
 **Share layouts:** **Export** saves the layout as one `.slmlayout` file with its pictures, fonts and videos inside. **Import** opens one on any PC.
 
-Snapping lines, arrow keys to nudge (Shift ×10), Ctrl+D copy, Delete, Ctrl+Z / Ctrl+Y undo and redo, layers to lock, hide and reorder. Everything saves by itself (`layouts.json` in the data folder).
+Snapping lines, arrow keys to nudge (Shift ×10), Ctrl+D copy, Delete, Ctrl+Z / Ctrl+Y undo and redo, layers to lock, hide and reorder. Layouts are kept in `layouts.json` in the data folder.
 
 ## Hotkeys
 

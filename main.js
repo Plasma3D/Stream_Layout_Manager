@@ -1,6 +1,6 @@
 // Stream Layout Manager - desktop app.
 // Runs the local overlay server inside the app and shows the control panel in its own window.
-const { app, BrowserWindow, Menu, shell, globalShortcut, ipcMain, screen } = require('electron');
+const { app, BrowserWindow, Menu, shell, globalShortcut, ipcMain, screen, dialog } = require('electron');
 const path = require('path');
 
 // keep match data + uploaded logos in the user's app-data folder.
@@ -168,6 +168,11 @@ function openEditor(url) {
     icon: path.join(__dirname, 'assets', 'icon.png'), webPreferences: { contextIsolation: true, sandbox: true } });
   editorWin.webContents.setWindowOpenHandler(({ url: u }) => { shell.openExternal(u); return { action: 'deny' }; });
   editorWin.on('closed', () => { editorWin = null; });
+  // the editor has unsaved changes (its beforeunload): ask before closing
+  editorWin.webContents.on('will-prevent-unload', e => {
+    const c = dialog.showMessageBoxSync(editorWin, { type: 'question', buttons: ['Close without saving', 'Keep editing'], defaultId: 1, cancelId: 1, title: 'Unsaved changes', message: 'This layout has unsaved changes.', detail: 'Close the editor and lose them? (Keep editing, then press Save.)' });
+    if (c === 0) e.preventDefault();
+  });
   editorWin.loadURL(url);
 }
 function openLogin(url) {
