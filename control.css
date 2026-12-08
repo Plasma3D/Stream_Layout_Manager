@@ -48,7 +48,7 @@ body.app .top button, body.app .top a, body.app .top input { -webkit-app-region:
 .sec.box { padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
 .sec-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .sec-head > .hint, .sec-head > .btn, .sec-head > .switch:last-child { margin: 0 0 0 auto; }
-.sec-head h2 + .auto-pill { margin-left: auto; }
+.sec-head h2 + .auto-pill, .sec-head .beta + .auto-pill { margin-left: auto; }
 .sec-head .auto-pill + .switch { margin: 0; }
 
 /* collapsible block */
@@ -271,6 +271,7 @@ body.app .app-only { display: revert; }
 .autobar { position: fixed; left: 50%; bottom: 200px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px 12px; padding: 8px 8px 8px 14px; border-radius: 12px; width: max-content; max-width: calc(100vw - 16px); background: #16161f; border: 1px solid var(--accent); box-shadow: 0 10px 40px rgba(0,0,0,.6); font-weight: 600; font-size: 12.5px; }
 .autobar[hidden] { display: none; }
 .autobar-btns { display: flex; gap: 6px; }
+.beta { flex: none; padding: 1px 7px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
 .updbar { position: fixed; left: 50%; top: 52px; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px 12px; padding: 8px 8px 8px 14px; border-radius: 12px; width: max-content; max-width: calc(100vw - 16px); background: #16161f; border: 1px solid var(--accent); box-shadow: 0 10px 40px rgba(0,0,0,.6); font-weight: 600; font-size: 12.5px; }
 .updbar[hidden] { display: none; }
 .upd-btns { display: flex; gap: 6px; }

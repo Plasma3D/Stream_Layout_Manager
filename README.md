@@ -25,8 +25,8 @@ Get the latest version from **[Releases](https://github.com/Plasma3D/sf6-overlay
 **Run the show from one place**
 - 4 styles, switched live: **Neon**, **16-bit**, **Pro**, **Skate**. Any colours.
 - **start.gg**: load a set and both players, the round and BO fill in. Import all entrants.
-- **Auto score** (SF6): reads the game's HUD from OBS and adds games to the score by itself.
-- **OBS control**: scene buttons, global hotkeys (`Ctrl+Alt+…`), auto switch to the break screen when a set ends.
+- **Auto score** (SF6, Beta): reads the game's HUD from OBS and adds games to the score by itself.
+- **OBS control**: scene buttons, global hotkeys (`Ctrl+Alt+…`), auto switch (Beta) to the break screen when a set ends.
 - **Stream view**: see OBS's live output (smooth, through OBS Virtual Camera) and your Twitch / YouTube / Kick chat next to the panel.
 - **Phone remote**: the full panel on your phone, protected by a PIN.
 - **Saved players**: every player's team, country, pronouns, logo and photo are remembered.
@@ -160,7 +160,9 @@ Color presets and pickers work with every style.
 - Text fields update the overlay on **Enter** or **Update overlay**.
 - **Saved players:** every player you use is remembered (team, pronouns, country, team logo, photo). Type a saved name and press Enter, or use **→ P1 / → P2** in *Saved players*. You can export and import the list as JSON.
 
-## Auto score
+## Auto score (Beta)
+
+> **Beta:** still being tested. Keep an eye on the score while it runs; every auto point has an **Undo** button.
 
 The app can add games to the score by itself, by reading SF6's own HUD from your OBS game capture. Street Fighter 6 only (*Event → Game*).
 
@@ -191,7 +193,7 @@ Two more browser sources (*OBS tab → Browser sources for OBS*), 1920 × 1080, 
 
 The **OBS** tab shows your OBS scenes as buttons (the live one is red). In the app, **Ctrl+Alt+F1–F8** switch to them even while OBS has focus.
 Every time a scene goes live, its overlay plays its intro animation again (the plates slide in, the break screen builds up). With the logo transition on, the intro waits until the logo leaves.
-**Auto switch** (needs Auto score): when someone wins the set it goes to your break scene after 5 seconds, and back to the game scene when the next fight starts.
+**Auto switch** (Beta, needs Auto score): when someone wins the set it goes to your break scene after 5 seconds, and back to the game scene when the next fight starts.
 
 ### Stream view (app)
 
