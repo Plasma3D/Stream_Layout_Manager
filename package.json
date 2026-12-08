@@ -1,7 +1,7 @@
 {
   "name": "stream-layout-manager",
   "productName": "Stream Layout Manager",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Animated SF6 tournament overlay for OBS with a desktop control app",
   "main": "main.js",
   "private": true,
