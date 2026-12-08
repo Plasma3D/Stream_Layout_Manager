@@ -25,6 +25,8 @@
   const ICON = { text: 'T', image: '▣', shape: '■', score: '#', ticker: '»', clock: '◷', video: '▶', builtin: '★' };
 
   let layouts = [], L = null, selId = null, ready = false;
+  // the preview page reads the layout from here as it loads, so its first frame already shows it (no flash of the plain style)
+  window.SLMEditor = { draft: () => (L ? JSON.parse(JSON.stringify(L)) : null) };
   let undo = [], redo = [], gesture = false, gestureT;
   const P = () => frame.contentWindow && frame.contentWindow.SLMLayout;
   let screen = 'game';
@@ -119,7 +121,7 @@
   function open(layout) {
     dirty = false; saveErr = '';
     L = clone(layout); selId = null; undo = []; redo = [];
-    if (extraId() && !extraCur()) setScreen('game'); // that layout has no such screen
+    if ((extraId() && !extraCur()) || (!extraId() && isOff(screen))) setScreen(firstScreen()); // that layout has no such screen
     renderLayoutSel(); syncTop(); renderLayers(); renderProps(); pushDraft(); renderScreenTabs(); renderFonts();
     for (const f of L.fonts || []) { try { const ff = new FontFace(f.name, `url("${f.src}")`); ff.load().then(x => document.fonts.add(x)).catch(() => { }); } catch { } }
     try { localStorage.setItem('sf6ov:editorLayout', L.id); } catch { }
@@ -295,13 +297,19 @@
 
   // ---------- screens (in-game, break, commentary...) ----------
   const SCREEN_ORDER = ['game', 'break', 'casters', 'playcam', 'replay', 'bracket', 'pools'];
+  const STD_NAMES = { game: 'In-game', break: 'Break', casters: 'Commentary', playcam: 'Play cam', replay: 'Replay', bracket: 'Bracket', pools: 'Pools' };
+  // built-in screens can be renamed (L.names) and removed (L.off): same OBS URL, a removed one shows nothing on stream
+  const stdName = k => (L && L.names && typeof L.names[k] === 'string' && L.names[k].trim()) || STD_NAMES[k] || k;
+  const isOff = k => !!(L && Array.isArray(L.off) && L.off.includes(k));
+  const firstScreen = () => SCREEN_ORDER.find(k => !isOff(k)) || ((L && L.extra && L.extra[0]) ? 'x:' + L.extra[0].id : 'game');
   function renderScreenTabs() {
     const box = $('#screenTabs'); box.innerHTML = '';
     const S = P() ? P().SCREENS : null; if (!S) return;
     for (const k of SCREEN_ORDER) {
+      if (isOff(k)) continue;
       const b = document.createElement('button'); b.type = 'button'; b.className = k === screen ? 'on' : '';
       const edited = k === 'game' || (L && L.screens && Array.isArray(L.screens[k]) && L.screens[k].some(x => x.type !== 'builtin' || x.dx || x.dy || (x.scale && x.scale !== 1) || x.hidden));
-      b.innerHTML = esc(S[k].name) + (edited && k !== 'game' ? '<i title="Changed">●</i>' : '');
+      b.innerHTML = esc(stdName(k)) + (edited && k !== 'game' ? '<i title="Changed">●</i>' : '');
       b.addEventListener('click', () => setScreen(k));
       box.append(b);
     }
@@ -313,7 +321,17 @@
     }
     const add = document.createElement('select'); add.className = 'add-screen'; add.title = 'Add a screen of your own';
     for (const [v, t] of [['', '+ Add screen'], ...Object.entries(SCREEN_TEMPLATES).map(([k, s]) => [k, s.name])]) { const o = document.createElement('option'); o.value = v; o.textContent = t; add.append(o); }
-    add.addEventListener('change', () => { if (add.value) addScreen(add.value); });
+    const off = SCREEN_ORDER.filter(isOff);
+    if (off.length) {
+      const g = document.createElement('optgroup'); g.label = 'Bring back';
+      for (const k of off) { const o = document.createElement('option'); o.value = 'std:' + k; o.textContent = stdName(k); g.append(o); }
+      add.append(g);
+    }
+    add.addEventListener('change', () => {
+      if (!add.value) return;
+      if (add.value.startsWith('std:')) { const k = add.value.slice(4); begin(); L.off = L.off.filter(x => x !== k); changed(); setScreen(k); renderScreenTabs(); toast(`"${stdName(k)}" is back`); return; }
+      addScreen(add.value);
+    });
     box.append(add);
     renderExtraPanel();
   }
@@ -381,7 +399,11 @@
     const x = extraCur();
     box.hidden = !x;
     $('#screenStd').hidden = !!x;
-    if (!x) return;
+    if (!x) {
+      if (document.activeElement !== $('#sName')) $('#sName').value = L && L.names && L.names[screen] || '';
+      $('#sName').placeholder = STD_NAMES[screen] || '';
+      return;
+    }
     if (document.activeElement !== $('#xName')) $('#xName').value = x.name;
     $('#xUrl').textContent = screenUrl(x.id);
   }
@@ -396,6 +418,22 @@
     if (id !== x.id) { x.id = id; screen = 'x:' + id; changed(); frame.src = screenUrl(id).replace('?', '?edit=1&'); ready = false; waitFrame(() => { pushDraft(); renderLayers(); }); renderScreenTabs(); toast('New OBS URL: ' + screenUrl(id)); }
   });
   $('#xCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#xUrl').textContent); toast('Copied'); } catch { toast('Select the URL and copy it'); } });
+  $('#sName').addEventListener('input', e => {
+    if (!L || extraId()) return;
+    begin(); L.names = { ...(L.names || {}) };
+    const v = e.target.value.slice(0, 40);
+    if (v.trim()) L.names[screen] = v; else delete L.names[screen];
+    changed(); renderScreenTabs();
+  });
+  $('#sDel').addEventListener('click', () => {
+    if (!L || extraId()) return;
+    const k = screen, others = SCREEN_ORDER.filter(x => x !== k && !isOff(x)).length + ((L.extra || []).length);
+    if (!others) return toast('Keep at least one screen');
+    if (!confirm(`Remove "${stdName(k)}" from this layout?\n\nWhile this layout is on stream, its OBS source shows nothing. Bring it back with + Add screen.`)) return;
+    begin(); L.off = [...new Set([...(Array.isArray(L.off) ? L.off : []), k])]; changed();
+    setScreen(firstScreen()); renderScreenTabs();
+    toast(`"${stdName(k)}" removed`);
+  });
   $('#xDel').addEventListener('click', () => {
     const x = extraCur(); if (!x || !confirm(`Delete the screen "${x.name}"?`)) return;
     begin(); L.extra = L.extra.filter(y => y !== x); changed(); setScreen('game');
@@ -430,6 +468,27 @@
       toast(`Font added: ${name}`);
     } catch (err) { toast('Upload failed: ' + err.message); }
   });
+
+  // ---------- OBS resolution ----------
+  // layouts are kept on a 1920 × 1080 grid (they work at every size); X, Y, width and height show in the
+  // pixels of the chosen size, and the preview page renders at that size (as OBS will) scaled into the grid
+  const RES_W = { 720: 1280, 1080: 1920, 1440: 2560, 2160: 3840 };
+  const resH = () => (RES_W[Sync.state.res] ? Number(Sync.state.res) : 1080);
+  const resK = () => resH() / 1080;
+  const PX = new Set(['x', 'y', 'w', 'h', 'dx', 'dy']);
+  const toShow = (k, v) => (PX.has(k) && Number.isFinite(Number(v)) ? Math.round(Number(v) * resK()) : v);
+  const fromShow = (k, v) => (PX.has(k) ? Math.round(v / resK() * 100) / 100 : v);
+  let shownRes = 0;
+  function applyRes() {
+    const h = resH();
+    if (document.activeElement !== $('#resSel')) $('#resSel').value = String(h);
+    if (h === shownRes) return;
+    const first = !shownRes; shownRes = h;
+    frame.style.width = RES_W[h] + 'px'; frame.style.height = h + 'px';
+    frame.style.transform = h === 1080 ? '' : `scale(${1080 / h})`; frame.style.transformOrigin = '0 0';
+    if (!first) { renderProps(); setTimeout(drawSel, 300); }
+  }
+  $('#resSel').addEventListener('change', e => Sync.update({ res: Number(e.target.value) }));
 
   // ---------- canvas scale ----------
   let scale = 0.5, offX = 0, offY = 0;
@@ -761,7 +820,7 @@
 
   function renderProps(valuesOnly) {
     if (valuesOnly) { // while dragging: update the numbers only
-      props.querySelectorAll('[data-f]').forEach(inp => { const b = sel(); if (b && document.activeElement !== inp && inp.type === 'number') inp.value = b[inp.dataset.f] ?? ''; });
+      props.querySelectorAll('[data-f]').forEach(inp => { const b = sel(); if (b && document.activeElement !== inp && inp.type === 'number') inp.value = toShow(inp.dataset.f, b[inp.dataset.f] ?? ''); });
       return;
     }
     if (props.contains(document.activeElement) && document.activeElement.matches('input[type=text], input[type=number]')) return;
@@ -802,12 +861,12 @@
     let inp;
     if (kind === 'text' || kind === 'num') {
       inp = document.createElement('input'); inp.type = kind === 'num' ? 'number' : 'text';
-      inp.value = b[k] ?? (kind === 'num' ? 0 : ''); inp.dataset.f = k;
+      inp.value = kind === 'num' ? toShow(k, b[k] ?? 0) : (b[k] ?? ''); inp.dataset.f = k;
       if (kind === 'text') inp.maxLength = 120;
       inp.addEventListener('input', () => {
         const v = kind === 'num' ? Number(inp.value) : inp.value;
         if (kind === 'num' && !Number.isFinite(v)) return;
-        begin(); b[k] = v; changed(); if (k === 'name') renderLayers();
+        begin(); b[k] = kind === 'num' ? fromShow(k, v) : v; changed(); if (k === 'name') renderLayers();
       });
       wrapF.append(inp);
     } else if (kind === 'select') {
@@ -890,7 +949,8 @@
     ready = true; fitCanvas(); done();
   }
   waitFrame(load);
-  Sync.on(() => { if (ready) { status(); renderLayoutSel(); } });
+  Sync.on(() => { applyRes(); if (ready) { status(); renderLayoutSel(); } });
+  applyRes();
   // closing with unsaved changes: the browser asks (in the app, main.js shows the question)
   addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 })();

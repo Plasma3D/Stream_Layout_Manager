@@ -403,3 +403,6 @@ body.scene-pools .pl-grid { flex: 1; min-height: 0; display: grid; gap: 16px; gr
 .pl-n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-s { flex: none; color: var(--accent); }
 
+
+/* a screen removed from the custom layout on stream (layout editor) */
+body.screen-off #stage { visibility: hidden !important; }

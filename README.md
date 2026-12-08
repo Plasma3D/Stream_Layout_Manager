@@ -109,6 +109,12 @@ Saved players, logos and settings are kept. **Later** hides the bar until the ne
 
 ## OBS setup (one time)
 
+**Quickest:** connect the app to OBS (*OBS tab → Connection*, see Auto score below for the WebSocket password), then click **Set up OBS for me** in the OBS tab. It adds a scene for every screen (In-game, Break, Commentary, Play cam, Instant Replay, Bracket, plus Pools and your own layout screens when you have them, under the names you gave them), each with its overlay, puts your game capture under the in-game overlay (or adds a Game Capture), the logo transition on top of every scene, sets OBS's transition to Cut, and points auto switch and instant replay at the new scenes. Your own scenes stay as they are, and running it again only adds what is missing. Then put your camera under the Commentary and Play cam overlays at `352, 214`, size `1216 × 684`.
+
+**Resolution:** 720p, 1080p, 1440p and 4K (any 16:9 OBS canvas). Every overlay scales itself to the size of its browser source, so make each source the size of your OBS canvas. The app reads the canvas from OBS when it connects (or pick it in *Browser sources for OBS → OBS resolution*): **Set up OBS for me** then makes the sources that size, and the hints show camera positions in your canvas's pixels. In the layout editor, **Size** picks the same setting: X, Y, width and height show in those pixels and the preview renders at that size. Layouts are saved on a 1920 × 1080 grid, so the same layout works at every size.
+
+By hand:
+
 | Source | URL | Size |
 |---|---|---|
 | In-game overlay | `http://localhost:3005/overlay.html` | 1920 × 1080, above the game capture |
@@ -163,6 +169,7 @@ Color presets and pickers work with every style.
 4. **Every screen:** the tabs above the canvas switch between *In-game, Break, Commentary, Play cam, Replay, Bracket* and *Pools*. Each has its own parts to move, resize or hide (the break screen's background too, to use your own picture) and its own blocks.
 5. **Save** (Ctrl+S) keeps your changes: the bar says **Unsaved changes** until you do, and the editor asks before you leave a layout with unsaved changes. **Use on stream** puts the layout in OBS. While it's on stream, OBS shows each change when you save it. Pick between your layouts in *Style → Custom layout*.
 6. **Your own screens:** **+ Add screen** at the end of the tabs adds a *Starting soon* (with a countdown), *Be right back*, *Thanks for watching* or *Blank* screen. Name it, then copy its OBS URL (also listed in *Overlay URLs* while the layout is on stream) into a new browser source.
+7. **Rename or remove a built-in screen:** on its tab, under *Screen*, type a **Screen name** or press **Remove screen**. The OBS URL stays the same; a removed screen shows nothing while the layout is on stream. **+ Add screen → Bring back** restores it with everything you made on it.
 
 Every block can also:
 

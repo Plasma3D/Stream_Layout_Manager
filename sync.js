@@ -26,6 +26,7 @@
     board: { show: true, bottom: true, corners: true },
     brk: { cams: true },
     style: 'neon',
+    res: 1080, // OBS canvas height (720 / 1080 / 1440 / 2160): sizes shown in the panel and editor; overlays scale to any 16:9 size by themselves
     game: 'sf6',
     theme: { p1: '#ff2e63', p2: '#00d4ff', accent: '#ffd600' },
     sgg: { eventId: '', event: '', tournament: '', logo: '' },

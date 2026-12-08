@@ -209,6 +209,8 @@
 
   // ---------- active layout ----------
   let draft = null;
+  // in the editor: start from the layout being edited, before the first render (else the plain style flashes on screen changes)
+  if (EDIT) { try { const d = window.parent !== window && window.parent.SLMEditor && window.parent.SLMEditor.draft(); if (isObj(d) && Array.isArray(d.blocks)) draft = d; } catch { } }
   function liveLayout(st) {
     if (EDIT) return draft;
     const want = params.get('style') || (st && st.style);
@@ -261,6 +263,8 @@
   `;
   document.head.append(css);
   if (EDIT) document.body.classList.add('edit-mode');
+  // hidden until the first render: the page's own markup is not what the layout shows
+  if (EDIT) document.documentElement.style.visibility = 'hidden';
 
   let builtKey = '', nodes = [], L = null;
   function build(blocks) {
@@ -413,6 +417,7 @@
     let rebuilt = false;
     if (key !== builtKey) { builtKey = key; build(blocks); rebuilt = true; }
     applyParts(blocks);
+    document.body.classList.toggle('screen-off', !EDIT && !!L && SCENE !== 'custom' && Array.isArray(L.off) && L.off.includes(SCENE));
     // game screenshot behind the in-game screen (editor, and previews with the "Game frame" switch)
     if (SHOW_REF && SCENE === 'game') {
       const own = L && L.ref && L.ref !== 'none' ? safeUrl(L.ref) : '';
@@ -473,6 +478,7 @@
       }
     }
     if (rebuilt && first && !EDIT) intro();
+    if (EDIT) document.documentElement.style.visibility = '';
   }
 
   // ---------- editor bridge ----------

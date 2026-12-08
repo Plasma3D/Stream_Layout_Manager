@@ -116,7 +116,33 @@
   $('#urlPools').textContent = urlGame + '?scene=pools';
   // screens added in the layout editor (Starting soon, BRB…): one more URL each, while that layout is on stream
   let extraKey = '';
+  // OBS canvas size: the panel's size hints follow it (overlays draw on a 1920 × 1080 grid and scale)
+  const RES_W = { 720: 1280, 1080: 1920, 1440: 2560, 2160: 3840 };
+  let resKey = '';
+  function renderRes(s) {
+    const h = RES_W[s.res] ? Number(s.res) : 1080, k = h / 1080;
+    if (document.activeElement !== $('#resSel')) $('#resSel').value = String(h);
+    if (resKey === String(h)) return; resKey = String(h);
+    const p = v => Math.round(v * k);
+    $$('.px-src').forEach(n => { n.textContent = RES_W[h] + ' × ' + h; });
+    $$('.px-campos').forEach(n => { n.textContent = p(352) + ', ' + p(214); });
+    $$('.px-camsz').forEach(n => { n.textContent = p(1216) + ' × ' + p(684); });
+  }
+  $('#resSel').addEventListener('change', e => update({ res: Number(e.target.value) }));
+  const STD_URL_ROWS = { game: 'urlGame', break: 'urlBreak', casters: 'urlCasters', playcam: 'urlPlaycam', replay: 'urlReplay', bracket: 'urlBracket', pools: 'urlPools' };
+  function renderStdUrls(s) {
+    const L = s.style === 'custom' && s.customLayout ? s.customLayout : null;
+    for (const [k, id] of Object.entries(STD_URL_ROWS)) {
+      const row = $('#' + id) && $('#' + id).parentElement; if (!row) continue;
+      const sp = row.querySelector('span');
+      if (!sp.dataset.def) sp.dataset.def = sp.textContent;
+      const nm = L && L.names && typeof L.names[k] === 'string' && L.names[k].trim();
+      sp.textContent = nm || sp.dataset.def;
+      row.classList.toggle('layout-off', !!(L && Array.isArray(L.off) && L.off.includes(k)));
+    }
+  }
   function renderExtraUrls(s) {
+    renderStdUrls(s);
     const box = $('#urlExtra'); if (!box) return;
     const list = s.style === 'custom' && s.customLayout && Array.isArray(s.customLayout.extra) ? s.customLayout.extra : [];
     const key = list.map(x => x.id + ':' + x.name).join('|');
@@ -609,7 +635,8 @@
     }
     $('#dkRound').textContent = [s.round, Number(s.bestOf) ? 'BO' + s.bestOf : ''].filter(Boolean).join(' · ');
     $$('#styleSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (s.style || 'neon')));
-    $('.custom-row').hidden = s.style !== 'custom'; // layout picker + editor button: only with the Custom style
+    $('.custom-row').hidden = s.style !== 'custom';
+    renderRes(s); // layout picker + editor button: only with the Custom style
     renderExtraUrls(s);
     if ($('#layoutPick') && document.activeElement !== $('#layoutPick')) {
       // a layout made or renamed in the editor: fetch the list again

@@ -185,7 +185,9 @@
         <label class="switch"><input type="checkbox" id="transOn"><i></i><span>Logo transition on switch</span></label>
         <button class="btn xs" id="transPlay" type="button">Play</button>
       </div>
-      <p class="hint">In OBS add the <b>Transition</b> URL (Event tab → OBS URLs) as a 1920 × 1080 browser source at the top of each scene (use <i>Add Existing</i> after the first). The scene changes while the logo covers the screen.</p>
+      <p class="hint">In OBS add the <b>Transition</b> URL (Event tab → OBS URLs) as a <span class="px-src">1920 × 1080</span> browser source at the top of each scene (use <i>Add Existing</i> after the first). The scene changes while the logo covers the screen.</p>
+      <button class="btn sm" id="obsSetup" type="button" title="Adds a scene per screen with its overlay, your game capture under the in-game one, and the logo transition on top">Set up OBS for me</button>
+      <p class="hint">One click: a scene for every screen (In-game, Break, Commentary…, your own screens too) with its overlay, the game capture under the in-game overlay, the logo transition on top of each, OBS's transition set to Cut. Your own scenes stay as they are; run it again after adding screens.</p>
     </div>
 
     <div class="sec box" id="rpCard">
@@ -240,6 +242,8 @@
 
     <details class="sec box more">
       <summary>Browser sources for OBS</summary>
+      <label class="fld res-fld" title="Your OBS canvas (Settings → Video → Base resolution). Set by itself when the app connects to OBS."><span>OBS resolution</span>
+        <select id="resSel"><option value="720">720p (1280 × 720)</option><option value="1080">1080p (1920 × 1080)</option><option value="1440">1440p (2560 × 1440)</option><option value="2160">4K (3840 × 2160)</option></select></label>
       <div class="obs-urls">
         <div><span>In-game</span><code id="urlGame"></code><button class="copy" data-copy="urlGame">Copy</button></div>
         <div><span>Break</span><code id="urlBreak"></code><button class="copy" data-copy="urlBreak">Copy</button></div>
@@ -251,7 +255,7 @@
         <div><span>Transition</span><code id="urlTrans"></code><button class="copy" data-copy="urlTrans">Copy</button></div>
         <div id="urlExtra" class="url-extra"></div>
       </div>
-      <p class="hint">Add each as a Browser source, 1920 × 1080. <b>Commentary</b> and <b>Play cam</b>: put the camera <i>under</i> it in OBS at <b>352, 214</b>, size <b>1216 × 684</b> (the hole in the middle).</p>
+      <p class="hint">Add each as a Browser source, <span class="px-src">1920 × 1080</span> (the size of your OBS canvas; any 16:9 size works). <b>Commentary</b> and <b>Play cam</b>: put the camera <i>under</i> it in OBS at <b class="px-campos">352, 214</b>, size <b class="px-camsz">1216 × 684</b> (the hole in the middle).</p>
     </details>
 
     <div class="sec box pc-only" id="phoneCard">
@@ -313,7 +317,7 @@
         <span class="needs-pools">The pools screen shows every pool of a phase: progress, live and next sets, and who got out.</span></p>
       <div class="bk-screens" id="bkScreens" hidden>
         <span class="bk-screens-h">A screen for each phase and pool</span>
-        <p class="hint">One OBS browser source per URL (1920 × 1080): each one always shows that phase or pool.</p>
+        <p class="hint">One OBS browser source per URL (<span class="px-src">1920 × 1080</span>): each one always shows that phase or pool.</p>
         <div class="obs-urls" id="bkScreenList"></div>
       </div>
     </div>

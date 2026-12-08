@@ -32,6 +32,7 @@
     <input type="file" id="impFile" accept=".slmlayout,application/json" hidden>
   </div>
   <span class="grow"></span>
+  <label class="fld inline" title="Your OBS canvas size. Positions and sizes show in its pixels, and the preview renders at it. (Same setting as the panel's OBS resolution.)"><span>Size</span><select id="resSel"><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K</option></select></label>
   <span class="status" id="saveStatus"></span>
   <button class="btn" id="saveBtn" type="button" title="Save your changes (Ctrl+S)" disabled>Save</button>
   <button class="btn primary" id="liveBtn" type="button">Use on stream</button>
@@ -59,11 +60,14 @@
       <p class="hint">Your own screen: only your blocks, on a see-through page. Same name in another layout = same URL, so OBS keeps working when you switch layouts.</p>
     </div>
     <div id="screenStd">
+    <label class="fld"><span>Screen name</span><input id="sName" maxlength="40"></label>
+    <div class="row-btns"><button class="btn sm ghost danger" id="sDel" type="button">Remove screen</button></div>
+    <p class="hint gap-after">The name is only for you (tabs and the panel's OBS URL list). The OBS URL stays the same.</p>
     <label class="fld"><span>Built-in parts from</span>
       <select id="baseSel"><option value="neon">Neon</option><option value="retro">16-bit</option><option value="pro">Pro</option><option value="skate">Skate</option><option value="none">None (only my blocks)</option></select></label>
     <label class="fld"><span>Game screenshot (to place things)</span><select id="refSel"></select></label>
     <input type="file" id="refFile" accept="image/png,image/jpeg,image/webp" hidden>
-    <p class="hint">Any game: take a 1920 × 1080 screenshot mid-fight and upload it, then keep your blocks clear of the game's own bars. (In-game screen.)</p>
+    <p class="hint">Any game: take a 16:9 screenshot mid-fight (720p to 4K) and upload it, then keep your blocks clear of the game's own bars. (In-game screen.)</p>
     </div>
   </section>
   <section>

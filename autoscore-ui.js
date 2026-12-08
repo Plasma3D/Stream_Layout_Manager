@@ -201,7 +201,7 @@
   }
   // one click: an "Instant Replay" scene with the clip (in the screen's hole), the replay screen on top,
   // and the logo transition source if one is already in OBS
-  async function setupReplay() {
+  async function setupReplay(quiet) {
     if (!obs) return bar('Connect to OBS first (OBS tab → Connection).', [['OK', null]], 6000);
     const scene = 'Instant Replay', clip = 'Replay clip', screen = 'Replay screen';
     const url = ($('#urlReplay') && $('#urlReplay').textContent) || 'http://localhost:3005/overlay.html?scene=replay';
@@ -215,9 +215,10 @@
       if (!has(clip)) clipId = (await obs.call('CreateInput', { sceneName: scene, inputName: clip, inputKind: 'ffmpeg_source',
         inputSettings: { is_local_file: true, looping: false, restart_on_activate: true, close_when_inactive: true } })).sceneItemId;
       else if (!inScene(clip)) clipId = (await obs.call('CreateSceneItem', { sceneName: scene, sourceName: clip })).sceneItemId;
+      const cv = canvasSize(), p = v => Math.round(v * cv.k);
       if (clipId) await obs.call('SetSceneItemTransform', { sceneName: scene, sceneItemId: clipId, sceneItemTransform: {
-        positionX: 352, positionY: 214, boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: 1216, boundsHeight: 684 } });
-      if (!has(screen)) await obs.call('CreateInput', { sceneName: scene, inputName: screen, inputKind: 'browser_source', inputSettings: { url, width: 1920, height: 1080 } });
+        positionX: p(352), positionY: p(214), boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsAlignment: 0, boundsWidth: p(1216), boundsHeight: p(684) } });
+      if (!has(screen)) await obs.call('CreateInput', { sceneName: scene, inputName: screen, inputKind: 'browser_source', inputSettings: { url, width: cv.w, height: cv.h } });
       else if (!inScene(screen)) await obs.call('CreateSceneItem', { sceneName: scene, sourceName: screen });
       for (const i of inputs.filter(i => i.inputKind === 'browser_source')) {
         const s = (await obs.call('GetInputSettings', { inputName: i.inputName })).inputSettings || {};
@@ -225,8 +226,136 @@
       }
       cfg.rpScene = scene; cfg.rpInput = clip; save();
       await loadScenes(); await loadInputs();
+      if (quiet === true) return scene;
       bar('Added the "Instant Replay" scene. Turn on the Replay Buffer in OBS (Settings → Output) and press Replay.', [['OK', null]], 10000);
-    } catch (e) { bar('OBS: ' + e.message, [['OK', null]], 8000); }
+    } catch (e) { if (quiet === true) throw e; bar('OBS: ' + e.message, [['OK', null]], 8000); }
+  }
+
+  // ---------- OBS canvas size ----------
+  // 16:9 canvases the overlays support; the panel and editor show sizes for it
+  const RES_W = { 720: 1280, 1080: 1920, 1440: 2560, 2160: 3840 };
+  async function readCanvas() {
+    try {
+      const v = await obs.call('GetVideoSettings');
+      const w = v.baseWidth, h = v.baseHeight;
+      if (RES_W[h] === w && Number(Sync.state.res || 1080) !== h) Sync.update({ res: h });
+      return { w, h };
+    } catch { return null; }
+  }
+  const canvasSize = () => { const h = RES_W[Sync.state.res] ? Number(Sync.state.res) : 1080; return { w: RES_W[h], h, k: h / 1080 }; };
+
+  // ---------- one click: the whole OBS setup ----------
+  // A scene per screen (the panel's Overlay URLs: your names, removed screens left out, your own screens
+  // included), its browser source, the game capture under the in-game overlay, the logo transition on top
+  // of every scene, OBS's transition set to Cut, and auto switch / replay pointed at the new scenes.
+  // Scenes and sources that already exist are reused, so it is safe to run again.
+  function screenList() {
+    const out = [];
+    for (const row of document.querySelectorAll('.obs-urls > div, #urlExtra > div')) {
+      const code = row.querySelector('code'), sp = row.querySelector('span');
+      if (!code || !sp || !code.textContent || row.id === 'urlExtra') continue;
+      if (code.id === 'urlTrans' || getComputedStyle(row).display === 'none') continue;
+      if (row.closest('#bkScreenList')) continue;
+      out.push({ name: sp.textContent.trim(), url: code.textContent.trim(), key: code.id || 'extra' });
+    }
+    return out;
+  }
+  const CAPTURE_KINDS = ['game_capture', 'dshow_input', 'av_capture_input', 'window_capture', 'monitor_capture', 'v4l2_input'];
+  async function setupObs() {
+    if (!obs) return bar('Connect to OBS first (below, under Connection).', [['OK', null]], 6000);
+    const list = screenList();
+    const transUrl = ($('#urlTrans') && $('#urlTrans').textContent) || 'http://localhost:3005/transition.html';
+    const made = [], kept = [];
+    try {
+      const real = await readCanvas();
+      const cv = canvasSize(), p = v => Math.round(v * cv.k);
+      const odd = real && !(RES_W[real.h] === real.w); // not 16:9 720p/1080p/1440p/4K
+      const sceneNames = () => obs.call('GetSceneList').then(r => (r.scenes || []).map(s => s.sceneName));
+      let have = await sceneNames();
+      let { inputs } = await obs.call('GetInputList');
+      const urlOf = {};
+      for (const i of inputs.filter(i => i.inputKind === 'browser_source')) {
+        try { urlOf[i.inputName] = ((await obs.call('GetInputSettings', { inputName: i.inputName })).inputSettings || {}).url || ''; } catch { }
+      }
+      const taken = n => inputs.some(i => i.inputName === n) || have.includes(n);
+      const freeName = base => { let n = base, k = 2; while (taken(n)) n = base + ' ' + k++; return n; };
+      // the logo transition source (one, shared by every scene)
+      let trans = Object.keys(urlOf).find(n => /transition\.html/.test(urlOf[n]));
+      const ensureScene = async name => { if (!have.includes(name)) { await obs.call('CreateScene', { sceneName: name }); have.push(name); made.push(name); } else kept.push(name); };
+      const itemsOf = async scene => (await obs.call('GetSceneItemList', { sceneName: scene })).sceneItems || [];
+      // a browser source showing url in scene: reuse one already there (same URL), or one of the same name, or make it
+      const ensureBrowser = async (scene, name, url) => {
+        const items = await itemsOf(scene);
+        if (items.some(i => urlOf[i.sourceName] === url)) return;
+        const existing = Object.keys(urlOf).find(n => urlOf[n] === url);
+        if (existing) { await obs.call('CreateSceneItem', { sceneName: scene, sourceName: existing }); return; }
+        const inputName = freeName(name);
+        await obs.call('CreateInput', { sceneName: scene, inputName, inputKind: 'browser_source', inputSettings: { url, width: cv.w, height: cv.h } });
+        inputs.push({ inputName, inputKind: 'browser_source' }); urlOf[inputName] = url;
+      };
+      let gameScene = '', breakScene = '';
+      for (const s of list) {
+        if (s.key === 'urlReplay') { // the replay scene has its own setup (clip in the hole + replay screen)
+          const sc = await setupReplay(true); if (sc) (have.includes(sc) ? kept : made).push(sc);
+          have = await sceneNames(); ({ inputs } = await obs.call('GetInputList'));
+          continue;
+        }
+        await ensureScene(s.name);
+        await ensureBrowser(s.name, s.name + ' overlay', s.url);
+        if (s.key === 'urlGame') {
+          gameScene = s.name;
+          // the game under the overlay: a capture source you already have, else a new Game Capture
+          const items = await itemsOf(s.name);
+          if (!items.some(i => CAPTURE_KINDS.includes(i.inputKind) || CAPTURE_KINDS.includes((inputs.find(x => x.inputName === i.sourceName) || {}).inputKind))) {
+            const cap = inputs.find(i => CAPTURE_KINDS.includes(i.inputKind));
+            let id;
+            try {
+              if (cap) id = (await obs.call('CreateSceneItem', { sceneName: s.name, sourceName: cap.inputName })).sceneItemId;
+              else {
+                const inputName = freeName('Game capture');
+                id = (await obs.call('CreateInput', { sceneName: s.name, inputName, inputKind: 'game_capture', inputSettings: { capture_mode: 'any_fullscreen' } })).sceneItemId;
+                inputs.push({ inputName, inputKind: 'game_capture' });
+              }
+              if (id) await obs.call('SetSceneItemIndex', { sceneName: s.name, sceneItemId: id, sceneItemIndex: 0 });
+            } catch { } // no game capture on this system: add your capture source by hand
+          }
+        }
+        if (s.key === 'urlBreak') breakScene = s.name;
+      }
+      // the logo transition on top of every scene it made or kept
+      if (!trans) {
+        const firstScene = made[0] || kept[0];
+        if (firstScene) { trans = freeName('Logo transition'); await obs.call('CreateInput', { sceneName: firstScene, inputName: trans, inputKind: 'browser_source', inputSettings: { url: transUrl, width: cv.w, height: cv.h } }); urlOf[trans] = transUrl; }
+      }
+      if (trans) for (const sc of [...new Set([...made, ...kept])]) {
+        const items = await itemsOf(sc);
+        if (!items.some(i => i.sourceName === trans)) await obs.call('CreateSceneItem', { sceneName: sc, sourceName: trans });
+        else { // already there: make sure it is on top
+          const it = items.find(i => i.sourceName === trans);
+          if (it && it.sceneItemIndex !== items.length - 1) await obs.call('SetSceneItemIndex', { sceneName: sc, sceneItemId: it.sceneItemId, sceneItemIndex: items.length - 1 });
+        }
+      }
+      // OBS's own transition: Cut (the logo covers the change)
+      try {
+        const t = await obs.call('GetSceneTransitionList');
+        const cut = (t.transitions || []).find(x => x.transitionKind === 'cut_transition');
+        if (cut && t.currentSceneTransitionName !== cut.transitionName) await obs.call('SetCurrentSceneTransition', { transitionName: cut.transitionName });
+      } catch { }
+      el.trans.checked = cfg.trans = true;
+      if (gameScene && !cfg.asGame) cfg.asGame = gameScene;
+      if (breakScene && !cfg.asBreak) cfg.asBreak = breakScene;
+      save();
+      await loadScenes(); await loadInputs();
+      const cams = list.filter(s => s.key === 'urlCasters' || s.key === 'urlPlaycam').map(s => s.name);
+      bar(`OBS is set up: ${made.length} new scene${made.length === 1 ? '' : 's'}${made.length ? ' (' + made.join(', ') + ')' : ''}${kept.length ? ', ' + kept.length + ' updated' : ''}, logo transition on every scene.` +
+        (cams.length ? ` Put your camera under the overlay in ${cams.join(' and ')}: ${p(352)}, ${p(214)}, size ${p(1216)} × ${p(684)}.` : '') +
+        (odd ? ` Your OBS canvas is ${real.w} × ${real.h}: the overlays are made for 16:9 (1280 × 720, 1920 × 1080, 2560 × 1440 or 3840 × 2160).` : ` Sources are ${cv.w} × ${cv.h} (your OBS canvas).`), [['OK', null]], 20000);
+    } catch (e) { bar('OBS setup stopped: ' + e.message + (made.length ? ' (made so far: ' + made.join(', ') + ')' : ''), [['OK', null]], 12000); }
+  }
+  function askSetupObs() {
+    if (!obs) return bar('Connect to OBS first (below, under Connection).', [['OK', null]], 6000);
+    const names = screenList().map(s => s.key === 'urlReplay' ? 'Instant Replay' : s.name);
+    bar(`Add these scenes to OBS, each with its overlay and the logo transition: ${names.join(', ')}? Your own scenes and sources stay as they are.`, [['Set up OBS', setupObs, 'primary'], ['Cancel', null]]);
   }
 
   // media sources, for the replay clip picker
@@ -269,6 +398,7 @@
     };
     try {
       await loadScenes();
+      readCanvas();
       const inputs = await loadInputs();
       el.src.innerHTML = '<option value="">Pick your game capture…</option>';
       for (const inp of inputs) { const o = document.createElement('option'); o.value = o.textContent = inp.inputName; el.src.append(o); }
@@ -324,6 +454,7 @@
   el.transPlay.addEventListener('click', playTransition);
   el.rpBtn.addEventListener('click', replay);
   el.rpSetup.addEventListener('click', setupReplay);
+  $('#obsSetup').addEventListener('click', askSetupObs);
   el.rpSpeed.addEventListener('change', () => { cfg.rpSpeed = Number(el.rpSpeed.value); save(); });
   el.rpScene.addEventListener('change', () => { cfg.rpScene = el.rpScene.value; save(); });
   el.rpInput.addEventListener('change', () => { cfg.rpInput = el.rpInput.value; save(); });

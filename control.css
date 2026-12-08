@@ -387,3 +387,5 @@ body.sv-on .tabs { grid-row: 3; } body.sv-on .panels { grid-row: 4; } body.sv-on
 .custom-row .btn { flex: none; height: 36px; }
 .custom-hint { margin-top: 6px; }
 .url-extra { display: contents; }
+.obs-urls > div.layout-off { display: none; }
+.res-fld { max-width: 260px; margin-bottom: 10px; }
