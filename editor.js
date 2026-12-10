@@ -321,15 +321,17 @@
     }
     const add = document.createElement('select'); add.className = 'add-screen'; add.title = 'Add a screen of your own';
     for (const [v, t] of [['', '+ Add screen'], ...Object.entries(SCREEN_TEMPLATES).map(([k, s]) => [k, s.name])]) { const o = document.createElement('option'); o.value = v; o.textContent = t; add.append(o); }
-    const off = SCREEN_ORDER.filter(isOff);
-    if (off.length) {
+    const off = SCREEN_ORDER.filter(isOff), gone = trashed();
+    if (off.length || gone.length) {
       const g = document.createElement('optgroup'); g.label = 'Bring back';
       for (const k of off) { const o = document.createElement('option'); o.value = 'std:' + k; o.textContent = stdName(k); g.append(o); }
+      gone.forEach((x, i) => { const o = document.createElement('option'); o.value = 'trash:' + i; o.textContent = x.name + ' (deleted)'; g.append(o); });
       add.append(g);
     }
     add.addEventListener('change', () => {
       if (!add.value) return;
       if (add.value.startsWith('std:')) { const k = add.value.slice(4); begin(); L.off = L.off.filter(x => x !== k); changed(); setScreen(k); renderScreenTabs(); toast(`"${stdName(k)}" is back`); return; }
+      if (add.value.startsWith('trash:')) { restoreScreen(Number(add.value.slice(6))); return; }
       addScreen(add.value);
     });
     box.append(add);
@@ -434,10 +436,29 @@
     setScreen(firstScreen()); renderScreenTabs();
     toast(`"${stdName(k)}" removed`);
   });
+  // deleted screens of your own are kept in the layout (L.trash, newest first, up to 10), blocks and all,
+  // so + Add screen → Bring back can restore them, even after saving and reopening
+  const trashed = () => (L && Array.isArray(L.trash) ? L.trash.filter(x => x && Array.isArray(x.blocks)) : []);
   $('#xDel').addEventListener('click', () => {
-    const x = extraCur(); if (!x || !confirm(`Delete the screen "${x.name}"?`)) return;
-    begin(); L.extra = L.extra.filter(y => y !== x); changed(); setScreen('game');
+    const x = extraCur(); if (!x || !confirm(`Delete the screen "${x.name}"?
+
+You can bring it back later: + Add screen → Bring back.`)) return;
+    begin();
+    L.extra = L.extra.filter(y => y !== x);
+    L.trash = [{ ...x, deleted: Date.now() }, ...trashed()].slice(0, 10);
+    changed(); setScreen(firstScreen()); renderScreenTabs();
+    toast(`"${x.name}" deleted: + Add screen → Bring back restores it`);
   });
+  function restoreScreen(i) {
+    const list = trashed(), x = list[i]; if (!x) return;
+    begin();
+    L.trash = list.filter((_, j) => j !== i);
+    const { deleted, ...back } = x;
+    back.id = uniqueId(back.name); // its old URL, unless another screen took that name meanwhile
+    L.extra = [...(Array.isArray(L.extra) ? L.extra : []), back];
+    changed(); setScreen('x:' + back.id); renderScreenTabs();
+    toast(`"${back.name}" is back: ${screenUrl(back.id)}`);
+  }
   $('#playBtn').addEventListener('click', () => { const p = P(); if (p) p.previewIntro(); });
 
   // ---------- fonts ----------
