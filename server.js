@@ -34,6 +34,19 @@ const LAYOUTS_FILE = path.join(DATA_DIR, 'layouts.json');
 let layouts = [];
 try { layouts = JSON.parse(fs.readFileSync(LAYOUTS_FILE, 'utf8')); } catch { }
 if (!Array.isArray(layouts)) layouts = [];
+// event presets: a saved event setup (name, logo, colors, layout, commentators…), one click to switch
+const PRESETS_FILE = path.join(DATA_DIR, 'presets.json');
+let presets = [];
+try { presets = JSON.parse(fs.readFileSync(PRESETS_FILE, 'utf8')); if (!Array.isArray(presets)) presets = []; } catch { }
+function savePresets() {
+  try { fs.writeFileSync(PRESETS_FILE + '.tmp', JSON.stringify(presets)); fs.renameSync(PRESETS_FILE + '.tmp', PRESETS_FILE); } catch { }
+}
+function cleanPreset(p) {
+  if (!isObj(p) || !isObj(p.data)) return null;
+  const id = String(p.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40), name = String(p.name || '').trim().slice(0, 60);
+  if (!id || !name) return null;
+  return { id, name, saved: Date.now(), data: p.data };
+}
 function saveLayouts() {
   try { fs.writeFileSync(LAYOUTS_FILE + '.tmp', JSON.stringify(layouts)); fs.renameSync(LAYOUTS_FILE + '.tmp', LAYOUTS_FILE); } catch { }
 }
@@ -326,6 +339,21 @@ async function handler(req, res) {
         layouts = layouts.filter(x => x.id !== id); saveLayouts();
       }
       return send(res, 200, layouts);
+    }
+    if (url.pathname === '/api/presets') {
+      if (req.method === 'POST' || req.method === 'DELETE') { if (!sameOrigin(req)) return send(res, 403, { error: 'Forbidden origin' }); }
+      if (req.method === 'POST') {
+        const P = cleanPreset(JSON.parse((await readBody(req, 2e6)).toString('utf8') || '{}'));
+        if (!P) return send(res, 400, { error: 'Not a preset' });
+        const i = presets.findIndex(x => x.id === P.id);
+        if (i >= 0) presets[i] = P; else presets.push(P);
+        if (presets.length > 50) return send(res, 400, { error: 'Up to 50 presets' });
+        savePresets();
+      } else if (req.method === 'DELETE') {
+        const id = url.searchParams.get('id');
+        presets = presets.filter(x => x.id !== id); savePresets();
+      }
+      return send(res, 200, presets);
     }
     if (url.pathname === '/api/history') {
       if (req.method === 'POST') {

@@ -30,6 +30,7 @@ Get the latest version from **[Releases](https://github.com/Plasma3D/Stream_Layo
 - **OBS control**: scene buttons, global hotkeys (`Ctrl+Alt+…`, changeable in Settings), auto switch (Beta) to the break screen when a set ends.
 - **Stream view**: see OBS's live output (smooth, through OBS Virtual Camera) and your Twitch / YouTube / Kick chat next to the panel.
 - **Phone remote**: the full panel on your phone, protected by a PIN.
+- **Event presets**: save the whole event setup (name, logo, colours, layout, commentators, ticker) as "Weekly", "Monthly"… and switch with one click.
 - **Saved players**: every player's team, country, pronouns, logo and photo are remembered.
 - **Auto-update**: the app tells you when a new version is out and updates itself in one click.
 
@@ -123,6 +124,19 @@ By hand:
 - **Break screen player frames are portrait.** Upload a **Photo** for each player in the app (it is saved with the player). Or turn on *Layout → Player camera holes* and put cams *under* the break source at `170, 222` and `1250, 222`, each `500 × 640` (crop to portrait).
 - **Player camera:** use the **Play cam** screen (below) as its own OBS scene. The in-game HUD has no camera frames.
 - **SF6 settings:** set the in-game player names to match, since SF6 shows them on the health bars.
+
+## Event presets
+
+Run more than one event series? Save each setup once and switch in one click (*Event tab → Event presets*).
+
+1. Set the event up: tournament name, logo, game, style or custom layout, colours, commentators, socials, ticker and screen titles.
+2. Type a name (e.g. `Weekly`) and click **Save**.
+3. Next time, pick it and click **Use**. Players, scores, round and the loaded bracket stay as they are, so it's safe mid-stream.
+
+- To update a preset, change the setup and **Save** with the same name.
+- The top of the card says which preset is on stream, or **Not saved in a preset** once you change something.
+- A preset with a custom layout uses that layout as it's saved now, so later edits in the layout editor are kept.
+- Presets are saved on this PC (`presets.json` in the app's data folder).
 
 ## Game
 

@@ -284,6 +284,19 @@
 
   <!-- ============ EVENT ============ -->
   <section class="panel" data-panel="event" role="tabpanel" hidden>
+    <div class="sec" id="presetCard">
+      <div class="sec-head"><h2>Event presets</h2><span class="hint sgg-status" id="presetNow"></span></div>
+      <div class="fld-2">
+        <label class="fld"><span class="sr">Preset</span><select id="presetSel"></select></label>
+        <button class="btn sm primary" data-act="presetUse">Use</button>
+      </div>
+      <div class="fld-2">
+        <label class="fld"><span class="sr">Preset name</span><input id="presetName" placeholder="Save this setup as… (e.g. Weekly)" autocomplete="off" maxlength="60"></label>
+        <button class="btn sm" data-act="presetSave">Save</button>
+      </div>
+      <div class="row-btns"><button class="btn ghost sm" data-act="presetDel" id="presetDel">Delete preset</button></div>
+      <p class="hint">A preset keeps the event name, logo, colors, layout, game, commentators, socials, ticker and screen titles. Players, scores, round and the bracket stay as they are. Save with the same name to update one.</p>
+    </div>
     <div class="sec">
       <div class="sec-head"><h2>Game</h2></div>
       <label class="fld"><span class="sr">Game</span><select id="gameSel"></select></label>

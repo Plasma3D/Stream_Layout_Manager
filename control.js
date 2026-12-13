@@ -700,6 +700,69 @@
   // used by the desktop app's global hotkeys (work while OBS has focus)
   window.SF6Actions = { addScore, swap, resetScores, nextSet, toggle, showTab, run, setAppKeys, toast, pref, setPref };
 
+  // ---------- event presets ----------
+  // what makes up "the event" (not the match): switching a preset never touches players, scores or the bracket
+  const PRESET_KEYS = ['event', 'logo', 'caster1', 'caster2', 'casters', 'castersTitle', 'bracketTitle', 'playcamTitle', 'poolsTitle', 'replayTitle',
+    'social', 'ticker', 'board', 'brk', 'style', 'customLayout', 'game', 'theme'];
+  let presets = [];
+  const presetSel = $('#presetSel');
+  const presetOf = s => Object.fromEntries(PRESET_KEYS.filter(k => s[k] !== undefined).map(k => [k, JSON.parse(JSON.stringify(s[k]))]));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  async function presetApi(method, body, q = '') {
+    const r = await fetch('/api/presets' + q, method === 'GET' ? { cache: 'no-store' } : { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((j && j.error) || 'Error ' + r.status);
+    return j;
+  }
+  // the preset the stream matches right now (layouts compared by id: editing a layout doesn't "unmatch" it)
+  function matching(s) {
+    const val = (d, k) => k === 'customLayout' ? (d.style === 'custom' && d.customLayout ? d.customLayout.id : '') : d[k];
+    return presets.find(p => Object.keys(p.data).every(k => same(val(s, k), val(p.data, k))));
+  }
+  function renderPresets() {
+    const keep = presetSel.value;
+    presetSel.innerHTML = '';
+    if (!presets.length) presetSel.append(new Option('No presets yet: save one below', ''));
+    for (const p of presets) presetSel.append(new Option(p.name, p.id));
+    const m = matching(st);
+    presetSel.value = presets.some(p => p.id === keep) ? keep : m ? m.id : (presets[0]?.id || '');
+    $('#presetNow').textContent = m ? 'On stream: ' + m.name : presets.length ? 'Not saved in a preset' : '';
+    $('#presetNow').classList.toggle('ok', !!m);
+    $('#presetDel').hidden = !presets.length;
+  }
+  async function loadPresets() { try { presets = await presetApi('GET'); } catch { presets = []; } renderPresets(); }
+  presetSel.addEventListener('change', () => { const p = presets.find(x => x.id === presetSel.value); if (p) $('#presetName').value = p.name; });
+  $('#presetName').addEventListener('keydown', e => { if (e.key === 'Enter') ACTIONS.presetSave(); });
+  Object.assign(ACTIONS, {
+    presetUse: () => {
+      const p = presets.find(x => x.id === presetSel.value); if (!p) return toast('Save a preset first');
+      apply();
+      const d = JSON.parse(JSON.stringify(p.data));
+      // a custom layout: use the layout as it is saved now (it may have been edited since)
+      if (d.style === 'custom' && d.customLayout) { const L = layoutList.find(x => x.id === d.customLayout.id); if (L) d.customLayout = L; }
+      // replace whole values (theme, layout…) instead of merging them into the old ones
+      Sync.update({ ...JSON.parse(JSON.stringify(Sync.state)), ...d }, true);
+      toast('Preset on stream: ' + p.name);
+    },
+    presetSave: async () => {
+      const name = $('#presetName').value.trim(); if (!name) { $('#presetName').focus(); return toast('Type a name for the preset'); }
+      apply();
+      const old = presets.find(x => x.name.toLowerCase() === name.toLowerCase());
+      if (old && !confirm(`Update the preset "${old.name}" with the current setup?`)) return;
+      const id = old ? old.id : 'p' + Date.now().toString(36);
+      try { presets = await presetApi('POST', { id, name: old ? old.name : name, data: presetOf(Sync.state) }); presetSel.value = id; renderPresets(); toast(old ? 'Preset updated: ' + name : 'Preset saved: ' + name); }
+      catch (e) { toast(e.message); }
+    },
+    presetDel: async () => {
+      const p = presets.find(x => x.id === presetSel.value); if (!p) return;
+      if (!confirm(`Delete the preset "${p.name}"? The stream doesn't change.`)) return;
+      try { presets = await presetApi('DELETE', null, '?id=' + encodeURIComponent(p.id)); presetSel.value = ''; $('#presetName').value = ''; renderPresets(); toast('Preset deleted'); }
+      catch (e) { toast(e.message); }
+    },
+  });
+  Sync.on(() => renderPresets());
+  loadPresets();
+
   // ---------- start.gg ----------
   const SGG_STATE = { 1: ['Waiting', ''], 2: ['Live', 'live'], 4: ['Ready', ''], 6: ['Called', 'called'], 7: ['Queued', ''] };
   const COUNTRY_ALIAS = {
