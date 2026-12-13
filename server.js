@@ -355,6 +355,27 @@ async function handler(req, res) {
       }
       return send(res, 200, presets);
     }
+    // a replay / highlight OBS just saved: move it to <its folder>/Replays by set/<day event>/<round - players>/
+    // (moved, never deleted; OBS on another PC = the file isn't here, it stays where OBS put it)
+    if (url.pathname === '/api/clip' && req.method === 'POST') {
+      if (!sameOrigin(req)) return send(res, 403, { error: 'Forbidden origin' });
+      const b = JSON.parse((await readBody(req, 1e4)).toString('utf8') || '{}');
+      const src = String(b.path || '');
+      const VIDEO = /\.(mkv|mp4|mov|flv|ts|m4v|webm)$/i;
+      if (!path.isAbsolute(src) || !VIDEO.test(src)) return send(res, 400, { error: 'Not a video file' });
+      let info; try { info = fs.statSync(src); } catch { return send(res, 404, { error: 'The clip is not on this PC' }); }
+      if (!info.isFile()) return send(res, 400, { error: 'Not a video file' });
+      const clean = s => String(s || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 80) || 'Set';
+      const dir = path.join(path.dirname(src), 'Replays by set', ...(Array.isArray(b.folders) ? b.folders : []).slice(0, 2).map(clean));
+      fs.mkdirSync(dir, { recursive: true });
+      const n = fs.readdirSync(dir).filter(f => VIDEO.test(f)).length + 1;
+      const dest = path.join(dir, `${String(n).padStart(2, '0')} ${b.kind === 'highlight' ? 'Highlight' : 'Replay'} - ${path.basename(src)}`);
+      for (let i = 0; ; i++) { // OBS may still hold the file for a moment
+        try { fs.renameSync(src, dest); break; }
+        catch (e) { if (i >= 8 || !/EBUSY|EPERM|EACCES/.test(e.code || '')) return send(res, 500, { error: e.message }); await new Promise(r => setTimeout(r, 250)); }
+      }
+      return send(res, 200, { path: dest });
+    }
     if (url.pathname === '/api/history') {
       if (req.method === 'POST') {
         history.push(cleanSet(JSON.parse((await readBody(req, 1e4)).toString('utf8') || '{}')));

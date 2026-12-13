@@ -203,17 +203,24 @@
     </div>
 
     <div class="sec box" id="rpCard">
-      <div class="sec-head"><h2>Instant replay</h2><span class="hint app-only">P · Ctrl+Alt+P</span></div>
+      <div class="sec-head"><h2>Instant replay</h2><span class="hint app-only">Replay P · Highlight K</span></div>
       <div class="fld-2">
         <label class="fld"><span>Speed</span><select id="rpSpeed"><option value="100">Normal speed</option><option value="75">75 %</option><option value="50">Slow motion (50 %)</option></select></label>
         <button class="btn primary rp-btn" id="rpBtn" type="button" title="Save the last seconds and play them (P, Ctrl+Alt+P). Press again to go back.">⟲ Replay</button>
       </div>
+      <div class="hl-row">
+        <button class="btn sm" id="hlBtn" type="button" title="Save the last seconds for later, the stream stays on the game (K, Ctrl+Alt+K)">★ Save highlight</button>
+        <button class="btn sm" id="hlPlay" type="button" title="Play the saved highlights back to back (Shift+P, Ctrl+Alt+Shift+P). Press again to stop." disabled>▶ Play highlights</button>
+        <span class="hint" id="hlCount"></span>
+      </div>
+      <label class="switch"><input type="checkbox" id="hlAuto"><i></i><span>Play the highlights when the set ends</span></label>
       <div class="g2">
         <label class="fld"><span>Replay scene</span><select id="rpScene"><option value="">Pick scene…</option></select></label>
         <label class="fld"><span>Clip source</span><select id="rpInput"><option value="">Connect to pick…</option></select></label>
       </div>
       <button class="btn ghost sm" id="rpSetup" type="button">Set up the replay scene for me</button>
-      <p class="hint">Saves the last seconds from OBS's <b>Replay Buffer</b>, plays them on the replay scene, then switches back by itself. Turn the buffer on once in OBS: <b>Settings → Output → Replay Buffer</b> (20 s is good). <b>Set up</b> adds an <i>Instant Replay</i> scene with the clip and the replay screen.</p>
+      <p class="hint">Saves the last seconds from OBS's <b>Replay Buffer</b>, plays them on the replay scene, then switches back by itself. Turn the buffer on once in OBS: <b>Settings → Output → Replay Buffer</b> (20 s is good). <b>Set up</b> adds an <i>Instant Replay</i> scene with the clip and the replay screen.
+        <b>Save highlight</b> keeps a moment for later without leaving the game. Every clip is moved to <i>Replays by set</i> (in OBS's recording folder), one folder per set, and never deleted.</p>
     </div>
 
     <div class="sec box" id="autoCard">

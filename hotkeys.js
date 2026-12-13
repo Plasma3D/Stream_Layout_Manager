@@ -13,6 +13,8 @@
     { id: 'next', label: 'Next set', app: 'KeyN', global: 'CommandOrControl+Alt+N' },
     { id: 'board', label: 'Show / hide scoreboard', app: 'KeyH', global: 'CommandOrControl+Alt+H' },
     { id: 'replay', label: 'Instant replay', app: 'KeyP', global: 'CommandOrControl+Alt+P' },
+    { id: 'hlSave', label: 'Save highlight (plays later)', app: 'KeyK', global: 'CommandOrControl+Alt+K' },
+    { id: 'hlPlay', label: 'Play saved highlights', app: 'Shift+KeyP', global: 'CommandOrControl+Alt+Shift+P' },
     { id: 'transition', label: 'Play logo transition', app: '', global: 'CommandOrControl+Alt+T' },
   ];
   for (let n = 1; n <= 8; n++) ACTIONS.push({ id: 'scene' + n, label: 'OBS scene ' + n, app: '', global: 'CommandOrControl+Alt+F' + n });

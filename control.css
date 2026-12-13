@@ -390,3 +390,7 @@ body.sv-on .tabs { grid-row: 3; } body.sv-on .panels { grid-row: 4; } body.sv-on
 .url-extra { display: contents; }
 .obs-urls > div.layout-off { display: none; }
 .res-fld { max-width: 260px; margin-bottom: 10px; }
+/* highlights: saved now, played later */
+.hl-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 6px; }
+#hlPlay.live { background: #ff1f3d; border-color: #ff1f3d; color: #fff; }
+#hlBtn.busy, #hlPlay.busy { opacity: .6; pointer-events: none; }

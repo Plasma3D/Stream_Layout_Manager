@@ -403,6 +403,7 @@
     const gf = /GRAND/i.test(st.round);
     update({ p1: { score: 0, ...(gf ? {} : { tag: '' }) }, p2: { score: 0, ...(gf ? {} : { tag: '' }) } });
     toast('Ready for the next set');
+    window.SF6Actions.highlightsNextSet && window.SF6Actions.highlightsNextSet();
   }
   function swap() {
     apply();
@@ -581,6 +582,8 @@
       case 'next': return nextSet();
       case 'board': return toggle('board.show');
       case 'replay': return A.replay && A.replay();
+      case 'hlSave': return A.saveHighlight && A.saveHighlight();
+      case 'hlPlay': return A.playHighlights && A.playHighlights();
       case 'transition': return A.transition && A.transition();
     }
   }

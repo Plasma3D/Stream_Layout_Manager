@@ -270,6 +270,22 @@ Saves the last seconds of your stream from OBS and plays them on a **REPLAY** sc
 
 **Speed:** normal, 75 % or slow motion (50 %, shows a **SLOW MO** tag). The title is in *Event tab → Replay title*.
 
+**Highlights (play later):** a big moment mid-game, but you don't want to leave the action?
+- Press **★ Save highlight** (`K` in the app, `Ctrl+Alt+K` anywhere). The last seconds are saved and the stream stays on the game.
+- **▶ Play highlights** (`Shift+P`, `Ctrl+Alt+Shift+P`) plays every saved highlight back to back on the replay scene, then goes back. Press again to stop.
+- Turn on **Play the highlights when the set ends**: when a player reaches the winning score they play by themselves 3 seconds later (an undone point cancels it). With auto switch on, OBS goes to the break scene after them.
+- The list empties once played, and at **Next set**.
+
+**Every clip is kept, sorted by set.** Each replay and highlight is moved into a folder per set, next to where OBS saves it, and never deleted:
+
+```
+<OBS recording folder>\Replays by set\2026-12-13 FIGHT NIGHT\WINNERS FINAL - Kalas vs Volt\
+    01 Highlight - Replay 2026-12-13 14-00-01.mkv
+    02 Replay - Replay 2026-12-13 14-00-02.mkv
+```
+
+The folder name comes from the tournament name, round and players on stream when the clip is saved. If OBS runs on another PC, the clips stay where OBS saves them.
+
 ### Logo transition
 
 Colour bands sweep across, your tour logo (or its initials) and event name pop in, and the scene changes while the screen is covered.
