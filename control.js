@@ -729,9 +729,20 @@
     };
   }
   let sggSets = [], sggTimer = 0;
-  function sggShow(connected, user) {
-    $('#sggConnect').hidden = connected; $('#sggMain').hidden = !connected;
-    const s = $('#sggStatus'); s.textContent = connected ? `Connected as ${user}` : 'Not connected'; s.classList.toggle('ok', connected);
+  // start.gg and Challonge: either one (or both) connected opens the event tools
+  const conn = { sgg: false, user: '', cg: false, more: false };
+  const srcName = () => (/^cg:/.test(st.sgg?.eventId || '') ? 'Challonge' : 'start.gg');
+  function sggShow(o) {
+    Object.assign(conn, o || {});
+    const any = conn.sgg || conn.cg;
+    $('#sggMain').hidden = !any;
+    $('#sggConnect').hidden = (conn.sgg && conn.cg) || (any && !conn.more);
+    $('#sggTokBox').hidden = conn.sgg; $('#cgKeyBox').hidden = conn.cg;
+    $('#sggOther').hidden = conn.sgg && conn.cg; $('#sggOther').textContent = conn.sgg ? 'Connect Challonge' : 'Connect start.gg';
+    $('#sggDisc').hidden = !conn.sgg; $('#cgDisc').hidden = !conn.cg;
+    const s = $('#sggStatus');
+    s.textContent = !any ? 'Not connected' : [conn.sgg && `start.gg: ${conn.user}`, conn.cg && 'Challonge ✓'].filter(Boolean).join(' · ');
+    s.classList.toggle('ok', any);
   }
   function renderSggEvent() {
     const g = st.sgg || {};
@@ -779,7 +790,7 @@
   async function sggRefresh(quiet) {
     const id = st.sgg?.eventId; if (!id) return;
     try { sggSets = await sgg('sets?eventId=' + encodeURIComponent(id)); renderSggSets(); if (!quiet) toast(`${sggSets.length} open sets`); }
-    catch (e) { if (!quiet) toast('start.gg: ' + e.message); }
+    catch (e) { if (!quiet) toast(srcName() + ': ' + e.message); }
   }
   function sggChooseEvent(data, ev) {
     update({ sgg: { eventId: ev.id, event: ev.name, tournament: data.tournament, logo: data.logo || '' } });
@@ -789,13 +800,23 @@
   Object.assign(ACTIONS, {
     sggConnect: async () => {
       const t = $('#sggToken').value.trim(); if (!t) return toast('Paste your token first');
-      try { const r = await sgg('token', { token: t }); $('#sggToken').value = ''; sggShow(true, r.user); toast('start.gg connected'); renderSggEvent(); sggRefresh(true); }
+      try { const r = await sgg('token', { token: t }); $('#sggToken').value = ''; sggShow({ sgg: true, user: r.user, more: false }); toast('start.gg connected'); renderSggEvent(); sggRefresh(true); }
       catch (e) { toast(e.message); }
     },
     sggDisconnect: async () => {
       if (!confirm('Disconnect start.gg and forget the token on this PC?')) return;
-      await sgg('token', { token: '' }).catch(() => { }); sggShow(false); sggSets = []; renderSggSets();
+      await sgg('token', { token: '' }).catch(() => { }); sggShow({ sgg: false }); if (srcName() === 'start.gg') { sggSets = []; renderSggSets(); }
     },
+    cgConnect: async () => {
+      const k = $('#cgKey').value.trim(); if (!k) return toast('Paste your Challonge API key first');
+      try { await sgg('challonge-key', { key: k }); $('#cgKey').value = ''; sggShow({ cg: true, more: false }); toast('Challonge connected: paste a challonge.com link and Load'); renderSggEvent(); sggRefresh(true); }
+      catch (e) { toast(e.message); }
+    },
+    cgDisconnect: async () => {
+      if (!confirm('Disconnect Challonge and forget the API key on this PC?')) return;
+      await sgg('challonge-key', { key: '' }).catch(() => { }); sggShow({ cg: false }); if (srcName() === 'Challonge') { sggSets = []; renderSggSets(); }
+    },
+    sggOther: () => { sggShow({ more: !conn.more }); },
     sggLookup: async () => {
       try {
         const data = await sgg('lookup', { url: $('#sggUrl').value, game: Sync.state.game || 'sf6' });
@@ -817,7 +838,7 @@
         const list = await sgg('entrants?eventId=' + encodeURIComponent(st.sgg.eventId));
         for (const p of list) profiles[p.name.toLowerCase()] = sggProfile(p);
         saveProfiles(); toast(`Imported ${list.length} players into Saved players`);
-      } catch (e) { toast('start.gg: ' + e.message); }
+      } catch (e) { toast(srcName() + ': ' + e.message); }
     },
     sggBrand: () => {
       if (!st.sgg?.tournament) return toast('Load an event first');
@@ -828,9 +849,10 @@
   $('#sggFilter').addEventListener('input', renderSggSets);
   $('#sggUrl').addEventListener('keydown', e => { if (e.key === 'Enter') ACTIONS.sggLookup(); });
   $('#sggToken').addEventListener('keydown', e => { if (e.key === 'Enter') ACTIONS.sggConnect(); });
+  $('#cgKey').addEventListener('keydown', e => { if (e.key === 'Enter') ACTIONS.cgConnect(); });
   if (Sync.serverMode) {
-    sgg('status').then(r => { sggShow(r.connected, r.user); renderSggEvent(); if (r.connected) sggRefresh(true); })
-      .catch(() => sggShow(false));
+    sgg('status').then(r => { const cg = !!(r.challonge && r.challonge.connected); sggShow({ sgg: !!r.connected, user: r.user, cg }); renderSggEvent(); if (r.connected || cg) sggRefresh(true); })
+      .catch(() => sggShow({ sgg: false, cg: false }));
     sggTimer = setInterval(() => { if (!$('#sggMain').hidden && !document.hidden) sggRefresh(true); }, 30000);
   } else {
     $('#sggStatus').textContent = 'Needs the desktop app';

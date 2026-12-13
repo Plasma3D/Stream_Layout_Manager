@@ -431,7 +431,7 @@
     BK.key = key;
     if (same && BK.data) return drawBracket(BK.data, st); // only the players on stream changed
     clearTimeout(BK.timer);
-    if (!ev) { BK.data = null; return bkMsg('Load your start.gg event in the panel (Match tab → Bracket) to show it here'); }
+    if (!ev) { BK.data = null; return bkMsg('Load your start.gg or Challonge event in the panel (Match tab → Bracket) to show it here'); }
     loadBracket(ev, g);
   }
   async function loadBracket(ev, g) {
@@ -439,7 +439,7 @@
     try {
       const r = await fetch(`/api/startgg/bracket?eventId=${encodeURIComponent(ev)}&groupId=${encodeURIComponent(g)}`);
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || 'start.gg error ' + r.status);
+      if (!r.ok) throw new Error(j.error || 'Bracket error ' + r.status);
       if (bkId(BK.key) !== ev + '|' + g) return; // changed meanwhile
       BK.data = j; drawBracket(j, Sync.state);
     } catch (e) { if (!BK.data) bkMsg(e.message); }
@@ -460,11 +460,58 @@
     for (const x of rounds) x.sets.sort((a, b) => a.identifier.length - b.identifier.length || a.identifier.localeCompare(b.identifier));
     return rounds;
   }
+  function bkCard(s, onStream) {
+    const names = s.p.map(p => p.name.toLowerCase()).sort().join('|');
+    const stream = s.state !== 3 && s.p.every(p => p.name) && names === onStream;
+    const card = mk('div', 'bk-set' + (s.state === 2 || stream ? ' live' : '') + (stream ? ' stream' : ''));
+    const done = s.state === 3 && s.p.some(q => q.win);
+    for (const p of s.p) {
+      const row = mk('div', 'bk-p' + (done ? (p.win ? ' win' : ' lose') : ''));
+      row.append(mk('span', 'bk-n' + (p.name ? '' : ' tbd'), p.name || 'TBD'));
+      const sc = p.score == null ? '' : p.score < 0 ? 'DQ' : String(p.score);
+      row.append(mk('span', 'bk-s', sc));
+      card.append(row);
+    }
+    return card;
+  }
+  // round robin / Swiss (Challonge): the table, and this round's sets next to it
+  function drawStandings(j, onStream) {
+    const tbl = $('.bk-tbl', bkMain); tbl.innerHTML = '';
+    const head = mk('div', 'bk-tr bk-th');
+    for (const [c, t] of [['bk-rk', '#'], ['bk-tn', 'PLAYER'], ['bk-tc', 'W'], ['bk-tc', 'L'], ['bk-tc', '+/-']]) head.append(mk('span', c, t));
+    tbl.append(head);
+    const live = new Set(j.sets.filter(s => s.state === 2).flatMap(s => s.p.map(p => p.name.toLowerCase())));
+    const stream = new Set(onStream.split('|').filter(Boolean));
+    j.standings.slice(0, 16).forEach((r, i) => {
+      const k = r.name.toLowerCase();
+      const row = mk('div', 'bk-tr' + (stream.has(k) && stream.size === 2 ? ' stream' : live.has(k) ? ' live' : ''));
+      const d = r.gw - r.gl;
+      row.append(mk('span', 'bk-rk', String(i + 1)), mk('span', 'bk-tn', r.name), mk('span', 'bk-tc', String(r.w)), mk('span', 'bk-tc', String(r.l)), mk('span', 'bk-tc', (d > 0 ? '+' : '') + d));
+      tbl.append(row);
+    });
+    tbl.style.setProperty('--rows', Math.max(8, Math.min(16, j.standings.length + 1)));
+    // the round being played: the first one with an unfinished set (else the last)
+    const rounds = [...new Set(j.sets.map(s => Math.abs(s.round)))].sort((a, b) => a - b);
+    const cur = rounds.find(r => j.sets.some(s => Math.abs(s.round) === r && s.state !== 3)) ?? rounds[rounds.length - 1];
+    const now = $('.bk-now', bkMain); now.innerHTML = '';
+    const list = j.sets.filter(s => Math.abs(s.round) === cur && s.p.some(p => p.name)).slice(0, 8);
+    now.append(mk('div', 'bk-rt', cur ? 'ROUND ' + cur : ''));
+    const box = mk('div', 'bk-sets'); for (const s of list) box.append(bkCard(s, onStream)); now.append(box);
+    const h = box.clientHeight || 600;
+    now.style.setProperty('--cardH', Math.round(Math.max(40, Math.min(78, h / Math.max(list.length, 4) - 14))) + 'px');
+  }
   function drawBracket(j, st) {
     bkMain.classList.remove('msg');
     const title = j.group?.name || '';
     if (title !== BK.title) { BK.title = title; setText(roundText, title || st.round || '', { animate: BK.built }); }
     const onStream = [st.p1?.name, st.p2?.name].map(n => String(n || '').trim().toLowerCase()).sort().join('|');
+    bkMain.classList.toggle('rr', !!j.standings);
+    if (j.standings) {
+      if (!j.standings.length) return bkMsg('No players in this group yet');
+      drawStandings(j, onStream);
+      if (!BK.built) { BK.built = true; if (performance.now() - introAt > 2500) bracketIntro(0); }
+      return;
+    }
     const sides = [[$('.bk-w', bkMain), bkRounds(j.sets, 1)], [$('.bk-l', bkMain), bkRounds(j.sets, -1)]];
     bkMain.classList.toggle('single', !sides[1][1].length);
     if (!sides[0][1].length && !sides[1][1].length) return bkMsg('No sets in this bracket yet');
@@ -477,20 +524,7 @@
         const col = mk('div', 'bk-col');
         col.append(mk('div', 'bk-rt', x.sets[0].roundText || ''));
         const list = mk('div', 'bk-sets');
-        for (const s of x.sets) {
-          const names = s.p.map(p => p.name.toLowerCase()).sort().join('|');
-          const stream = s.state !== 3 && s.p.every(p => p.name) && names === onStream;
-          const card = mk('div', 'bk-set' + (s.state === 2 || stream ? ' live' : '') + (stream ? ' stream' : ''));
-          const done = s.state === 3 && s.p.some(q => q.win);
-          for (const p of s.p) {
-            const row = mk('div', 'bk-p' + (done ? (p.win ? ' win' : ' lose') : ''));
-            row.append(mk('span', 'bk-n' + (p.name ? '' : ' tbd'), p.name || 'TBD'));
-            const sc = p.score == null ? '' : p.score < 0 ? 'DQ' : String(p.score);
-            row.append(mk('span', 'bk-s', sc));
-            card.append(row);
-          }
-          list.append(card);
-        }
+        for (const s of x.sets) list.append(bkCard(s, onStream));
         col.append(list); cols.append(col);
       }
       // card height from the real column height: the busiest round fills it
@@ -514,7 +548,7 @@
     PL.key = key;
     if (same && PL.data) return drawPools(PL.data, st);
     clearTimeout(PL.timer);
-    if (!ev) { PL.data = null; return bkMsg('Load your start.gg event in the panel (Match tab → Bracket) to show it here'); }
+    if (!ev) { PL.data = null; return bkMsg('Load your start.gg or Challonge event in the panel (Match tab → Bracket) to show it here'); }
     loadPools(ev, ph);
   }
   async function loadPools(ev, ph) {
@@ -522,7 +556,7 @@
     try {
       const r = await fetch(`/api/startgg/pools?eventId=${encodeURIComponent(ev)}&phaseId=${encodeURIComponent(ph)}`);
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || 'start.gg error ' + r.status);
+      if (!r.ok) throw new Error(j.error || 'Bracket error ' + r.status);
       if (bkId(PL.key) !== ev + '|' + ph) return;
       PL.data = j; drawPools(j, Sync.state);
     } catch (e) { if (!PL.data) bkMsg(e.message); }
@@ -580,7 +614,7 @@
     $$('.pl-card', bkMain).forEach((c, i) => A(c, [{ transform: 'translateY(40px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 550, delay: delay + 450 + i * 60, easing: E.out }));
   }
   function bracketIntro(delay) {
-    $$('.bk-col', bkMain).forEach((c, i) => A(c, [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: delay + 500 + i * 90, easing: E.out }));
+    $$('.bk-col, .bk-tbl', bkMain).forEach((c, i) => A(c, [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: delay + 500 + i * 90, easing: E.out }));
     $$('.bk-label', bkMain).forEach((c, i) => A(c, [{ transform: 'translateX(-60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: delay + 400 + i * 200, easing: E.back }));
   }
 

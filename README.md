@@ -17,14 +17,14 @@ Get the latest version from **[Releases](https://github.com/Plasma3D/Stream_Layo
 - **In-game HUD**: names, teams, flags, score, round and BO, **MATCH PT**, event, commentators and socials. Fits each game's own HUD.
 - **Break / versus**: both players with photos, score, up next and "after that", a scrolling ticker.
 - **Commentary** and **Play cam**: a big camera frame with the commentators or both players under it.
-- **Bracket**: live start.gg bracket, winners and losers side, the set on stream marked.
+- **Bracket**: live start.gg or Challonge bracket, winners and losers side, the set on stream marked.
 - **Pools**: every pool of a phase on one screen, plus a fixed screen per phase and per pool for big events.
 - **Instant replay**: one key saves the last seconds from OBS, plays them (normal or slow motion) in a REPLAY frame, then goes back.
 - **Logo transition**: colour bands and your logo sweep across while OBS changes scene.
 
 **Run the show from one place**
 - 4 styles, switched live: **Neon**, **16-bit**, **Pro**, **Skate**. Any colours.
-- **start.gg**: load a set and both players, the round and BO fill in. Import all entrants.
+- **start.gg and Challonge**: paste a tournament link, load a set and both players and the round fill in. Import all entrants.
 - **Auto score** (SF6, Beta): reads the game's HUD from OBS and adds games to the score by itself.
 - **Custom layouts**: a layout editor to move and resize the built-in parts and add your own pictures, text, shapes and scores, for any game.
 - **OBS control**: scene buttons, global hotkeys (`Ctrl+Alt+…`, changeable in Settings), auto switch (Beta) to the break screen when a set ends.
@@ -287,6 +287,23 @@ Run Auto score on one device only (PC or phone), or games get counted twice.
 5. **Import all players** adds every entrant to *Saved players*. **Use tournament name + logo** brands the overlay.
 
 Scores are not reported back to start.gg; report results there as usual.
+
+## Challonge
+
+Paste a challonge.com link straight into the same box: nothing to convert or export.
+
+1. On Challonge, open **Settings → Developer API** (https://challonge.com/settings/developer) and copy your API key.
+2. In the app's **Bracket · start.gg / Challonge** card (*Match tab*), paste it under **Challonge API key** and click **Connect**. It is saved only on this PC (`challonge.json`). Already connected to start.gg? Use **More bracket tools → Connect Challonge**.
+3. Paste the tournament link (`challonge.com/my_weekly`, `myorg.challonge.com/my_weekly` or a language link like `challonge.com/es/my_weekly`) and click **Load**.
+4. Everything works as with start.gg: the open sets (Load, After that), **Import all players**, **Use tournament name**, the **Bracket** screen and the **Pools** screen.
+5. Every Challonge format works:
+   - **Double elimination**: Winners / Losers rounds, Grand Final and Grand Final Reset.
+   - **Single elimination**: the match for 3rd place gets its own column.
+   - **Round robin and Swiss**: the Bracket screen shows a standings table (wins, losses, game difference) with this round's sets next to it.
+   - **Two stages** (groups, then a bracket): each group in any of the formats above. On the Pools screen, who goes through is the top 2 of a round-robin group, the two finalists of a single-elimination group, and everyone with fewer than 2 losses in a double-elimination group.
+   - **Free for all** is not supported (it has no 1-vs-1 sets).
+
+Challonge has no best-of, flag or pronoun fields: the app keeps what you saved for each player. A name written `TEAM | Tag` gives the team. Scores are not reported back to Challonge.
 
 ## For developers
 

@@ -103,18 +103,28 @@
     </div>
 
     <div class="sec" id="sggCard">
-      <div class="sec-head"><h2>Bracket · start.gg</h2><span class="sgg-status hint" id="sggStatus">Checking…</span></div>
+      <div class="sec-head"><h2>Bracket · start.gg / Challonge</h2><span class="sgg-status hint" id="sggStatus">Checking…</span></div>
       <div id="sggConnect" hidden>
-        <label class="fld"><span>API token</span><input type="password" id="sggToken" placeholder="Paste your start.gg token" autocomplete="off"></label>
+        <div id="sggTokBox">
+        <label class="fld"><span>start.gg API token</span><input type="password" id="sggToken" placeholder="Paste your start.gg token" autocomplete="off"></label>
         <div class="row-btns">
           <button class="btn sm primary" data-act="sggConnect">Connect</button>
           <a class="btn ghost sm" href="https://start.gg/admin/profile/developer" target="_blank" rel="noopener">Get a token ↗</a>
         </div>
         <p class="hint">start.gg: profile picture → <b>Developer Settings</b> → <b>Create new token</b>. It stays on this PC.</p>
+        </div>
+        <div id="cgKeyBox">
+        <label class="fld"><span>Challonge API key</span><input type="password" id="cgKey" placeholder="Paste your Challonge API key" autocomplete="off"></label>
+        <div class="row-btns">
+          <button class="btn sm primary" data-act="cgConnect">Connect</button>
+          <a class="btn ghost sm" href="https://challonge.com/settings/developer" target="_blank" rel="noopener">Get a key ↗</a>
+        </div>
+        <p class="hint">Challonge: <b>Settings → Developer API</b> → copy the key. It stays on this PC. Connect one site or both.</p>
+        </div>
       </div>
       <div id="sggMain" hidden>
         <div class="fld-2">
-          <label class="fld"><span class="sr">Tournament or event link</span><input id="sggUrl" placeholder="start.gg tournament or event link" autocomplete="off"></label>
+          <label class="fld"><span class="sr">Tournament or event link</span><input id="sggUrl" placeholder="start.gg or Challonge tournament link" autocomplete="off"></label>
           <button class="btn sm" data-act="sggLookup">Load</button>
         </div>
         <div class="chips" id="sggEvents"></div>
@@ -122,12 +132,14 @@
         <div class="fld"><input id="sggFilter" placeholder="Filter sets: player, round or stream…" autocomplete="off" aria-label="Filter sets"></div>
         <div class="plist sgg-sets" id="sggSets"></div>
         <details class="more">
-          <summary>More start.gg tools</summary>
+          <summary>More bracket tools</summary>
           <div class="row-btns wrap">
             <button class="btn ghost sm" data-act="sggRefresh">⟳ Refresh sets</button>
             <button class="btn ghost sm" data-act="sggImport">Import all players</button>
             <button class="btn ghost sm" data-act="sggBrand">Use tournament name + logo</button>
-            <button class="btn ghost sm sgg-disc" data-act="sggDisconnect">Disconnect</button>
+            <button class="btn ghost sm" data-act="sggOther" id="sggOther">Connect Challonge</button>
+            <button class="btn ghost sm sgg-disc" data-act="sggDisconnect" id="sggDisc">Disconnect start.gg</button>
+            <button class="btn ghost sm sgg-disc" data-act="cgDisconnect" id="cgDisc">Disconnect Challonge</button>
           </div>
         </details>
       </div>
@@ -312,8 +324,8 @@
       <label class="fld"><span>Play cam title</span><input data-k="playcamTitle" placeholder="PLAYER CAM"></label>
       <label class="fld"><span>Replay title</span><input data-k="replayTitle" placeholder="INSTANT REPLAY"></label>
       <label class="fld needs-pools"><span>Pools title</span><input data-k="poolsTitle" placeholder="POOLS"></label>
-      <label class="fld"><span>Bracket to show</span><select id="bkGroup"><option value="">Load a start.gg event first</option></select></label>
-      <p class="hint">The bracket screen shows your start.gg event live (it updates every 20 s). The set on stream is marked <b>On stream</b>.
+      <label class="fld"><span>Bracket to show</span><select id="bkGroup"><option value="">Load a start.gg or Challonge event first</option></select></label>
+      <p class="hint">The bracket screen shows your start.gg or Challonge event live (it updates every 20 s). The set on stream is marked <b>On stream</b>.
         <span class="needs-pools">The pools screen shows every pool of a phase: progress, live and next sets, and who got out.</span></p>
       <div class="bk-screens" id="bkScreens" hidden>
         <span class="bk-screens-h">A screen for each phase and pool</span>

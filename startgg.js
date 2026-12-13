@@ -231,5 +231,5 @@ module.exports = function createStartgg(dataDir) {
     return v;
   }
 
-  return { connect, status, lookup, sets, entrants, bracket, pools, parseSlug, get connected() { return !!token; } };
+  return { connect, status, lookup, sets, entrants, bracket, pools, parseSlug, summary, get connected() { return !!token; } };
 };

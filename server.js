@@ -21,6 +21,7 @@ const MIME = {
   '.webm': 'video/webm', '.mp4': 'video/mp4',
 };
 const startgg = require('./startgg.js')(DATA_DIR);
+const challonge = require('./challonge.js')(DATA_DIR, startgg.summary);
 
 // set history: one entry per finished set (Next set), newest last
 const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
@@ -286,14 +287,19 @@ async function handler(req, res) {
       if (!sameOrigin(req)) return send(res, 403, { error: 'Forbidden origin' });
       const route = url.pathname.slice('/api/startgg/'.length);
       const body = req.method === 'POST' ? JSON.parse((await readBody(req, 1e5)).toString('utf8') || '{}') : {};
-      const eventId = String(url.searchParams.get('eventId') || '').replace(/\D/g, '');
-      if (route === 'status') return send(res, 200, await startgg.status());
+      // start.gg event ids are numbers, Challonge ones "cg:<tournament>": same routes, same answers
+      const rawId = String(url.searchParams.get('eventId') || '');
+      const isCg = /^cg:/.test(rawId);
+      const eventId = isCg ? 'cg:' + rawId.slice(3).replace(/[^a-zA-Z0-9_-]/g, '') : rawId.replace(/\D/g, '');
+      const src = isCg ? challonge : startgg;
+      if (route === 'status') { const [a, b] = await Promise.all([startgg.status(), challonge.status()]); return send(res, 200, { ...a, challonge: b }); }
       if (route === 'token' && req.method === 'POST') return send(res, 200, await startgg.connect(body.token));
-      if (route === 'lookup' && req.method === 'POST') return send(res, 200, await startgg.lookup(body.url, body.game));
-      if (route === 'sets' && eventId) return send(res, 200, await startgg.sets(eventId));
-      if (route === 'entrants' && eventId) return send(res, 200, await startgg.entrants(eventId));
-      if (route === 'bracket' && eventId) return send(res, 200, await startgg.bracket(eventId, url.searchParams.get('groupId') || ''));
-      if (route === 'pools' && eventId) return send(res, 200, await startgg.pools(eventId, url.searchParams.get('phaseId') || ''));
+      if (route === 'challonge-key' && req.method === 'POST') return send(res, 200, await challonge.connect(body.key));
+      if (route === 'lookup' && req.method === 'POST') return send(res, 200, challonge.isUrl(body.url) ? await challonge.lookup(body.url) : await startgg.lookup(body.url, body.game));
+      if (route === 'sets' && eventId) return send(res, 200, await src.sets(eventId));
+      if (route === 'entrants' && eventId) return send(res, 200, await src.entrants(eventId));
+      if (route === 'bracket' && eventId) return send(res, 200, await src.bracket(eventId, url.searchParams.get('groupId') || ''));
+      if (route === 'pools' && eventId) return send(res, 200, await src.pools(eventId, url.searchParams.get('phaseId') || ''));
       return send(res, 404, { error: 'Unknown start.gg action' });
     }
     if (req.method === 'POST' && !sameOrigin(req)) return send(res, 403, { error: 'Forbidden origin' });

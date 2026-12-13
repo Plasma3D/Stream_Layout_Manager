@@ -376,6 +376,23 @@ body.scene-bracket .bg { -webkit-mask-image: none; mask-image: none; }
 .bk-main.msg .bk-msg { display: block; }
 .bk-main.msg .bk-sec { display: none; }
 
+/* round robin / Swiss (Challonge): standings table + this round's sets */
+.bk-rr { display: none; }
+.bk-main.rr .bk-sec { display: none; }
+.bk-main.rr:not(.msg) .bk-rr { flex: 1; min-height: 0; display: flex; gap: 40px; }
+.bk-tbl { flex: 1.5; min-width: 0; display: grid; grid-template-rows: repeat(var(--rows, 9), minmax(0, 1fr)); gap: 6px; align-content: start; max-height: 100%; }
+.bk-tr { display: grid; grid-template-columns: 70px 1fr 90px 90px 110px; align-items: center; min-height: 0; background: var(--bk-card, linear-gradient(180deg, #1d1d2c, #0d0d15));
+  border-left: 3px solid var(--bk-edge, rgba(255,255,255,.18)); box-shadow: 0 6px 16px rgba(0,0,0,.4); font-family: var(--bk-font, inherit); font-weight: 800; font-size: 26px; text-transform: uppercase; color: #fff; }
+.bk-tr > span { padding: 0 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-th { background: none; box-shadow: none; border-left-color: transparent; font-size: 17px; letter-spacing: 2px; color: var(--accent); }
+.bk-rk { text-align: center; color: rgba(255,255,255,.6); }
+.bk-tr:not(.bk-th):nth-child(-n+3) .bk-rk { color: var(--accent); }
+.bk-tc { text-align: center; }
+.bk-tr .bk-tc:nth-child(3) { color: var(--accent); }
+.bk-tr.live { --bk-edge: var(--accent); }
+.bk-tr.stream { --bk-edge: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 0 24px rgba(var(--accrgb), .45); }
+.bk-now { flex: 1; max-width: 520px; }
+
 /* ---------- pools screen (?scene=pools): a card per pool ---------- */
 .pl-grid { display: none; }
 body.scene-pools .bk-sec { display: none; }
