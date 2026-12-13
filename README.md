@@ -30,6 +30,7 @@ Get the latest version from **[Releases](https://github.com/Plasma3D/Stream_Layo
 - **OBS control**: scene buttons, global hotkeys (`Ctrl+Alt+…`, changeable in Settings), auto switch (Beta) to the break screen when a set ends.
 - **Stream view**: see OBS's live output (smooth, through OBS Virtual Camera) and your Twitch / YouTube / Kick chat next to the panel.
 - **Phone remote**: the full panel on your phone, protected by a PIN.
+- **Move to another PC**: export every setting, layout, player and upload to one .zip and import it on the new PC (logins stay out).
 - **Event presets**: save the whole event setup (name, logo, colours, layout, commentators, ticker) as "Weekly", "Monthly"… and switch with one click.
 - **Saved players**: every player's team, country, pronouns, logo and photo are remembered.
 - **Auto-update**: the app tells you when a new version is out and updates itself in one click.
@@ -107,6 +108,10 @@ Saved players, logos and settings are kept. **Later** hides the bar until the ne
 - **Match & OBS:** ask before **Reset** / **Next set** (on: press twice within 3 s; Next set only asks while the set isn't finished), a short sound when Auto score adds a point, connect to OBS when the app opens. All on by default.
 - **Shortcuts:** click a key, then press the new one, to change any hotkey below (Esc cancels, Backspace removes it).
 - **Updates:** automatic checks on/off, **Check now**.
+- **Move to another PC:** **Export all settings** saves one `.zip`. On the other PC, install the app, then **Import settings…** and pick that file. The app reloads with everything as it was.
+  - **In the zip:** the overlay (names, colours, logo, style, titles, ticker), custom layouts, event presets, saved players, every upload (logos, photos, fonts, videos), set history, the OBS tab (scenes, replay and highlight settings, auto switch), Program and chat view, shortcuts, window layout presets, panel size and update settings.
+  - **Not in the zip:** logins (start.gg token, Challonge API key, phone remote PIN, OBS password, chat sign-ins) and this PC's window position. Sign in again on the other PC; an import keeps the logins that PC already has.
+  - Import replaces the settings on that PC. Export there first if you want to keep them.
 
 ## OBS setup (one time)
 
@@ -272,8 +277,18 @@ Saves the last seconds of your stream from OBS and plays them on a **REPLAY** sc
 
 **Highlights (play later):** a big moment mid-game, but you don't want to leave the action?
 - Press **★ Save highlight** (`K` in the app, `Ctrl+Alt+K` anywhere). The last seconds are saved and the stream stays on the game.
-- **▶ Play highlights** (`Shift+P`, `Ctrl+Alt+Shift+P`) plays every saved highlight back to back on the replay scene, then goes back. Press again to stop.
-- Turn on **Play the highlights when the set ends**: when a player reaches the winning score they play by themselves 3 seconds later (an undone point cancels it). With auto switch on, OBS goes to the break scene after them.
+- **▶ Highlights** opens the **review** before they go on stream:
+  - **Preview** each clip (it loops between its in and out points).
+  - **Trim:** drag the two handles on the bar; **Whole clip** undoes it. The file isn't cut: playback jumps to the in point and moves on at the out point.
+  - **Speed per clip:** Speed above, Normal, 75 % or Slow mo.
+  - **Caption** (optional): shown on the REPLAY screen while that clip plays, e.g. "KALAS SUPER!".
+  - **Reorder** by dragging ≡, **✕** takes a clip out of the list (its file stays in the set's folder).
+  - Edits are a draft: **Apply** keeps them, **Discard** drops them. ✕ or Esc with unapplied changes asks you to pick one.
+  - **▶ Play on stream** plays them in that order, then goes back. Press **■ Stop highlights** to stop early. It applies your edits first.
+  - If the set ends while the review is open, your edits on screen are applied and play. The hotkey plays the last applied version and drops unapplied edits.
+- The hotkey (`Shift+P`, `Ctrl+Alt+Shift+P`) skips the review and plays them straight away, with your edits.
+- Preview needs OBS on this PC. MP4 or Hybrid MP4 (*OBS → Settings → Output → Recording Format*) previews best; a clip that can't be previewed still plays in OBS.
+- Turn on **Play the highlights when the set ends**: when a player reaches the winning score they play by themselves 3 seconds later, with the edits you made in the review (an undone point cancels it). With auto switch on, OBS goes to the break scene after them.
 - The list empties once played, and at **Next set**.
 
 **Every clip is kept, sorted by set.** Each replay and highlight is moved into a folder per set, next to where OBS saves it, and never deleted:

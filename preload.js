@@ -20,4 +20,7 @@ contextBridge.exposeInMainWorld('sf6app', {
   applyPreset: name => ipcRenderer.invoke('sf6:preset-apply', name),
   deletePreset: name => ipcRenderer.invoke('sf6:preset-delete', name),
   startupView: () => ipcRenderer.invoke('sf6:startup-view'),
+  // settings backup
+  backupGet: () => ipcRenderer.invoke('sf6:backup-get'),
+  backupSet: b => ipcRenderer.invoke('sf6:backup-set', b),
 });

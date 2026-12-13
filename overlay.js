@@ -648,7 +648,15 @@
     brk.classList.toggle('no-cams', SCENE === 'break' && !(st.brk && st.brk.cams));
     if (SCENE === 'casters') renderCasters(st, first);
     if (PC) renderPlaycam(st, first);
-    if (SCENE === 'replay') $('.rp-slow', brk).hidden = !(st.replay && st.replay.slow);
+    if (SCENE === 'replay') {
+      $('.rp-slow', brk).hidden = !(st.replay && st.replay.slow);
+      // a highlight's caption, slid in when it changes
+      const cap = $('.rp-cap', brk), txt = String((st.replay && st.replay.caption) || '').trim();
+      if (cap && cap.textContent !== txt) {
+        cap.textContent = txt; cap.hidden = !txt;
+        if (txt) A(cap, [{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: E.back });
+      }
+    }
     if (SCENE === 'bracket') watchBracket(st);
     if (SCENE === 'pools') watchPools(st);
     for (const p of ['p1', 'p2']) setPhoto(p, st[p].photo, !first);

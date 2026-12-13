@@ -210,7 +210,7 @@
       </div>
       <div class="hl-row">
         <button class="btn sm" id="hlBtn" type="button" title="Save the last seconds for later, the stream stays on the game (K, Ctrl+Alt+K)">★ Save highlight</button>
-        <button class="btn sm" id="hlPlay" type="button" title="Play the saved highlights back to back (Shift+P, Ctrl+Alt+Shift+P). Press again to stop." disabled>▶ Play highlights</button>
+        <button class="btn sm" id="hlPlay" type="button" title="Review the saved highlights (trim, order, speed, caption), then play them. The hotkey (Shift+P, Ctrl+Alt+Shift+P) plays them straight away." disabled>▶ Highlights</button>
         <span class="hint" id="hlCount"></span>
       </div>
       <label class="switch"><input type="checkbox" id="hlAuto"><i></i><span>Play the highlights when the set ends</span></label>
@@ -455,8 +455,38 @@
       <label class="switch"><input type="checkbox" id="setAutoUpd"><i></i><span>Check for updates automatically</span></label>
       <div class="upd-row"><button class="btn sm" id="setCheckUpd" type="button">Check now</button><span class="hint" id="setUpdMsg"></span></div>
     </div>
+    <div class="sec box">
+      <div class="sec-head"><h2>Made by</h2></div>
+      <p class="made-by"><b>Plasma3D</b><a href="mailto:Garuda.gr@gmail.com" target="_blank" rel="noopener">Garuda.gr@gmail.com</a></p>
+    </div>
+    <div class="sec">
+      <div class="sec-head"><h2>Move to another PC</h2></div>
+      <div class="row-btns">
+        <button class="btn sm primary" id="bkExport" type="button">Export all settings</button>
+        <button class="btn sm" id="bkImport" type="button">Import settings…</button>
+        <input type="file" id="bkFile" accept=".zip,application/zip" hidden>
+      </div>
+      <p class="hint" id="bkMsg"></p>
+      <p class="hint">One .zip with everything: overlay, layouts, event presets, saved players, logos, photos, fonts and videos, set history, OBS tab, Program and chat view, shortcuts and app settings. Not included: logins (start.gg token, Challonge key, phone PIN, OBS password, chat sign-ins) and this PC's window position. Sign in again on the other PC.</p>
+    </div>
   </section>
 </main>
+
+<!-- ============ HIGHLIGHTS REVIEW (OBS tab → ▶ Highlights) ============ -->
+<div class="hl-ed" id="hlEd" hidden>
+  <div class="hl-box" role="dialog" aria-label="Highlights review">
+    <div class="hl-head"><b>Highlights</b><span class="hint" id="hlEdSet"></span><button class="btn ghost xs" id="hlEdX" type="button" aria-label="Close">✕</button></div>
+    <div class="hl-view"><video id="hlVid" muted playsinline></video><p class="hl-noprev" id="hlNoPrev" hidden></p></div>
+    <div class="hl-trim" id="hlTrim" title="Drag the handles to trim. Click the bar to watch from there.">
+      <div class="hl-sel" id="hlSel"></div><i class="hl-ph" id="hlPh"></i><i class="hl-h in" id="hlIn"></i><i class="hl-h out" id="hlOut"></i>
+    </div>
+    <div class="hl-times"><span id="hlInT"></span><span id="hlLenT"></span><span id="hlOutT"></span><button class="btn ghost xs" id="hlReset" type="button">Whole clip</button></div>
+    <div class="hl-list" id="hlList"></div>
+    <p class="hl-warn" id="hlWarn" hidden></p>
+    <div class="hl-foot"><span class="hint" id="hlTotal"></span><button class="btn ghost sm" id="hlEdDiscard" type="button" title="Drop the changes made since you opened this" disabled>Discard</button><button class="btn sm" id="hlEdApply" type="button" title="Keep these edits: they play when the set ends or when you press Play" disabled>Apply</button><button class="btn primary sm" id="hlEdPlay" type="button" title="Apply and play now">▶ Play on stream</button></div>
+    <p class="hint">Applied edits are kept until the highlights play. The files are never cut: they stay whole in the set's folder.</p>
+  </div>
+</div>
 
 <!-- ============ SCORE DOCK (always visible) ============ -->
 <footer class="dock">
@@ -523,5 +553,7 @@
 <script src="stream-view.js"></script>
 <script src="update-ui.js"></script>
 <script src="settings-ui.js"></script>
+<script src="backup-ui.js"></script>
+<script src="highlights-review.js"></script>
 </body>
 </html>

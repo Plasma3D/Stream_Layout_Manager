@@ -17,7 +17,7 @@
     playcamTitle: 'PLAYER CAM', // title of the play cam screen (?scene=playcam)
     poolsTitle: 'POOLS',        // title of the pools screen (?scene=pools)
     replayTitle: 'INSTANT REPLAY', // title of the replay screen (?scene=replay)
-    replay: { slow: false },    // replay screen: SLOW MO tag (set by the panel when it plays a slowed clip)
+    replay: { slow: false, caption: '' },    // replay screen: SLOW MO tag (set by the panel when it plays a slowed clip)
     bracket: { groupId: '', advance: 0 },   // start.gg phase group shown there ('' = pick automatically)
     social: '',
     ondeck: '',

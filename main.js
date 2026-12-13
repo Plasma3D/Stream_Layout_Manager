@@ -146,6 +146,26 @@ ipcMain.handle('sf6:preset-delete', (e, name) => {
   saveSettings();
   return publicSettings();
 });
+// settings backup (Settings tab → Export / Import): the app's own settings, without this PC's window place
+ipcMain.handle('sf6:backup-get', e => {
+  if (!own(e)) return null;
+  return { autoUpdate: settings.autoUpdate, alwaysOnTop: settings.alwaysOnTop, zoom: settings.zoom, hotkeys: Hotkeys.merge(settings.hotkeys),
+    presets: settings.presets, startPreset: settings.startPreset, openAtLogin: app.isPackaged ? app.getLoginItemSettings().openAtLogin : false };
+});
+ipcMain.handle('sf6:backup-set', (e, b) => {
+  if (!own(e) || !b || typeof b !== 'object') return null;
+  settings.autoUpdate = b.autoUpdate !== false; updater.setAuto(settings.autoUpdate);
+  settings.alwaysOnTop = !!b.alwaysOnTop; win.setAlwaysOnTop(settings.alwaysOnTop);
+  settings.zoom = clampZoom(b.zoom); win.webContents.setZoomFactor(settings.zoom);
+  if (b.hotkeys) { settings.hotkeys = cleanHotkeys(b.hotkeys); registerHotkeys(); }
+  if (Array.isArray(b.presets)) settings.presets = b.presets.filter(p => p && typeof p.name === 'string' && p.bounds && typeof p.bounds === 'object')
+    .slice(0, 30).map(p => ({ name: p.name.slice(0, 40), bounds: { x: Math.round(Number(p.bounds.x)) || 0, y: Math.round(Number(p.bounds.y)) || 0, width: num(p.bounds.width) || 1200, height: num(p.bounds.height) || 800 },
+      maximized: !!p.maximized, zoom: clampZoom(p.zoom), view: cleanView(p.view) }));
+  settings.startPreset = settings.presets.some(p => p.name === b.startPreset) ? b.startPreset : '';
+  if ('openAtLogin' in b && app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!b.openAtLogin });
+  saveSettings(true);
+  return publicSettings();
+});
 // the panel asks once after it loads: the start-up preset's columns and tab
 ipcMain.handle('sf6:startup-view', e => { if (!own(e)) return null; const v = startView; startView = null; return v; });
 ipcMain.handle('sf6:update-check', e => (own(e) ? updater.checkNow() : null));

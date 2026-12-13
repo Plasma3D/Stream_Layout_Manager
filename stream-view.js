@@ -74,7 +74,7 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const screenBox = $('#svScreen'), vid = $('#svVid'), modeBtn = $('#svMode');
   let runId = 0, frames = 0, fpsT = 0;
-  let vc = null, vcOurs = false, vcFail = '', vcFailObs = null, vcFrames = 0, vcT = 0;
+  let vc = null, vcOurs = false, vcFail = '', vcFailObs = null, vcFrames = 0, vcT = 0, vcCb = 0, vcGen = 0;
   function renderMode() {
     const smooth = cfg.smooth !== false;
     modeBtn.classList.toggle('on', smooth && !vcFail);
@@ -85,7 +85,10 @@
       : 'Preview from screenshots, about 10 a second. Click for a smooth preview through OBS Virtual Camera.';
   }
   modeBtn.addEventListener('click', () => { cfg.smooth = cfg.smooth === false; save(); vcFail = ''; stopVc(); renderMode(); if (cfg.preview) runPreview(); });
-  function countFrame() { vcFrames++; if (vc) vid.requestVideoFrameCallback(countFrame); }
+  function countFrames(gen) {
+    const tick = () => { if (gen !== vcGen || !vc) return; vcFrames++; vcCb = vid.requestVideoFrameCallback(tick); };
+    vcCb = vid.requestVideoFrameCallback(tick);
+  }
   async function startVc(obs) {
     const st = await obs.call('GetVirtualCamStatus').catch(() => { throw new Error('this OBS has no virtual camera'); });
     if (!st.outputActive) { await obs.call('StartVirtualCam'); vcOurs = true; await sleep(1500); }
@@ -97,9 +100,10 @@
     vc = stream; vid.srcObject = stream;
     stream.getVideoTracks()[0].addEventListener('ended', () => { if (vc === stream) { vc = null; vid.srcObject = null; } });
     await vid.play();
-    vcFrames = 0; vcT = performance.now(); vid.requestVideoFrameCallback(countFrame);
+    vcFrames = 0; vcT = performance.now(); countFrames(++vcGen);
   }
   function stopVc() {
+    vcGen++; if (vcCb && vid.cancelVideoFrameCallback) vid.cancelVideoFrameCallback(vcCb); vcCb = 0;
     if (vc) vc.getTracks().forEach(t => t.stop());
     vc = null; vid.srcObject = null; screenBox.classList.remove('vc');
     const obs = window.SF6Actions.obs && window.SF6Actions.obs();

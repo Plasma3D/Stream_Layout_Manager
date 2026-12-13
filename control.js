@@ -460,13 +460,13 @@
     const L = layoutList.find(x => x.id === id);
     if (L) { update({ style: 'custom', customLayout: L }); toast('Layout on stream: ' + L.name); }
   }
-  function openEditor() {
+  function openLayoutEditor() {
     const id = st.style === 'custom' && st.customLayout ? st.customLayout.id : '';
     window.open('editor.html' + (id ? '?id=' + encodeURIComponent(id) : ''), 'slm-editor');
   }
   $('#layoutPick').addEventListener('change', e => { if (e.target.value) useLayout(e.target.value); });
   $('#layoutPick').addEventListener('focus', loadLayouts);
-  $('#openEditor').addEventListener('click', openEditor);
+  $('#openEditor').addEventListener('click', openLayoutEditor);
   addEventListener('focus', loadLayouts); // back from the editor window
   loadLayouts();
 
@@ -476,7 +476,7 @@
       await loadLayouts();
       const last = st.customLayout && layoutList.find(x => x.id === st.customLayout.id);
       if (last || layoutList.length) useLayout((last || layoutList[layoutList.length - 1]).id);
-      else { toast('Make your first layout in the editor'); openEditor(); }
+      else { toast('Make your first layout in the editor'); openLayoutEditor(); }
       return;
     }
     const [p1, p2, accent] = STYLE_PALETTE[b.dataset.v];

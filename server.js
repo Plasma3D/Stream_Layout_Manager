@@ -34,6 +34,8 @@ const LAYOUTS_FILE = path.join(DATA_DIR, 'layouts.json');
 let layouts = [];
 try { layouts = JSON.parse(fs.readFileSync(LAYOUTS_FILE, 'utf8')); } catch { }
 if (!Array.isArray(layouts)) layouts = [];
+// clips filed this run (replays / highlights): the only files /api/clip/file serves
+const clipFiles = new Set();
 // event presets: a saved event setup (name, logo, colors, layout, commentators…), one click to switch
 const PRESETS_FILE = path.join(DATA_DIR, 'presets.json');
 let presets = [];
@@ -45,7 +47,7 @@ function cleanPreset(p) {
   if (!isObj(p) || !isObj(p.data)) return null;
   const id = String(p.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40), name = String(p.name || '').trim().slice(0, 60);
   if (!id || !name) return null;
-  return { id, name, saved: Date.now(), data: p.data };
+  return { id, name, saved: Number(p.saved) || Date.now(), data: p.data };
 }
 function saveLayouts() {
   try { fs.writeFileSync(LAYOUTS_FILE + '.tmp', JSON.stringify(layouts)); fs.renameSync(LAYOUTS_FILE + '.tmp', LAYOUTS_FILE); } catch { }
@@ -357,6 +359,24 @@ async function handler(req, res) {
     }
     // a replay / highlight OBS just saved: move it to <its folder>/Replays by set/<day event>/<round - players>/
     // (moved, never deleted; OBS on another PC = the file isn't here, it stays where OBS put it)
+    // a saved clip for the highlights review (preview in the panel): only clips the app filed itself, seekable
+    if (url.pathname === '/api/clip/file' && req.method === 'GET') {
+      if (!isLocal(req)) return send(res, 403, { error: 'Only on this PC' });
+      const p = String(url.searchParams.get('p') || '');
+      if (!clipFiles.has(p)) return send(res, 404, { error: 'Not a saved clip' });
+      let size; try { size = fs.statSync(p).size; } catch { return send(res, 404, { error: 'The clip is gone' }); }
+      const type = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mkv': 'video/x-matroska' }[path.extname(p).toLowerCase()] || 'application/octet-stream';
+      const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (m) {
+        let a = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2] || 0)), b = m[1] && m[2] ? Number(m[2]) : size - 1;
+        if (a >= size || a > b) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
+        b = Math.min(b, size - 1);
+        res.writeHead(206, { 'Content-Type': type, 'Content-Length': b - a + 1, 'Content-Range': `bytes ${a}-${b}/${size}`, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' });
+        return fs.createReadStream(p, { start: a, end: b }).pipe(res);
+      }
+      res.writeHead(200, { 'Content-Type': type, 'Content-Length': size, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' });
+      return fs.createReadStream(p).pipe(res);
+    }
     if (url.pathname === '/api/clip' && req.method === 'POST') {
       if (!sameOrigin(req)) return send(res, 403, { error: 'Forbidden origin' });
       const b = JSON.parse((await readBody(req, 1e4)).toString('utf8') || '{}');
@@ -374,7 +394,53 @@ async function handler(req, res) {
         try { fs.renameSync(src, dest); break; }
         catch (e) { if (i >= 8 || !/EBUSY|EPERM|EACCES/.test(e.code || '')) return send(res, 500, { error: e.message }); await new Promise(r => setTimeout(r, 250)); }
       }
-      return send(res, 200, { path: dest });
+      clipFiles.add(dest);
+      return send(res, 200, { path: dest, url: '/api/clip/file?p=' + encodeURIComponent(dest) });
+    }
+    // ---------- settings backup: everything to move to another PC, minus logins ----------
+    // Out: start.gg token, Challonge key, phone PIN (each PC signs in by itself). Only from this PC.
+    if (url.pathname === '/api/backup/export' && req.method === 'POST') {
+      if (!sameOrigin(req) || !isLocal(req)) return send(res, 403, { error: 'Only on this PC' });
+      const body = JSON.parse((await readBody(req, 2e7)).toString('utf8') || '{}');
+      flush();
+      const files = [];
+      const json = (name, v) => files.push({ name, data: Buffer.from(JSON.stringify(v, null, 1)) });
+      json('manifest.json', { app: 'Stream Layout Manager', format: 1, version: String(body.version || ''), created: new Date().toISOString(),
+        panel: isObj(body.panel) ? body.panel : {}, desktop: isObj(body.desktop) ? body.desktop : null });
+      json('state.json', state); json('layouts.json', layouts); json('presets.json', presets); json('history.json', history);
+      let up = [];
+      try { up = fs.readdirSync(UPLOAD_DIR, { withFileTypes: true }).filter(d => d.isFile()); } catch { }
+      for (const d of up) files.push({ name: 'uploads/' + d.name, data: fs.readFileSync(path.join(UPLOAD_DIR, d.name)) });
+      const zipped = require('./zip.js').build(files);
+      res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Length': zipped.length, 'Cache-Control': 'no-store' });
+      return res.end(zipped);
+    }
+    if (url.pathname === '/api/backup/import' && req.method === 'POST') {
+      if (!sameOrigin(req) || !isLocal(req)) return send(res, 403, { error: 'Only on this PC' });
+      let entries;
+      try { entries = require('./zip.js').parse(await readBody(req, 2e9)); } catch (e) { return send(res, 400, { error: 'Not a settings backup: ' + e.message }); }
+      const get = n => entries.find(e => e.name === n);
+      const read = n => { const e = get(n); if (!e) return undefined; try { return JSON.parse(e.data.toString('utf8')); } catch { return undefined; } };
+      const man = read('manifest.json');
+      if (!isObj(man) || man.app !== 'Stream Layout Manager') return send(res, 400, { error: 'Not a Stream Layout Manager settings backup' });
+      // uploads first (the state points at them); file names only, no folders
+      fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+      let nUp = 0;
+      for (const e of entries) {
+        const m = /^uploads\/([A-Za-z0-9._-]{1,120})$/.exec(e.name);
+        if (!m || m[1].startsWith('.')) continue;
+        fs.writeFileSync(path.join(UPLOAD_DIR, m[1]), e.data); nUp++;
+      }
+      const st = read('state.json');
+      if (isObj(st)) { state = st; flush(); broadcast({ from: 'backup' }); }
+      const L = read('layouts.json');
+      if (Array.isArray(L)) { layouts = L.map(cleanLayout).filter(Boolean); saveLayouts(); }
+      const Pr = read('presets.json');
+      if (Array.isArray(Pr)) { presets = Pr.map(cleanPreset).filter(Boolean).slice(0, 50); savePresets(); }
+      const H = read('history.json');
+      if (Array.isArray(H)) { history = H.map(cleanSet).slice(-1000); saveHistory(); }
+      return send(res, 200, { ok: true, version: man.version || '', created: man.created || '', uploads: nUp, layouts: layouts.length, presets: presets.length,
+        panel: isObj(man.panel) ? man.panel : {}, desktop: isObj(man.desktop) ? man.desktop : null });
     }
     if (url.pathname === '/api/history') {
       if (req.method === 'POST') {

@@ -149,18 +149,21 @@
   // OBS's Replay Buffer keeps the last seconds; Save writes them to a file, a media source on
   // the replay scene plays that file, and when it ends we switch back to the scene we came from.
   let rp = null;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
   const waiters = new Set();
   function waitEvent(type, ms) {
     return new Promise(res => { const w = { type, res }; waiters.add(w); setTimeout(() => { if (waiters.delete(w)) res(null); }, ms); });
   }
   function rpEvent(type, d) {
     for (const w of [...waiters]) if (w.type === type) { waiters.delete(w); w.res(d); }
-    if (type === 'MediaInputPlaybackEnded' && rp && d.inputName === rp.input) nextClip(rp);
+    // a clip ended (ignore one that comes right after loading the next file: that's the old one)
+    if (type === 'MediaInputPlaybackEnded' && rp && d.inputName === rp.input && Date.now() - (rp.at || 0) > 800) nextClip(rp, rp.clip);
   }
   async function endReplay() {
     if (!rp) return;
     const r = rp; rp = null; clearTimeout(r.t);
     el.rpBtn.classList.remove('live'); el.hlPlay.classList.remove('live'); renderHl();
+    Sync.update({ replay: { caption: '' } });
     if (current === r.scene && r.back) await setScene(r.back);
   }
   // OBS connected, replay scene and clip source picked, replay buffer running (the first press only starts it)
@@ -185,40 +188,48 @@
     return [`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${s.event || 'Stream'}`, `${s.round || 'Set'} - ${(s.p1 && s.p1.name) || 'P1'} vs ${(s.p2 && s.p2.name) || 'P2'}`];
   }
   // save the last seconds; the file goes to its set's folder (moved, never deleted)
+  // → a clip: { path, url (preview, '' when OBS is on another PC), inS, outS (0 = to the end), speed (0 = Speed above), caption }
   async function saveClip(kind) {
     const saved = waitEvent('ReplayBufferSaved', 8000);
     await obs.call('SaveReplayBuffer');
-    let path = ((await saved) || {}).savedReplayPath;
+    let path = ((await saved) || {}).savedReplayPath, url = '';
     if (!path) path = (await obs.call('GetLastReplayBufferReplay')).savedReplayPath;
     try {
       const r = await fetch('/api/clip', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, kind, folders: setFolders() }) });
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j.path) return j.path;
-    } catch { }
-    return path; // OBS on another PC: it stays where OBS saved it
+      if (r.ok && j.path) { path = j.path; url = j.url || ''; }
+    } catch { } // OBS on another PC: it stays where OBS saved it
+    return { path, url, inS: 0, outS: 0, dur: 0, speed: 0, caption: '' };
   }
+  const speedOf = c => Number(c.speed) || Number(el.rpSpeed.value) || 100;
   // play clips one after another on the replay scene, then go to `then` (or back where we were)
-  async function playClips(paths, then) {
-    const scene = el.rpScene.value, input = el.rpInput.value, speed = Number(el.rpSpeed.value) || 100;
-    Sync.update({ replay: { slow: speed < 100 } });
-    const r = rp = { scene, input, speed, queue: paths.slice(1), back: then || (current !== scene ? current : '') };
-    await loadClip(r, paths[0], true);
+  async function playClips(clips, then) {
+    const r = rp = { scene: el.rpScene.value, input: el.rpInput.value, queue: clips.slice(1), back: then || (current !== el.rpScene.value ? current : '') };
+    await loadClip(r, clips[0], true);
   }
-  async function loadClip(r, path, first) {
-    clearTimeout(r.t);
+  async function loadClip(r, c, first) {
+    clearTimeout(r.t); r.clip = c; r.at = Date.now();
+    const speed = speedOf(c);
+    Sync.update({ replay: { slow: speed < 100, caption: c.caption || '' } });
     await obs.call('SetInputSettings', { inputName: r.input, inputSettings: {
-      is_local_file: true, local_file: path, looping: false, restart_on_activate: true, close_when_inactive: true, speed_percent: r.speed } });
+      is_local_file: true, local_file: c.path, looping: false, restart_on_activate: true, close_when_inactive: true, speed_percent: speed } });
     if (first) await setScene(r.scene);
-    obs.call('TriggerMediaInputAction', { inputName: r.input, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART' }).catch(() => { });
-    // backup in case OBS never says the clip ended
+    if (rp !== r) return;
+    await obs.call('TriggerMediaInputAction', { inputName: r.input, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART' }).catch(() => { });
+    // trimmed: start at the in point, move on at the out point (the file itself is never cut)
+    const inS = Number(c.inS) || 0, outS = Number(c.outS) || 0;
+    if (inS > 0.05) { await sleep(150); await obs.call('SetMediaInputCursor', { inputName: r.input, mediaCursor: Math.round(inS * 1000) }).catch(() => { }); }
+    if (outS > inS) { r.t = setTimeout(() => nextClip(r, c), (outS - inS) * 1000 * 100 / speed + 250); return; }
+    // to the end: OBS says when it ended; backup in case it never does
     setTimeout(async () => {
       let ms = 30000;
-      try { const m = await obs.call('GetMediaInputStatus', { inputName: r.input }); if (m.mediaDuration > 0) ms = (m.mediaDuration - (m.mediaCursor || 0)) * 100 / r.speed; } catch { }
-      if (rp === r) { clearTimeout(r.t); r.t = setTimeout(() => nextClip(r), ms + 3000); }
+      try { const m = await obs.call('GetMediaInputStatus', { inputName: r.input }); if (m.mediaDuration > 0) ms = (m.mediaDuration - (m.mediaCursor || 0)) * 100 / speed; } catch { }
+      if (rp === r && r.clip === c) { clearTimeout(r.t); r.t = setTimeout(() => nextClip(r, c), ms + 3000); }
     }, 1500);
   }
-  function nextClip(r) {
-    if (rp !== r) return;
+  // move on from clip c (only if it is still the one playing: out-point timer and "ended" can both come)
+  function nextClip(r, c) {
+    if (rp !== r || (c && r.clip !== c)) return;
     if (r.queue.length) loadClip(r, r.queue.shift(), false).catch(() => endReplay());
     else endReplay();
   }
@@ -227,9 +238,9 @@
     if (!canPlay() || !(await bufferOn())) return;
     el.rpBtn.classList.add('busy');
     try {
-      const path = await saveClip('replay');
+      const clip = await saveClip('replay');
       el.rpBtn.classList.add('live');
-      await playClips([path]);
+      await playClips([clip]);
     } catch (e) {
       rp = null; el.rpBtn.classList.remove('live');
       bar('Replay: ' + e.message, [['OK', null]], 8000);
@@ -237,18 +248,19 @@
   }
 
   // ---------- highlights: saved now, played later (by hand or when the set ends) ----------
-  let hl = [], hlT = 0;
+  let hl = [], hlT = 0, hlNo = 0;
   function renderHl() {
     const n = hl.length;
     el.hlCount.textContent = n ? `${n} saved for this set` : '';
-    el.hlPlay.textContent = rp && el.hlPlay.classList.contains('live') ? '■ Stop highlights' : n ? `▶ Play highlights (${n})` : '▶ Play highlights';
+    el.hlPlay.textContent = rp && el.hlPlay.classList.contains('live') ? '■ Stop highlights' : n ? `▶ Highlights (${n})` : '▶ Highlights';
     el.hlPlay.disabled = !n && !el.hlPlay.classList.contains('live');
+    if (window.SLMReview) window.SLMReview.refresh();
   }
   async function saveHighlight() {
     if (!(await bufferOn())) return;
     el.hlBtn.classList.add('busy');
     try {
-      hl.push(await saveClip('highlight')); renderHl();
+      const c = await saveClip('highlight'); c.n = ++hlNo; hl.push(c); renderHl();
       window.SF6Actions.toast(`Highlight ${hl.length} saved` + (el.hlAuto.checked ? ': it plays when the set ends' : ''));
     } catch (e) { bar('Highlight: ' + e.message, [['OK', null]], 8000); }
     finally { el.hlBtn.classList.remove('busy'); }
@@ -258,6 +270,8 @@
     if (rp) return endReplay(); // pressed again while they play: stop
     if (!hl.length) return bar('No highlights saved yet. Press Save highlight (K) right after a big moment.', [['OK', null]], 6000);
     if (!canPlay()) return;
+    // review open: at the set end its edits play; by hand (hotkey) the last applied version plays
+    if (window.SLMReview) { if (atSetEnd === true) window.SLMReview.commit(); else window.SLMReview.drop(); }
     const list = hl; hl = [];
     // at the end of a set with auto switch on: highlights, then the break scene
     const then = atSetEnd === true && autoGame() && el.asOn.checked && el.asBreak.value ? el.asBreak.value : '';
@@ -284,7 +298,7 @@
   function highlightsNextSet() {
     if (hlT || rp || !hl.length) return;
     window.SF6Actions.toast(`${hl.length} unplayed highlight${hl.length > 1 ? 's' : ''} kept in the set's folder`);
-    hl = []; renderHl();
+    hl = []; hlNo = 0; renderHl();
   }
   // one click: an "Instant Replay" scene with the clip (in the screen's hole), the replay screen on top,
   // and the logo transition source if one is already in OBS
@@ -541,7 +555,7 @@
   el.transPlay.addEventListener('click', playTransition);
   el.rpBtn.addEventListener('click', replay);
   el.hlBtn.addEventListener('click', saveHighlight);
-  el.hlPlay.addEventListener('click', () => playHighlights(false));
+  el.hlPlay.addEventListener('click', () => { if (rp) return endReplay(); if (window.SLMReview && hl.length) window.SLMReview.open(); else playHighlights(false); });
   el.hlAuto.addEventListener('change', () => { cfg.hlAuto = el.hlAuto.checked; save(); });
   el.rpSetup.addEventListener('click', setupReplay);
   $('#obsSetup').addEventListener('click', askSetupObs);
@@ -562,6 +576,8 @@
   window.SF6Actions.saveHighlight = saveHighlight;
   window.SF6Actions.playHighlights = () => playHighlights(false);
   window.SF6Actions.highlightsNextSet = highlightsNextSet;
+  // the review panel (highlights-review.js) edits this list in place
+  window.SF6Actions.highlights = { list: () => hl, set: l => { hl = l; renderHl(); }, play: () => playHighlights(false), speed: () => Number(el.rpSpeed.value) || 100, setName: () => setFolders()[1], playing: () => !!rp };
   // stream view (stream-view.js) reads the live OBS link and the program scene
   window.SF6Actions.obs = () => obs;
   window.SF6Actions.programScene = () => current;
