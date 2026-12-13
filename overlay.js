@@ -541,7 +541,7 @@
   const PL = { key: '', title: '', timer: 0, built: false, data: null };
   const plGrid = $('.pl-grid', bkMain);
   function watchPools(st) {
-    const ev = st.sgg?.eventId || '', ph = PIN_PHASE || st.bracket?.phaseId || '';
+    const ev = st.sgg?.eventId || '', ph = (PIN_PHASE || st.bracket?.phaseId || '') + '~' + (Number(st.bracket?.advance) || 0);
     const key = ev + '|' + ph + '|' + (st.p1?.name || '') + '|' + (st.p2?.name || '');
     if (key === PL.key) return;
     const same = bkId(PL.key) === ev + '|' + ph;
@@ -554,7 +554,8 @@
   async function loadPools(ev, ph) {
     clearTimeout(PL.timer);
     try {
-      const r = await fetch(`/api/startgg/pools?eventId=${encodeURIComponent(ev)}&phaseId=${encodeURIComponent(ph)}`);
+      const [phase, adv] = ph.split('~');
+      const r = await fetch(`/api/startgg/pools?eventId=${encodeURIComponent(ev)}&phaseId=${encodeURIComponent(phase)}&advance=${adv || 0}`);
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'Bracket error ' + r.status);
       if (bkId(PL.key) !== ev + '|' + ph) return;
@@ -594,7 +595,7 @@
         list.append(r);
       };
       if (p.state === 'done') {
-        p.out.slice(0, lines).forEach((name, i) => row(i ? '2ND' : '1ST', name, 'out'));
+        p.out.slice(0, lines).forEach((name, i) => row(['1ST', '2ND', '3RD'][i] || (i + 1) + 'TH', name, 'out'));
       } else {
         const sets = [...p.live.map(s => ['live', s]), ...p.next.map(s => ['next', s])].slice(0, lines);
         for (const [kind, s] of sets) {

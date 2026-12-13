@@ -18,7 +18,7 @@
     poolsTitle: 'POOLS',        // title of the pools screen (?scene=pools)
     replayTitle: 'INSTANT REPLAY', // title of the replay screen (?scene=replay)
     replay: { slow: false },    // replay screen: SLOW MO tag (set by the panel when it plays a slowed clip)
-    bracket: { groupId: '' },   // start.gg phase group shown there ('' = pick automatically)
+    bracket: { groupId: '', advance: 0 },   // start.gg phase group shown there ('' = pick automatically)
     social: '',
     ondeck: '',
     ticker: 'Welcome to the stream! Follow for more tournament action.',

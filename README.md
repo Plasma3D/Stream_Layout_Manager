@@ -300,7 +300,7 @@ Paste a challonge.com link straight into the same box: nothing to convert or exp
    - **Double elimination**: Winners / Losers rounds, Grand Final and Grand Final Reset.
    - **Single elimination**: the match for 3rd place gets its own column.
    - **Round robin and Swiss**: the Bracket screen shows a standings table (wins, losses, game difference) with this round's sets next to it.
-   - **Two stages** (groups, then a bracket): each group in any of the formats above. On the Pools screen, who goes through is the top 2 of a round-robin group, the two finalists of a single-elimination group, and everyone with fewer than 2 losses in a double-elimination group.
+   - **Two stages** (groups, then a bracket): each group in any of the formats above. On the Pools screen, who goes through is the top 2 of a round-robin group, the two finalists of a single-elimination group, and everyone with fewer than 2 losses in a double-elimination group. To set the number yourself, pick it in *Event tab → Players going through per group* (shown for a Challonge event with groups): the Pools screen then marks that many from each group, by table position or by how far they got in the group bracket.
    - **Free for all** is not supported (it has no 1-vs-1 sets).
 
 Challonge has no best-of, flag or pronoun fields: the app keeps what you saved for each player. A name written `TEAM | Tag` gives the team. Scores are not reported back to Challonge.

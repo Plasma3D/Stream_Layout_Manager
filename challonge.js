@@ -247,7 +247,21 @@ module.exports = function createChallonge(dataDir, summary) {
     }
     return [...t.values()].sort((a, b) => b.w - a.w || a.l - b.l || (b.gw - b.gl) - (a.gw - a.gl) || a.name.localeCompare(b.name));
   }
-  async function pools(eventId, phaseId) {
+  // elimination group: how far each player got (still in = best), for "top N go through"
+  function eliminationOrder(list, fmt) {
+    const p = new Map();
+    for (const x of list) for (const q of x.p) if (q.name && !p.has(q.name)) p.set(q.name, { losses: 0, out: Infinity, wins: 0 });
+    const outAfter = fmt === 'double' ? 2 : 1;
+    // in play order: winners rounds and losers rounds interleave, so order by how deep the round is
+    const depth = x => fmt === 'double' ? (x.round > 0 ? 1000 + x.round : -x.round) : x.round;
+    for (const x of [...list].sort((a, b) => depth(a) - depth(b))) {
+      if (x.state !== 3 || !x.p.some(q => q.win)) continue;
+      for (const q of x.p) { if (!q.name) continue; const r = p.get(q.name); if (q.win) r.wins++; else if (++r.losses === outAfter) r.out = depth(x); }
+    }
+    return [...p].sort((a, b) => b[1].out - a[1].out || a[1].losses - b[1].losses || b[1].wins - a[1].wins).map(([n]) => n);
+  }
+  async function pools(eventId, phaseId, advance) {
+    const n = Number(advance) || 0;
     const v = await load(eventId);
     const phases = phasesOf(v);
     if (!v.matches.length) throw err('This Challonge tournament has no bracket yet (start it on Challonge first).', 404);
@@ -255,7 +269,8 @@ module.exports = function createChallonge(dataDir, summary) {
     const pools = phase.groups.map(g => {
       const list = groupSets(v, g.id), s = summary(g, list), fmt = stagesOf(v).get(g.id)?.fmt;
       if (g.id !== 'final' && s.state === 'done') {
-        if (fmt === 'rr') s.out = standings(list).slice(0, 2).map(r => r.name); // top 2 of the table
+        if (fmt === 'rr') s.out = standings(list).slice(0, n || 2).map(r => r.name); // top of the table
+        else if (n) s.out = eliminationOrder(list, fmt).slice(0, n); // the set number, by how far they got
         else if (fmt === 'single') { // both finalists, winner first
           const fin = list.filter(x => x.roundText === 'Final')[0];
           if (fin) s.out = [...fin.p].sort((a, b) => b.win - a.win).map(p => p.name).filter(Boolean);

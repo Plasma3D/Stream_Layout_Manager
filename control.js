@@ -919,7 +919,12 @@
     catch { toast('Copy failed: select the text manually'); }
   });
   bkSel.addEventListener('change', () => update({ bracket: { groupId: bkSel.value } }));
+  // Challonge doesn't say how many leave a group: the pools screen marks this many (Automatic = top 2 / finalists / under 2 losses)
+  const advSel = $('#bkAdvance');
+  advSel.addEventListener('change', () => { update({ bracket: { advance: Number(advSel.value) || 0 } }); toast(Number(advSel.value) ? `Pools screen: top ${advSel.value} of each group go through` : 'Pools screen: going through picked automatically'); });
   Sync.on(s => {
+    document.body.classList.toggle('is-cg', /^cg:/.test(s.sgg?.eventId || ''));
+    if (document.activeElement !== advSel) advSel.value = String(Number(s.bracket?.advance) || 0);
     loadBkGroups(s);
     const want = s.bracket?.groupId || '';
     if (document.activeElement !== bkSel && [...bkSel.options].some(o => o.value === want)) bkSel.value = want;
