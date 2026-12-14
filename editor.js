@@ -36,12 +36,19 @@
   const extraCur = () => (L && Array.isArray(L.extra) ? L.extra.find(x => x.id === extraId()) : null);
   function cur() {
     if (!L) return [];
-    if (screen === 'game') return L.blocks;
+    if (screen === 'game') return withExtras(L.blocks, 'game');
     if (extraId()) { const x = extraCur(); return x ? x.blocks : []; }
     if (!L.screens || typeof L.screens !== 'object' || Array.isArray(L.screens)) L.screens = {};
     if (!Array.isArray(L.screens[screen])) L.screens[screen] = P() ? P().defaultBlocks(L.base, screen).map(b => ({ ...b, id: uid() })) : [];
-    return L.screens[screen];
+    return withExtras(L.screens[screen], screen);
   }
+  // parts added in later versions (chat message, now playing): put into layouts made before them
+  function withExtras(list, sc) {
+    for (const [part, p] of Object.entries(partsOf(sc))) if (p.extra && !list.some(b => b.type === 'builtin' && b.part === part)) list.push({ id: uid(), type: 'builtin', part, name: p.name, dx: 0, dy: 0, scale: 1 });
+    return list;
+  }
+  // a blank layout has no built-in parts, except the live cards
+  const partOff = b => b.type === 'builtin' && L.base === 'none' && !(partsOf(screen)[b.part] || {}).extra;
   const partsOf = sc => (P() && P().SCREENS[sc] ? P().SCREENS[sc].parts : {});
   const sel = () => L && cur().find(b => b.id === selId);
   const isLive = () => !!(L && Sync.state.style === 'custom' && Sync.state.customLayout && Sync.state.customLayout.id === L.id);
@@ -269,7 +276,7 @@
       for (const [sc, list] of lists) if (Array.isArray(list)) for (const [part, p] of Object.entries(partsOf(sc)))
         if (!list.some(b => b.type === 'builtin' && b.part === part)) list.unshift({ id: uid(), type: 'builtin', part, name: p.name, dx: 0, dy: 0, scale: 1 });
     }
-    if (L.base === 'none' && sel() && sel().type === 'builtin') selId = null;
+    if (sel() && partOff(sel())) selId = null;
     changed(true);
   });
 
@@ -533,7 +540,7 @@ You can bring it back later: + Add screen → Bring back.`)) return;
   // hit order = what is drawn on top: front blocks, built-in parts, blocks behind
   function hitOrder() {
     const all = L ? (P() ? P().expand(cur()) : cur()) : [];
-    const bl = all.filter(b => { const src = b.mirrorOf ? cur().find(x => x.id === b.mirrorOf) : b; return src && !src.hidden && !src.locked && (b.type !== 'builtin' || L.base !== 'none'); });
+    const bl = all.filter(b => { const src = b.mirrorOf ? cur().find(x => x.id === b.mirrorOf) : b; return src && !src.hidden && !src.locked && !partOff(b); });
     return [...bl.filter(b => b.type !== 'builtin' && b.layer !== 'back').reverse(), ...bl.filter(b => b.type === 'builtin'), ...bl.filter(b => b.type !== 'builtin' && b.layer === 'back').reverse()];
   }
   const toStage = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; };
@@ -565,7 +572,7 @@ You can bring it back later: + Add screen → Bring back.`)) return;
   function snapLines(skipId) {
     const xs = [0, 960, 1920], ys = [0, 540, 1080];
     for (const b of cur()) {
-      if (b.id === skipId || b.hidden || (b.type === 'builtin' && L.base === 'none')) continue;
+      if (b.id === skipId || b.hidden || partOff(b)) continue;
       const r = rectOf(b); if (!r.w) continue;
       xs.push(r.x, r.x + r.w / 2, r.x + r.w); ys.push(r.y, r.y + r.h / 2, r.y + r.h);
     }
@@ -718,7 +725,7 @@ You can bring it back later: + Add screen → Bring back.`)) return;
     };
     const sep = t => { const d = document.createElement('div'); d.className = 'layer sep'; d.textContent = t; box.append(d); };
     const front = cur().filter(b => b.type !== 'builtin' && b.layer !== 'back').reverse();
-    const parts = L.base === 'none' ? [] : cur().filter(b => b.type === 'builtin');
+    const parts = cur().filter(b => b.type === 'builtin' && !partOff(b));
     const backs = cur().filter(b => b.type !== 'builtin' && b.layer === 'back').reverse();
     if (front.length) { sep('In front'); front.forEach(b => box.append(row(b))); }
     if (parts.length) { sep(`${BASE_NAMES[L.base]} parts`); parts.forEach(b => box.append(row(b))); }

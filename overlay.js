@@ -640,8 +640,10 @@
 
   // chat on stream: one message at a time, until its time is up
   let cmId = 0, cmT = 0;
+  const IN_EDITOR = /[?&]edit\b/.test(location.search);
   function renderChatMsg(c) {
     const box = $('.cm'); if (!box) return;
+    if (IN_EDITOR) c = { id: 1, until: Date.now() + 864e5, platform: 'twitch', author: 'viewer_42', text: 'A chat message picked with Alt+click shows here' };
     const on = !!(c && c.text && c.until > Date.now());
     if (!on) { clearTimeout(cmT); if (!box.hidden && cmId) { A(box, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(20px)' }], { duration: 300, fill: 'forwards' }); cmT = setTimeout(() => { if (!cmId) { box.getAnimations().forEach(x => x.cancel()); box.hidden = true; } }, 320); } cmId = 0; return; }
     clearTimeout(cmT); cmT = setTimeout(() => renderChatMsg(prev && prev.chatmsg), Math.max(0, c.until - Date.now()) + 50);
@@ -657,6 +659,7 @@
   let npKey = null;
   function renderMusic(m, first) {
     const np = $('.np'); if (!np) return;
+    if (IN_EDITOR) m = { on: true, playing: true, artist: 'Artist', title: 'Song title', cover: m.cover, art: '' };
     const show = !!(m.on && m.playing && m.title && SCENE === 'break');
     const key = show ? m.artist + '|' + m.title + '|' + (m.cover !== false ? m.art || '' : '') : '';
     if (key === npKey) return; npKey = key;

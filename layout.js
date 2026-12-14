@@ -36,6 +36,9 @@
   };
   const TICKER = { ticker: { sel: '.b-ticker', name: 'Ticker' } };
   const CAM = { cam: { sel: '.c-main > .c-cam', name: 'Camera frame' } };
+  // live cards: shown only when there is something (a chat message, a song); extra = also in blank layouts
+  const CHAT = { chat: { sel: '.cm', name: 'Chat message', extra: true } };
+  const NP = { np: { sel: '.np', name: 'Now playing (Spotify)', extra: true } };
   const SCREENS = {
     game: { name: 'In-game', parts: {
       p1: { sel: '#top .tp.p1', name: 'P1 name + score' },
@@ -43,21 +46,21 @@
       center: { sel: '#top .tp-center', name: 'Round / BO' },
       bottom: { sel: '#bottom', name: 'Bottom bar (logo · event)' },
       cornerL: { sel: '.corner-info.cl', name: 'Commentators corner' },
-      cornerR: { sel: '.corner-info.cr', name: 'Social corner' },
+      cornerR: { sel: '.corner-info.cr', name: 'Social corner' }, ...CHAT,
     } },
     break: { name: 'Break', parts: { ...HEAD,
       p1: { sel: '.b-player.p1', name: 'P1 photo + name' },
       p2: { sel: '.b-player.p2', name: 'P2 photo + name' },
       vs: { sel: '.b-vs', measure: '.b-vs .vs-text', name: 'VS' },
       casters: { sel: '#break > .b-casters', name: 'Commentators' },
-      ondeck: { sel: '.b-ondeck', name: 'After that' }, ...TICKER } },
+      ondeck: { sel: '.b-ondeck', name: 'After that' }, ...TICKER, ...NP, ...CHAT } },
     casters: { name: 'Commentary', parts: { ...HEAD, ...CAM,
       c1: { sel: '.c-names .c1', name: 'Commentator 1' },
-      c2: { sel: '.c-names .c2', name: 'Commentator 2' }, ...TICKER } },
-    playcam: { name: 'Play cam', parts: { ...HEAD, ...CAM, names: { sel: '.c-names .pc-name', name: 'Players + score' }, ...TICKER } },
-    replay: { name: 'Replay', parts: { ...HEAD, ...CAM, names: { sel: '.c-names .pc-name', name: 'Players + score' }, ...TICKER } },
-    bracket: { name: 'Bracket', parts: { ...HEAD, bracket: { sel: '.bk-main', name: 'Bracket' }, ...TICKER } },
-    pools: { name: 'Pools', parts: { ...HEAD, bracket: { sel: '.bk-main', name: 'Pools' }, ...TICKER } },
+      c2: { sel: '.c-names .c2', name: 'Commentator 2' }, ...TICKER, ...CHAT } },
+    playcam: { name: 'Play cam', parts: { ...HEAD, ...CAM, names: { sel: '.c-names .pc-name', name: 'Players + score' }, ...TICKER, ...CHAT } },
+    replay: { name: 'Replay', parts: { ...HEAD, ...CAM, names: { sel: '.c-names .pc-name', name: 'Players + score' }, ...TICKER, ...CHAT } },
+    bracket: { name: 'Bracket', parts: { ...HEAD, bracket: { sel: '.bk-main', name: 'Bracket' }, ...TICKER, ...CHAT } },
+    pools: { name: 'Pools', parts: { ...HEAD, bracket: { sel: '.bk-main', name: 'Pools' }, ...TICKER, ...CHAT } },
     custom: { name: 'My screen', parts: {} }, // screens added in the editor: blocks only
   };
   const PARTS = SCREENS[SCENE].parts;
@@ -218,8 +221,7 @@
     return want === 'custom' && st && isObj(st.customLayout) && Array.isArray(st.customLayout.blocks) ? st.customLayout : null;
   }
   function defaultBlocks(base, scene) {
-    if (base === 'none') return [];
-    return Object.entries(SCREENS[scene].parts).map(([part, p]) => ({ id: scene + '-' + part, type: 'builtin', part, name: p.name, dx: 0, dy: 0, scale: 1 }));
+    return Object.entries(SCREENS[scene].parts).filter(([, p]) => base !== 'none' || p.extra).map(([part, p]) => ({ id: scene + '-' + part, type: 'builtin', part, name: p.name, dx: 0, dy: 0, scale: 1 }));
   }
   const extraOf = L => (L && Array.isArray(L.extra) ? L.extra.find(x => isObj(x) && x.id === SCREEN_ID) : null);
   function blocksOf(L, scene = SCENE) {
@@ -398,7 +400,7 @@
     for (const [k, p] of Object.entries(PARTS)) {
       const el = document.querySelector(p.sel); if (!el) continue;
       const b = blocks ? blocks.find(x => isObj(x) && x.type === 'builtin' && x.part === k) : null;
-      const gone = !!blocks && (L.base === 'none' || !b || b.hidden);
+      const gone = p.extra ? !!(b && b.hidden) : !!blocks && (L.base === 'none' || !b || b.hidden);
       el.style.translate = b ? `${num(b.dx, 0)}px ${num(b.dy, 0)}px` : '';
       const sc = b ? num(b.scale, 1, 0.1, 6) : 1;
       el.style.scale = sc !== 1 ? String(sc) : '';

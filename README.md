@@ -285,6 +285,7 @@ Each player has a **Character** box (Match tab): pick from the game's roster (SF
 
 - **Chat on stream:** open the **Chat** column, hold **Alt** and click a message (Twitch, YouTube, Kick). It pops up on every screen for 12 seconds (Event tab → **Chat on stream**: 8–40 s, **Hide now**).
 - **Now playing:** Event tab → **Now playing** on. The song playing in the Spotify app on this PC (and its cover) shows on the break and starting soon screens; paused or an ad, it hides. No Spotify login: the app reads the Spotify window's title. The cover is found by song name on Apple's iTunes search.
+- **Place them yourself:** in the **Layout editor** both cards are parts (**Chat message** on every screen, **Now playing** on Break) with a sample: drag, resize or hide them with the eye in Layers. Blank layouts have them too.
 
 ## OBS scenes and auto switch
 
