@@ -224,6 +224,16 @@
     cfg.chatSrc = v; save(); loaded = ''; loadChat();
   });
 
+  // a chat message Alt+clicked in the chat frame (chat-pick.js) → on stream for a few seconds
+  window.addEventListener('message', e => {
+    if (e.source !== el.frame.contentWindow || !e.data || typeof e.data.slmChat !== 'object') return;
+    const m = e.data.slmChat, str = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const text = str(m.text, 300); if (!text) return;
+    const st = (window.Sync && Sync.state) || {}, secs = Number(st.chatmsg && st.chatmsg.secs) || 12;
+    const msg = { author: str(m.author, 40), text, platform: str(m.platform, 10), color: /^rgb\(\d+, \d+, \d+\)$/.test(m.color) ? m.color : '', id: Date.now(), until: Date.now() + secs * 1000 };
+    Sync.update({ chatmsg: msg });
+    window.SF6Actions.toast(`On stream for ${secs} s: ${msg.author ? msg.author + ': ' : ''}${text.slice(0, 60)}`, 3000);
+  });
   // Stream channels (stream-channels.js): the OBS profile changed → its chat
   window.SF6Actions.setChat = v => {
     v = String(v || '').trim();

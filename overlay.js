@@ -8,8 +8,11 @@
   // playcam = the player camera, both players' names + score under it (commentary screen's layout)
   // replay = instant replay: the play cam layout, an OBS media source plays the clip in the hole
   // custom = a screen made in the layout editor (?scene=custom&screen=<id>): only the layout's own blocks
-  const SCENE = ['break', 'casters', 'bracket', 'pools', 'playcam', 'replay', 'custom'].includes(params.get('scene')) ? params.get('scene') : 'game';
+  // ?scene=soon: the break screen with a countdown to the start (Starting soon)
+  const SOON = params.get('scene') === 'soon';
+  const SCENE = SOON ? 'break' : ['break', 'casters', 'bracket', 'pools', 'playcam', 'replay', 'custom'].includes(params.get('scene')) ? params.get('scene') : 'game';
   document.body.classList.add('scene-' + SCENE);
+  if (SOON) document.body.classList.add('scene-soon');
   const PC = SCENE === 'playcam' || SCENE === 'replay';
   if (PC) document.body.classList.add('scene-casters'); // same layout
   if (SCENE === 'replay') document.body.classList.add('scene-playcam');
@@ -635,9 +638,56 @@
     img.src = url;
   }
 
+  // chat on stream: one message at a time, until its time is up
+  let cmId = 0, cmT = 0;
+  function renderChatMsg(c) {
+    const box = $('.cm'); if (!box) return;
+    const on = !!(c && c.text && c.until > Date.now());
+    if (!on) { clearTimeout(cmT); if (!box.hidden && cmId) { A(box, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(20px)' }], { duration: 300, fill: 'forwards' }); cmT = setTimeout(() => { if (!cmId) { box.getAnimations().forEach(x => x.cancel()); box.hidden = true; } }, 320); } cmId = 0; return; }
+    clearTimeout(cmT); cmT = setTimeout(() => renderChatMsg(prev && prev.chatmsg), Math.max(0, c.until - Date.now()) + 50);
+    if (c.id === cmId) return; cmId = c.id;
+    $('.cm-a', box).textContent = c.author || ''; $('.cm-a', box).style.color = c.color || '';
+    $('.cm-m', box).textContent = c.text;
+    box.dataset.pf = c.platform || '';
+    $('.cm-pf', box).textContent = { twitch: 'TWITCH', youtube: 'YOUTUBE', kick: 'KICK' }[c.platform] || 'CHAT';
+    box.hidden = false;
+    A(box, [{ transform: 'translateY(30px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: E.back });
+  }
+  // now playing (Spotify): slides in when the song changes, hides when paused
+  let npKey = null;
+  function renderMusic(m, first) {
+    const np = $('.np'); if (!np) return;
+    const show = !!(m.on && m.playing && m.title && SCENE === 'break');
+    const key = show ? m.artist + '|' + m.title + '|' + (m.cover !== false ? m.art || '' : '') : '';
+    if (key === npKey) return; npKey = key;
+    if (!show) { np.hidden = true; return; }
+    $('.np-t', np).textContent = m.title; $('.np-a', np).textContent = m.artist;
+    const img = $('.np-art', np), art = m.cover !== false && m.art ? m.art : '';
+    img.hidden = !art; if (art && img.getAttribute('src') !== art) img.src = art;
+    const was = np.hidden; np.hidden = false;
+    if (!first && was) A(np, [{ transform: 'translateY(-30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, easing: E.back });
+    else if (!first) A($('.np-txt', np), [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 450 });
+  }
+  // Starting soon countdown (st.soon.at: when it starts, ms)
+  let soonAt = 0;
+  if (SOON) {
+    const clk = $('.soon-t'), lbl = $('.soon-l'), box = $('.soon-clock');
+    let last = '';
+    setInterval(() => {
+      const left = soonAt ? Math.ceil((soonAt - Date.now()) / 1000) : null;
+      const t = left == null ? '' : left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'NOW';
+      if (t === last) return; last = t;
+      box.hidden = !t; clk.textContent = t;
+      lbl.textContent = left != null && left <= 0 ? 'STARTING' : 'STARTS IN';
+      box.classList.toggle('now', left != null && left <= 0);
+      if (left != null && left <= 10 && left > 0) A(clk, [{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 400, easing: E.back });
+    }, 250);
+  }
   function renderBreak(st, prev, first) {
-    const title = SCENE === 'casters' ? (st.castersTitle || 'COMMENTARY') : SCENE === 'playcam' ? (st.playcamTitle || 'PLAYER CAM') : SCENE === 'replay' ? (st.replayTitle || 'INSTANT REPLAY') : SCENE === 'bracket' ? (st.bracketTitle || 'BRACKET') : SCENE === 'pools' ? (st.poolsTitle || 'POOLS') : st.status;
+    const title = SCENE === 'casters' ? (st.castersTitle || 'COMMENTARY') : SCENE === 'playcam' ? (st.playcamTitle || 'PLAYER CAM') : SCENE === 'replay' ? (st.replayTitle || 'INSTANT REPLAY') : SCENE === 'bracket' ? (st.bracketTitle || 'BRACKET') : SCENE === 'pools' ? (st.poolsTitle || 'POOLS') : SOON ? (st.soonTitle || 'STARTING SOON') : st.status;
     setText($('.status-text', brk), title, { animate: !first });
+    if (SOON) soonAt = Number(st.soon && st.soon.at) || 0;
+    renderMusic(st.music || {}, first);
     setText($('.b-event', brk), st.event, { animate: !first });
     const words = `${st.event || ''} • `.repeat(4);
     $$('.bg-words span', brk).forEach(sp => { sp.textContent = words; });
@@ -674,6 +724,7 @@
   let prev = null, GAME = null;
   function render(st) {
     const first = !prev;
+    renderChatMsg(st.chatmsg);
     // a custom layout (Style → Custom, layout.js) draws on top of its base style's parts
     const base = window.SLMLayout ? SLMLayout.baseOf(st) : null;
     const want = base || params.get('style') || st.style;
@@ -703,15 +754,15 @@
       if (SCENE === 'game') {
         // team tag sits inline before the name: "TEAM | NAME"
         const tagHtml = d.tag === 'W' || d.tag === 'L' ? `<span class="wlt ${d.tag}">[${d.tag}]</span>` : '';
-        const html = (d.team ? `<span class="tm">${esc(d.team)}</span><span class="sep">|</span>` : '') + esc(name) + tagHtml;
-        setText(S[p].name, JSON.stringify([d.team || '', name, d.tag || '']), { animate: !first, html });
+        const html = (d.team ? `<span class="tm">${esc(d.team)}</span><span class="sep">|</span>` : '') + esc(name) + tagHtml + (d.char ? `<span class="ch">${esc(d.char)}</span>` : '');
+        setText(S[p].name, JSON.stringify([d.team || '', name, d.tag || '', d.char || '']), { animate: !first, html });
       } else {
         const tagHtml = d.tag === 'W' || d.tag === 'L' ? `<span class="wlt ${d.tag}">[${d.tag}]</span>` : '';
         setText(S[p].name, JSON.stringify([name, d.tag || '']), { animate: !first, html: esc(name) + tagHtml });
-        setText(S[p].team, [d.team, d.pronouns].filter(Boolean).join('  ·  '), { animate: !first });
-        S[p].plate.classList.toggle('no-team', !d.team && !d.pronouns && !d.country && !d.teamLogo);
+        setText(S[p].team, [d.team, d.char, d.pronouns].filter(Boolean).join('  ·  '), { animate: !first });
+        S[p].plate.classList.toggle('no-team', !d.team && !d.char && !d.pronouns && !d.country && !d.teamLogo);
         // only a flag (no team): it goes beside the name instead of alone in the row above
-        S[p].plate.classList.toggle('flag-only', !!d.country && !d.team && !d.pronouns && !d.teamLogo);
+        S[p].plate.classList.toggle('flag-only', !!d.country && !d.team && !d.char && !d.pronouns && !d.teamLogo);
       }
       setFlag(S[p].flag, d.country, !first);
       setTeamLogo(S[p].tlogo, d.teamLogo, !first);

@@ -446,3 +446,30 @@ body.sv-on .tabs { grid-row: 3; } body.sv-on .panels { grid-row: 4; } body.sv-on
 #svChan { flex: 1 1 100%; max-width: none; height: 27px; padding: 0 6px; border-radius: 7px; border: 1px solid var(--accent, #ffd600); background: var(--card); color: inherit; font-size: 12px; font-weight: 700; }
 #svChan[hidden] { display: none; }
 .sv-chat-form #svChatIn { flex: 1 1 0; min-width: 40px; }
+/* go live + stream health */
+.live-pill { cursor: pointer; color: var(--text); border-color: rgba(255,60,60,.6); }
+.live-pill i { background: #ff3c3c; }
+.live-pill[hidden] { display: none; }
+.live-pill.on { background: #c8102e; border-color: #c8102e; color: #fff; font-variant-numeric: tabular-nums; }
+.live-pill.on i { background: #fff; animation: rpBlinkPill 1.2s steps(2, jump-none) infinite; }
+.live-pill.on.bad { background: #ff8a00; border-color: #ff8a00; color: #111; }
+.live-pill.on.bad i { background: #111; }
+@keyframes rpBlinkPill { 50% { opacity: .25; } }
+.gl-box { width: min(520px, 100%); }
+.gl-rows { display: flex; flex-direction: column; gap: 6px; }
+.gl-row { display: grid; grid-template-columns: 20px 104px 1fr auto; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.04); font-size: 13px; }
+.gl-row i { font-style: normal; font-weight: 900; text-align: center; }
+.gl-row.ok i { color: var(--ok, #3ddc84); } .gl-row.bad i { color: var(--bad, #ff4d4d); } .gl-row.info i { color: var(--mute, #999); }
+.gl-row.bad { background: rgba(255,77,77,.1); }
+.gl-row span { min-width: 0; overflow-wrap: anywhere; color: rgba(255,255,255,.8); }
+#glGo.warn { background: #ff8a00; border-color: #ff8a00; }
+/* starting soon */
+.soon-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.soon-row .fld { flex: 0 0 130px; }
+.soon-add { display: flex; gap: 6px; flex-wrap: wrap; padding-bottom: 2px; }
+/* twitch markers */
+.tw-row { display: flex; gap: 8px; margin: 8px 0; }
+.tw-row input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; font-size: 12px; }
+.tw-steps { margin: 6px 0 4px; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.tw-steps a { color: var(--accent); }
+.tw-steps code { font-size: 11px; padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,.08); }

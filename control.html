@@ -18,6 +18,7 @@
   <div class="pills">
     <span class="conn pill"><i class="conn-dot"></i><span class="conn-text">Connecting…</span></span>
     <span class="pill obs-pill" id="obsPill"><i></i><span>OBS</span></span>
+    <button class="pill live-pill" id="livePill" type="button" hidden><i></i><span id="livePillTxt">Go live</span></button>
     <button class="pill view-btn app-only" id="viewPreview" title="Show what OBS is streaming next to the panel">Preview</button>
     <button class="pill view-btn app-only" id="viewChat" title="Show your stream chat next to the panel">Chat</button>
   </div>
@@ -61,6 +62,7 @@
           <label class="fld"><span>Team</span><input data-k="p1.team" list="teamHistory" placeholder="Optional" autocomplete="off"></label>
           <label class="fld"><span>Country</span><input data-country="p1" list="countryList" placeholder="Search…" autocomplete="off"></label>
         </div>
+        <label class="fld"><span>Character</span><input data-k="p1.char" data-live list="charList" placeholder="Optional: pick or type" autocomplete="off"></label>
         <details class="more">
           <summary>Pronouns, team logo, photo</summary>
           <label class="fld"><span>Pronouns (break screen)</span><input data-k="p1.pronouns" placeholder="Optional" autocomplete="off"></label>
@@ -85,6 +87,7 @@
           <label class="fld"><span>Team</span><input data-k="p2.team" list="teamHistory" placeholder="Optional" autocomplete="off"></label>
           <label class="fld"><span>Country</span><input data-country="p2" list="countryList" placeholder="Search…" autocomplete="off"></label>
         </div>
+        <label class="fld"><span>Character</span><input data-k="p2.char" data-live list="charList" placeholder="Optional: pick or type" autocomplete="off"></label>
         <details class="more">
           <summary>Pronouns, team logo, photo</summary>
           <label class="fld"><span>Pronouns (break screen)</span><input data-k="p2.pronouns" placeholder="Optional" autocomplete="off"></label>
@@ -202,6 +205,17 @@
       <p class="hint">One click: a scene for every screen (In-game, Break, Commentary…, your own screens too) with its overlay, the game capture under the in-game overlay, the logo transition on top of each, OBS's transition set to Cut. Your own scenes stay as they are; run it again after adding screens.</p>
     </div>
 
+    <div class="sec box" id="soonCard">
+      <div class="sec-head"><h2>Starting soon</h2><span class="hint" id="soonLeft"></span></div>
+      <div class="soon-row">
+        <label class="fld"><span>Starts at</span><input type="time" id="soonAt"></label>
+        <div class="soon-add"><button class="btn xs" data-soon="5" type="button">+5 min</button><button class="btn xs" data-soon="10" type="button">+10</button><button class="btn xs" data-soon="15" type="button">+15</button><button class="btn ghost xs" id="soonClear" type="button">Clear</button></div>
+      </div>
+      <label class="fld"><span>At zero, switch OBS to</span><select id="soonScene"><option value="">Don't switch</option></select></label>
+      <label class="fld"><span>Title</span><input data-k="soonTitle" placeholder="STARTING SOON"></label>
+      <p class="hint">Shows on the <b>Starting soon</b> screen (Event tab → Browser sources, or <b>Set up OBS for me</b>) with the first match under it. The switch needs this app open and connected to OBS.</p>
+    </div>
+
     <div class="sec box" id="rpCard">
       <div class="sec-head"><h2>Instant replay</h2><span class="hint app-only">Replay P · Highlight K</span></div>
       <div class="fld-2">
@@ -265,6 +279,7 @@
         <select id="resSel"><option value="720">720p (1280 × 720)</option><option value="1080">1080p (1920 × 1080)</option><option value="1440">1440p (2560 × 1440)</option><option value="2160">4K (3840 × 2160)</option></select></label>
       <div class="obs-urls">
         <div><span>In-game</span><code id="urlGame"></code><button class="copy" data-copy="urlGame">Copy</button></div>
+        <div><span>Starting soon</span><code id="urlSoon"></code><button class="copy" data-copy="urlSoon">Copy</button></div>
         <div><span>Break</span><code id="urlBreak"></code><button class="copy" data-copy="urlBreak">Copy</button></div>
         <div><span>Commentary</span><code id="urlCasters"></code><button class="copy" data-copy="urlCasters">Copy</button></div>
         <div><span>Play cam</span><code id="urlPlaycam"></code><button class="copy" data-copy="urlPlaycam">Copy</button></div>
@@ -334,6 +349,17 @@
       <div class="sec-head"><h2>Break screen title</h2></div>
       <label class="fld"><span class="sr">Break screen title</span><input data-k="status" placeholder="UP NEXT"></label>
       <div class="chips" id="statusChips"></div>
+    </div>
+    <div class="sec box">
+      <div class="sec-head"><h2>Chat on stream</h2><button class="btn ghost xs" id="cmHide" type="button">Hide now</button></div>
+      <label class="fld"><span>How long</span><select id="cmSecs"><option value="8">8 seconds</option><option value="12">12 seconds</option><option value="20">20 seconds</option><option value="40">40 seconds</option></select></label>
+      <p class="hint">Open the <b>Chat</b> column, hold <b>Alt</b> and click a message: it pops up on every screen for that long. Twitch, YouTube and Kick.</p>
+    </div>
+    <div class="sec box">
+      <div class="sec-head"><h2>Now playing</h2><span class="hint" id="npNow"></span></div>
+      <label class="switch"><input type="checkbox" data-k="music.on" data-live><i></i><span>Show the Spotify song on the break and starting soon screens</span></label>
+      <label class="switch"><input type="checkbox" data-k="music.cover" data-live><i></i><span>With the album cover</span></label>
+      <p class="hint">Reads the song from the Spotify app on this PC (no login). Paused or an ad: it hides. The cover is looked up by song name on Apple's iTunes search.</p>
     </div>
     <div class="sec">
       <div class="sec-head"><h2>Commentary, bracket &amp; pools screens</h2></div>
@@ -458,6 +484,22 @@
     </div>
 
     <div class="sec box">
+      <div class="sec-head"><h2>Twitch markers</h2><span class="hint" id="twNow"></span></div>
+      <p class="hint">Every <b>Save highlight</b> (K) also drops a marker in your Twitch stream, so you find each moment in the VOD (Twitch → Video Producer → Highlighter). Works while you're live on Twitch.</p>
+      <details class="more" id="twSetup"><summary>One-time setup (2 minutes)</summary>
+        <ol class="hint tw-steps">
+          <li>Open <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noopener">dev.twitch.tv → Register Your Application</a> and sign in with your Twitch account.</li>
+          <li>Name: anything (e.g. <i>My Stream Layout</i>). OAuth Redirect URL: <code id="twRedirect"></code> <button class="copy" data-copy="twRedirect" type="button">Copy</button></li>
+          <li>Category: <i>Broadcaster Suite</i>, Client Type: <i>Public</i>. Create.</li>
+          <li>Open <b>Manage</b>, copy the <b>Client ID</b> and paste it here.</li>
+        </ol>
+      </details>
+      <div class="tw-row"><input id="twClient" placeholder="Client ID" spellcheck="false" autocomplete="off" aria-label="Twitch Client ID"><button class="btn sm" id="twConnect" type="button">Connect</button><button class="btn ghost sm" id="twDisc" type="button" hidden>Disconnect</button></div>
+      <label class="switch"><input type="checkbox" id="twOn"><i></i><span>Marker on every saved highlight</span></label>
+      <p class="hint">The sign-in stays on this PC: it isn't in <b>Export all settings</b>.</p>
+    </div>
+
+    <div class="sec box">
       <div class="sec-head"><h2>Updates</h2><span class="hint" id="setVersion"></span></div>
       <label class="switch"><input type="checkbox" id="setAutoUpd"><i></i><span>Check for updates automatically</span></label>
       <div class="upd-row"><button class="btn sm" id="setCheckUpd" type="button">Check now</button><span class="hint" id="setUpdMsg"></span></div>
@@ -478,6 +520,15 @@
     </div>
   </section>
 </main>
+
+<!-- ============ GO LIVE CHECKLIST (top bar → Go live) ============ -->
+<div class="hl-ed" id="glEd" hidden>
+  <div class="hl-box gl-box" role="dialog" aria-label="Go live">
+    <div class="hl-head"><b>Go live</b><span class="hint">Checked in OBS right now</span><button class="btn ghost xs" id="glX" type="button" aria-label="Close">✕</button></div>
+    <div class="gl-rows" id="glRows"></div>
+    <div class="hl-foot"><span class="hint"></span><button class="btn ghost sm" id="glCancel" type="button">Cancel</button><button class="btn primary sm" id="glGo" type="button">▶ Start stream</button></div>
+  </div>
+</div>
 
 <!-- ============ HIGHLIGHTS REVIEW (OBS tab → ▶ Highlights) ============ -->
 <div class="hl-ed" id="hlEd" hidden>
@@ -531,7 +582,7 @@
 <section class="sv-chat" id="svChat" hidden>
   <form class="sv-head sv-chat-form" id="svChatForm">
     <select id="svChan" hidden aria-label="Where you stream"></select>
-    <input id="svChatIn" placeholder="Twitch channel, or YouTube / Kick link" autocomplete="off" spellcheck="false" aria-label="Chat channel">
+    <input id="svChatIn" title="Alt+click a message in the chat to show it on stream" placeholder="Twitch channel, or YouTube / Kick link" autocomplete="off" spellcheck="false" aria-label="Chat channel">
     <button class="btn sm" type="submit">Load</button>
     <button class="btn ghost sm" type="button" id="svLogin" title="Sign in so you can type in the chat">Log in</button>
   </form>
@@ -549,6 +600,7 @@
 <datalist id="nameHistory"></datalist>
 <datalist id="teamHistory"></datalist>
 <datalist id="countryList"></datalist>
+<datalist id="charList"></datalist>
 <div class="toast" id="toast"></div>
 
 <script src="countries.js"></script>
@@ -564,5 +616,8 @@
 <script src="backup-ui.js"></script>
 <script src="highlights-review.js"></script>
 <script src="stream-channels.js"></script>
+<script src="golive.js"></script>
+<script src="soon-ui.js"></script>
+<script src="twitch-ui.js"></script>
 </body>
 </html>

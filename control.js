@@ -74,7 +74,7 @@
     renderHistory();
   }
   async function recordSet(s) {
-    const pl = p => ({ name: String(s[p].name || p.toUpperCase()), team: String(s[p].team || ''), score: Number(s[p].score) || 0 });
+    const pl = p => ({ name: String(s[p].name || p.toUpperCase()), team: String(s[p].team || ''), char: String(s[p].char || ''), score: Number(s[p].score) || 0 });
     const entry = { event: String(s.event || ''), round: String(s.round || ''), bestOf: Number(s.bestOf) || 0, game: String(s.game || ''), p1: pl('p1'), p2: pl('p2') };
     try {
       const r = await fetch('/api/history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
@@ -84,8 +84,8 @@
   }
   function exportHistory() {
     const q = v => `"${String(v).replace(/"/g, '""')}"`;
-    const rows = [['Date', 'Time', 'Event', 'Round', 'Best of', 'Player 1', 'Team 1', 'Score 1', 'Score 2', 'Player 2', 'Team 2', 'Winner']];
-    for (const h of history) rows.push([fmtDate(h.t), fmtTime(h.t), h.event, h.round, h.bestOf || '', h.p1.name, h.p1.team, h.p1.score, h.p2.score, h.p2.name, h.p2.team,
+    const rows = [['Date', 'Time', 'Event', 'Round', 'Best of', 'Player 1', 'Team 1', 'Character 1', 'Score 1', 'Score 2', 'Player 2', 'Team 2', 'Character 2', 'Winner']];
+    for (const h of history) rows.push([fmtDate(h.t), fmtTime(h.t), h.event, h.round, h.bestOf || '', h.p1.name, h.p1.team, h.p1.char || '', h.p1.score, h.p2.score, h.p2.name, h.p2.team, h.p2.char || '',
       h.p1.score > h.p2.score ? h.p1.name : h.p2.score > h.p1.score ? h.p2.name : '']);
     const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `set-history-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
@@ -108,6 +108,7 @@
   const urlBreak = urlGame + '?scene=break';
   $('#urlGame').textContent = urlGame;
   $('#urlBreak').textContent = urlBreak;
+  $('#urlSoon').textContent = urlGame + '?scene=soon';
   $('#urlTrans').textContent = urlGame.replace(/overlay\.html$/, 'transition.html');
   $('#urlCasters').textContent = urlGame + '?scene=casters';
   $('#urlPlaycam').textContent = urlGame + '?scene=playcam';
@@ -193,7 +194,7 @@
 
   // ---------- saved player profiles ----------
   const PROF = 'sf6ov:profiles';
-  const PROFILE_FIELDS = ['name', 'team', 'pronouns', 'country', 'teamLogo', 'photo'];
+  const PROFILE_FIELDS = ['name', 'team', 'pronouns', 'country', 'teamLogo', 'photo', 'char'];
   let profiles = {};
   try { profiles = JSON.parse(localStorage.getItem(PROF) || '{}') || {}; } catch { profiles = {}; }
   const isDefaultName = n => !n || /^PLAYER [12]$/i.test(n.trim());
@@ -277,7 +278,7 @@
     if (key !== pe.key && profiles[key] && !confirm(`"${profiles[key].name}" is already saved. Replace them?`)) return;
     const cv = $('#peCountry').value.trim();
     const prof = { name, team: $('#peTeam').value.trim(), pronouns: $('#pePronouns').value.trim(),
-      country: cv ? (countryCode(cv) || '') : '', teamLogo: pe.teamLogo, photo: pe.photo };
+      country: cv ? (countryCode(cv) || '') : '', teamLogo: pe.teamLogo, photo: pe.photo, char: (profiles[pe.key] || {}).char || '' };
     if (cv && !prof.country) { toast('Pick a country from the list'); $('#peCountry').focus(); return; }
     const oldKey = pe.key;
     if (oldKey && oldKey !== key) delete profiles[oldKey];
@@ -625,6 +626,8 @@
       else if (document.activeElement !== i) i.value = v ?? '';
     });
     $$('output[data-out]').forEach(o => { const k = o.dataset.out; o.textContent = OUT[k] ? OUT[k](get(s, k)) : get(s, k); });
+    { const c = s.chatmsg || {}, cs = $('#cmSecs'); if (cs && document.activeElement !== cs) cs.value = String(c.secs || 12); }
+    { const m = s.music || {}, np = $('#npNow'); if (np) np.textContent = !m.on ? '' : m.playing ? '♪ ' + m.artist + ' – ' + m.title : m.running ? 'Paused' : m.running === false ? "Spotify isn't open" : ''; }
 
     for (const p of ['p1', 'p2']) {
       const el = $('#' + p + 'Score');
@@ -791,7 +794,7 @@
     const saved = profiles[p.name.toLowerCase()] || {};
     return {
       name: p.name, team: p.team || saved.team || '', pronouns: p.pronouns || saved.pronouns || '',
-      country: countryCode(p.country) || saved.country || '', teamLogo: saved.teamLogo || '', photo: saved.photo || '',
+      country: countryCode(p.country) || saved.country || '', teamLogo: saved.teamLogo || '', photo: saved.photo || '', char: saved.char || '',
     };
   }
   let sggSets = [], sggTimer = 0;
@@ -924,6 +927,9 @@
     $('#sggStatus').textContent = 'Needs the desktop app';
   }
 
+  // chat on stream (Event tab)
+  $('#cmSecs').addEventListener('change', e => update({ chatmsg: { secs: Number(e.target.value) || 12 } }));
+  $('#cmHide').addEventListener('click', () => update({ chatmsg: { until: 0 } }));
   // ---------- game ----------
   const gameSel = $('#gameSel');
   for (const g of Games.GAMES) { const o = document.createElement('option'); o.value = g.id; o.textContent = g.name; gameSel.append(o); }
@@ -934,7 +940,11 @@
     if (document.activeElement !== gameSel) gameSel.value = g.id;
     document.body.classList.toggle('game-other', !g.auto);
     document.body.classList.toggle('game-noref', !g.ref);
-    if (g.id !== lastGame) { if (lastGame !== undefined) setPreview(previewScene); lastGame = g.id; }
+    if (g.id !== lastGame) {
+      if (lastGame !== undefined) setPreview(previewScene); lastGame = g.id;
+      // characters of this game for the Character boxes (any name can still be typed)
+      $('#charList').innerHTML = ''; for (const c of g.chars || []) $('#charList').append(new Option(c));
+    }
   });
 
   // ---------- bracket screen: which start.gg phase group it shows ----------

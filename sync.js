@@ -3,8 +3,8 @@
 // File mode (opened straight from disk): localStorage + BroadcastChannel (same browser only).
 (function () {
   const DEFAULT_STATE = {
-    p1: { name: 'PLAYER 1', team: '', pronouns: '', country: '', teamLogo: '', photo: '', score: 0, tag: '' },
-    p2: { name: 'PLAYER 2', team: '', pronouns: '', country: '', teamLogo: '', photo: '', score: 0, tag: '' },
+    p1: { name: 'PLAYER 1', team: '', pronouns: '', country: '', teamLogo: '', photo: '', score: 0, tag: '', char: '' },
+    p2: { name: 'PLAYER 2', team: '', pronouns: '', country: '', teamLogo: '', photo: '', score: 0, tag: '', char: '' },
     round: 'WINNERS ROUND 1',
     bestOf: 3,
     event: 'FIGHT NIGHT',
@@ -17,6 +17,10 @@
     playcamTitle: 'PLAYER CAM', // title of the play cam screen (?scene=playcam)
     poolsTitle: 'POOLS',        // title of the pools screen (?scene=pools)
     replayTitle: 'INSTANT REPLAY', // title of the replay screen (?scene=replay)
+    soonTitle: 'STARTING SOON',    // title of the starting soon screen (?scene=soon)
+    soon: { at: 0, scene: '' },
+    chatmsg: { secs: 12, author: '', text: '', platform: '', color: '', id: 0, until: 0 }, // a chat message on stream (Alt+click in the Chat column)
+    music: { on: false, cover: true, artist: '', title: '', art: '', playing: false }, // now playing (Spotify on this PC)    // countdown: when the stream starts (ms) and the OBS scene to switch to then
     replay: { slow: false, caption: '' },    // replay screen: SLOW MO tag (set by the panel when it plays a slowed clip)
     bracket: { groupId: '', advance: 0 },   // start.gg phase group shown there ('' = pick automatically)
     social: '',

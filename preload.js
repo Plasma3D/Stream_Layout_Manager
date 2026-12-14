@@ -23,4 +23,6 @@ contextBridge.exposeInMainWorld('sf6app', {
   // settings backup
   backupGet: () => ipcRenderer.invoke('sf6:backup-get'),
   backupSet: b => ipcRenderer.invoke('sf6:backup-set', b),
+  // Twitch markers: sign in, returns { token } or { error }
+  twitchAuth: clientId => ipcRenderer.invoke('sf6:twitch-auth', String(clientId)),
 });

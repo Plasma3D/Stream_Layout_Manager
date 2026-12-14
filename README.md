@@ -21,6 +21,7 @@ Get the latest version from **[Releases](https://github.com/Plasma3D/Stream_Layo
 - **Pools**: every pool of a phase on one screen, plus a fixed screen per phase and per pool for big events.
 - **Instant replay**: one key saves the last seconds from OBS, plays them (normal or slow motion) in a REPLAY frame, then goes back.
 - **Logo transition**: colour bands and your logo sweep across while OBS changes scene.
+- **Starting soon**: the break screen with a countdown to your start time; OBS switches to your game scene at zero.
 
 **Run the show from one place**
 - 4 styles, switched live: **Neon**, **16-bit**, **Pro**, **Skate**. Any colours.
@@ -32,7 +33,10 @@ Get the latest version from **[Releases](https://github.com/Plasma3D/Stream_Layo
 - **Phone remote**: the full panel on your phone, protected by a PIN.
 - **Move to another PC**: export every setting, layout, player and upload to one .zip and import it on the new PC (logins stay out).
 - **Event presets**: save the whole event setup (name, logo, colours, layout, commentators, ticker) as "Weekly", "Monthly"… and switch with one click.
-- **Saved players**: every player's team, country, pronouns, logo and photo are remembered.
+- **Saved players**: every player's team, country, pronouns, character, logo and photo are remembered.
+- **Go live**: one button checks OBS, where you stream, the overlay, the replay buffer and your mic, then starts the stream. While live, the top bar shows live time, bitrate and dropped frames.
+- **Chat on stream**: Alt+click a chat message and it pops up on the overlay.
+- **Now playing**: the Spotify song (and cover) on the break and starting soon screens.
 - **Auto-update**: the app tells you when a new version is out and updates itself in one click.
 
 ## Gallery
@@ -113,6 +117,9 @@ Saved players, logos and settings are kept. **Later** hides the bar until the ne
   3. At the top of the **Chat** column, pick where you stream: OBS switches to that profile and the chat follows. Switching the profile in OBS moves the chat too.
   - OBS can't change profile while streaming or recording; the app tells you to stop first.
   - A YouTube channel link loads the chat of the stream that's live (or the next scheduled one).
+- **Twitch markers:** every **Save highlight** (`K`) also drops a marker in your Twitch stream, to find the moments in the VOD.
+  1. One-time: open the setup steps in Settings, register a free app on dev.twitch.tv with the Redirect URL shown there, and paste its **Client ID**.
+  2. **Connect** and sign in to Twitch in the window that opens. The sign-in stays on this PC (not in the settings export).
 - **Updates:** automatic checks on/off, **Check now**.
 - **Move to another PC:** **Export all settings** saves one `.zip`. On the other PC, install the app, then **Import settings…** and pick that file. The app reloads with everything as it was.
   - **In the zip:** the overlay (names, colours, logo, style, titles, ticker), custom layouts, event presets, saved players, every upload (logos, photos, fonts, videos), set history, the OBS tab (scenes, replay and highlight settings, auto switch), Program and chat view, shortcuts, window layout presets, panel size and update settings.
@@ -255,6 +262,29 @@ Two more browser sources (*OBS tab → Browser sources for OBS*), 1920 × 1080, 
 - **Bracket** (`overlay.html?scene=bracket`): your start.gg event's bracket, updated every 20 seconds: winners on top, losers below, the later rounds (up to 8 sets a round). The set being played is marked **Live**, the one on stream **On stream**. Pick which pool / phase it shows in *Event tab → Bracket to show* (Automatic = top 8 / finals once it has players, pools before that). Needs start.gg connected and an event loaded (*Match tab → Bracket*).
 - **Pools** (`overlay.html?scene=pools`): every pool of a phase on one screen, updated every 30 seconds: progress, the sets being played and up next, and who got out of each finished pool.
 - **A screen per phase and pool**: *Event tab → A screen for each phase and pool* lists a fixed URL for each one (`?scene=pools&phase=<id>`, `?scene=bracket&group=<id>`). Add one OBS browser source per URL; each always shows that phase or pool, whatever the panel picks. The pools options only show up when your start.gg event has a phase split into pools.
+
+## Go live and stream health
+
+- **Go live** (top bar, once OBS is connected) opens a checklist, checked in OBS right then: where you stream (service and OBS profile), the overlay as a browser source, the replay buffer, each mic (muted?) and the first scene. **Turn on** / **Unmute** fix things in place.
+- **▶ Start stream** starts OBS's stream (**Start anyway** if something is still red).
+- While live the button shows **LIVE time · bitrate · dropped frames**. It turns orange and warns when frames drop (network), OBS reconnects or the encoder is overloaded. Click it twice to stop the stream.
+
+## Starting soon
+
+1. Add the **Starting soon** browser source (Event tab → Browser sources, or **Set up OBS for me** makes the scene).
+2. OBS tab → **Starting soon**: type the start time, or press **+5 / +10 / +15 min**.
+3. Pick the scene to switch to at zero (e.g. your game scene). The screen shows **STARTS IN 4:59**, then **STARTING NOW**, and OBS switches by itself (the app must be open and connected).
+
+The screen is the break screen (the first match's players, ticker) with its own title (**Title** field).
+
+## Characters
+
+Each player has a **Character** box (Match tab): pick from the game's roster (SF6, Guilty Gear Strive, Fatal Fury CotW) or type any name. It shows after the name in-game and on the break screen's team line, is saved with the player (their main fills in next time) and is in the set history and its spreadsheet.
+
+## Chat on stream and now playing
+
+- **Chat on stream:** open the **Chat** column, hold **Alt** and click a message (Twitch, YouTube, Kick). It pops up on every screen for 12 seconds (Event tab → **Chat on stream**: 8–40 s, **Hide now**).
+- **Now playing:** Event tab → **Now playing** on. The song playing in the Spotify app on this PC (and its cover) shows on the break and starting soon screens; paused or an ad, it hides. No Spotify login: the app reads the Spotify window's title. The cover is found by song name on Apple's iTunes search.
 
 ## OBS scenes and auto switch
 

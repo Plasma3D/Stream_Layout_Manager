@@ -12,3 +12,6 @@ layouts.json.tmp
 challonge.json
 presets.json
 presets.json.tmp
+twitch.json
+twitch.json.tmp
+tools/test/out/

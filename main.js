@@ -1,6 +1,7 @@
 // Stream Layout Manager - desktop app.
 // Runs the local overlay server inside the app and shows the control panel in its own window.
-const { app, BrowserWindow, Menu, shell, globalShortcut, ipcMain, screen, dialog } = require('electron');
+const { app, BrowserWindow, Menu, shell, globalShortcut, ipcMain, screen, dialog, webFrameMain } = require('electron');
+const CHAT_PICK = require('./chat-pick.js');
 const path = require('path');
 
 // keep match data + uploaded logos in the user's app-data folder.
@@ -84,6 +85,13 @@ async function createWindow() {
   if (start ? start.maximized : restored && settings.lastMax) win.maximize();
   win.setAlwaysOnTop(!!settings.alwaysOnTop);
   win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(settings.zoom));
+  // chat column (Twitch / YouTube / Kick frame): Alt+click a message → the panel shows it on stream (chat-pick.js)
+  win.webContents.on('did-frame-finish-load', (e, isMain, pid, rid) => {
+    if (isMain) return;
+    const f = webFrameMain.fromId(pid, rid); if (!f) return;
+    let host = ''; try { host = new URL(f.url).hostname; } catch { }
+    if (/(^|\.)(twitch\.tv|youtube\.com|kick\.com)$/.test(host)) f.executeJavaScript(CHAT_PICK).catch(() => { });
+  });
   win.on('close', () => { settings.lastMax = win.isMaximized(); settings.lastBounds = win.getNormalBounds(); saveSettings(true); });
   startView = start ? start.view : null;
   // ?restored: the window already has its saved size, so the stream view must not resize it
@@ -204,6 +212,29 @@ function openLogin(url) {
   loginWin.on('closed', () => { loginWin = null; if (win && !win.isDestroyed()) win.webContents.send('sf6:login-done'); });
   loginWin.loadURL(url);
 }
+// Twitch sign-in (Settings → Twitch markers): Twitch sends the browser back to the redirect URL with the token
+ipcMain.handle('sf6:twitch-auth', (e, clientId) => new Promise(resolve => {
+  if (!win || e.sender !== win.webContents || !/^[a-z0-9]{20,40}$/i.test(String(clientId))) return resolve({ error: 'Not allowed' });
+  const redirect = `http://localhost:${server.PORT}/twitch-auth`, stateKey = require('crypto').randomBytes(12).toString('hex');
+  const auth = 'https://id.twitch.tv/oauth2/authorize?' + new URLSearchParams({ response_type: 'token', client_id: clientId, redirect_uri: redirect, scope: 'channel:manage:broadcast', state: stateKey, force_verify: 'true' });
+  const w = new BrowserWindow({ parent: win, width: 520, height: 760, title: 'Connect Twitch', autoHideMenuBar: true, backgroundColor: '#0e0e10',
+    icon: path.join(__dirname, 'assets', 'icon.png'), webPreferences: { contextIsolation: true, sandbox: true, partition: 'twitch-auth' } });
+  let done = false;
+  const finish = r => { if (done) return; done = true; resolve(r); if (!w.isDestroyed()) w.close(); };
+  const check = (ev, url) => {
+    if (!String(url).startsWith(redirect)) return;
+    if (ev && ev.preventDefault) ev.preventDefault();
+    const q = new URLSearchParams(String(url).split('#')[1] || String(url).split('?')[1] || '');
+    if (q.get('state') !== stateKey) return finish({ error: 'Twitch sign-in did not match' });
+    if (q.get('access_token')) return finish({ token: q.get('access_token') });
+    finish({ error: q.get('error_description') || 'Twitch sign-in was cancelled' });
+  };
+  w.webContents.on('will-redirect', check); w.webContents.on('will-navigate', check);
+  w.webContents.on('did-redirect-navigation', check); w.webContents.on('did-navigate', check);
+  w.webContents.setWindowOpenHandler(({ url: u }) => { shell.openExternal(u); return { action: 'deny' }; });
+  w.on('closed', () => finish({ error: 'Twitch sign-in was closed' }));
+  w.loadURL(auth);
+}));
 ipcMain.on('sf6:open-login', (e, url) => { if (win && e.sender === win.webContents && isLoginUrl(url)) openLogin(url); });
 
 // stream view on/off: the panel asks for a wider / narrower window (kept on screen)
@@ -236,5 +267,7 @@ function registerHotkeys() {
 }
 app.on('will-quit', () => { globalShortcut.unregisterAll(); server.flush(); saveSettings(true); });
 
+// test runs (tools/test): downloads go straight to a temp folder, no Save dialog
+if (process.env.SLM_TEST_DOWNLOADS) app.whenReady().then(() => require('electron').session.defaultSession.on('will-download', (e, item) => item.setSavePath(require('path').join(process.env.SLM_TEST_DOWNLOADS, item.getFilename()))));
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());

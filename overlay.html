@@ -67,6 +67,12 @@
       <div class="bg-vignette"></div>
     </div>
 
+    <!-- NOW PLAYING (Spotify): break + starting soon screens -->
+    <div class="np" hidden><img class="np-art" alt=""><div class="np-txt"><span class="np-l">♪ NOW PLAYING</span><b class="np-t"></b><span class="np-a"></span></div></div>
+
+    <!-- STARTING SOON (?scene=soon): countdown under the title -->
+    <div class="soon-clock" hidden><span class="soon-l">STARTS IN</span><b class="soon-t"></b></div>
+
     <header class="b-head">
       <div class="b-brand">
         <div class="b-logo"><img class="logo" alt=""><span class="logo-fallback"></span></div>
@@ -136,6 +142,9 @@
 
     <footer class="b-ticker"><div class="tick-label">LIVE</div><div class="tick-track"><div class="tick-move"></div></div></footer>
   </section>
+
+  <!-- CHAT ON STREAM: a message Alt+clicked in the panel's chat, on every screen for a few seconds -->
+  <div class="cm" hidden><span class="cm-pf"></span><div class="cm-txt"><b class="cm-a"></b><span class="cm-m"></span></div></div>
 </div>
 
 <script src="sync.js"></script>

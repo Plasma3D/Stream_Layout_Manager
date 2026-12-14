@@ -22,6 +22,7 @@ const MIME = {
 };
 const startgg = require('./startgg.js')(DATA_DIR);
 const challonge = require('./challonge.js')(DATA_DIR, startgg.summary);
+const twitch = require('./twitch.js')(DATA_DIR);
 
 // set history: one entry per finished set (Next set), newest last
 const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
@@ -60,7 +61,7 @@ function cleanLayout(L) {
 }
 function cleanSet(b) {
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
-  const pl = p => ({ name: str(p && p.name, 60), team: str(p && p.team, 60), score: Math.max(0, Math.min(99, Math.round(Number(p && p.score) || 0))) });
+  const pl = p => ({ name: str(p && p.name, 60), team: str(p && p.team, 60), char: str(p && p.char, 40), score: Math.max(0, Math.min(99, Math.round(Number(p && p.score) || 0))) });
   return { t: Date.now(), event: str(b.event, 80), round: str(b.round, 60), bestOf: Math.max(0, Math.min(99, Math.round(Number(b.bestOf) || 0))), game: str(b.game, 30), p1: pl(b.p1), p2: pl(b.p2) };
 }
 // fonts for custom layouts (layout editor → Fonts); checked by their first bytes too
@@ -202,6 +203,54 @@ function setLan(on) {
 }
 const phoneInfo = () => ({ on: phone.on, pin: phone.pin, urls: lanIps().map(ip => `http://${ip}:${PORT}/`) });
 
+// ---------- now playing: the Spotify desktop app's window title is "Artist - Song" while it plays ----------
+// (no login: read from this PC's window list every 3 s while it's turned on; cover art from the iTunes search)
+let musicBusy = false; const artCache = new Map();
+function setMusic(patch) {
+  const cur = state.music || {};
+  if (Object.keys(patch).every(k => cur[k] === patch[k])) return;
+  state = merge(state, { music: patch }); save(); broadcast({ from: 'music' });
+}
+async function musicArt(artist, title) {
+  const key = artist + '\n' + title;
+  if (!artCache.has(key)) {
+    let url = '';
+    try {
+      const r = await fetch('https://itunes.apple.com/search?entity=song&limit=1&term=' + encodeURIComponent(artist + ' ' + title), { signal: AbortSignal.timeout(6000) });
+      const j = await r.json();
+      url = ((j.results || [])[0] || {}).artworkUrl100 || '';
+      url = url.replace(/\/\d+x\d+bb\./, '/300x300bb.');
+    } catch { }
+    if (artCache.size > 300) artCache.clear();
+    artCache.set(key, url);
+  }
+  const m = state.music || {};
+  if (m.artist === artist && m.title === title) setMusic({ art: artCache.get(key) || '' });
+}
+function readSpotify() {
+  const m = state.music || {};
+  if (!m.on || musicBusy || process.platform !== 'win32') return;
+  musicBusy = true;
+  require('child_process').execFile('tasklist', ['/v', '/fo', 'csv', '/nh', '/fi', 'imagename eq Spotify.exe'], { windowsHide: true, timeout: 8000 }, (err, out) => {
+    musicBusy = false;
+    let artist = '', title = '', running = false;
+    if (!err) for (const line of String(out).split(/\r?\n/)) {
+      const cols = line.match(/"((?:[^"]|"")*)"/g);
+      if (!cols || cols.length < 9) continue;
+      running = true;
+      const t = cols[cols.length - 1].slice(1, -1).replace(/""/g, '"');
+      const i = t.indexOf(' - '); // paused / ads / home: "Spotify Premium", "Advertisement"…: no " - "
+      if (i > 0) { artist = t.slice(0, i).trim(); title = t.slice(i + 3).trim(); }
+    }
+    const playing = !!(artist && title);
+    const before = state.music || {};
+    const changed = before.artist !== artist || before.title !== title;
+    setMusic({ running, playing, artist, title, ...(changed ? { art: '' } : {}) });
+    if (playing && changed && (state.music || {}).cover !== false) musicArt(artist, title);
+  });
+}
+setInterval(readSpotify, 3000).unref();
+
 const clients = new Set();
 function broadcast(meta) {
   const json = JSON.stringify({ state, ...meta });
@@ -298,6 +347,22 @@ async function handler(req, res) {
       return;
     }
     if (url.pathname === '/api/state' && req.method === 'GET') return send(res, 200, state);
+    // Twitch markers (twitch.js): this PC only
+    if (url.pathname.startsWith('/api/twitch/')) {
+      if (!sameOrigin(req) || !isLocal(req)) return send(res, 403, { error: 'Only on this PC' });
+      const route = url.pathname.slice('/api/twitch/'.length);
+      const body = req.method === 'POST' ? JSON.parse((await readBody(req, 1e4)).toString('utf8') || '{}') : {};
+      try {
+        if (route === 'status') return send(res, 200, await twitch.status());
+        if (req.method !== 'POST') return send(res, 405, { error: 'POST' });
+        if (route === 'client') return send(res, 200, twitch.setClient(body.clientId));
+        if (route === 'connect') return send(res, 200, await twitch.connect(body.token));
+        if (route === 'disconnect') return send(res, 200, twitch.disconnect());
+        if (route === 'on') return send(res, 200, twitch.setOn(body.on));
+        if (route === 'marker') return send(res, 200, await twitch.marker(body.description));
+      } catch (e) { return send(res, 200, { error: 'Could not reach Twitch' }); }
+      return send(res, 404, { error: 'Unknown Twitch action' });
+    }
     if (url.pathname.startsWith('/api/startgg/')) {
       if (!sameOrigin(req)) return send(res, 403, { error: 'Forbidden origin' });
       const route = url.pathname.slice('/api/startgg/'.length);

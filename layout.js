@@ -20,7 +20,8 @@
   const params = new URLSearchParams(location.search);
   const EDIT = params.has('edit');
   const SNAP = params.get('snap') === '1';
-  const SCENE = ['break', 'casters', 'bracket', 'pools', 'playcam', 'replay', 'custom'].includes(params.get('scene')) ? params.get('scene') : 'game';
+  const SOON = params.get('scene') === 'soon'; // Starting soon: the break screen, its own title
+  const SCENE = SOON ? 'break' : ['break', 'casters', 'bracket', 'pools', 'playcam', 'replay', 'custom'].includes(params.get('scene')) ? params.get('scene') : 'game';
   const SCREEN_ID = String(params.get('screen') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 40); // custom screen (layout.extra)
   const SHOW_REF = params.has('bg') || EDIT;
   const stage = document.getElementById('stage');
@@ -134,7 +135,7 @@
   function screenTitle(st) {
     return SCENE === 'casters' ? (st.castersTitle || 'COMMENTARY') : SCENE === 'playcam' ? (st.playcamTitle || 'PLAYER CAM')
       : SCENE === 'replay' ? (st.replayTitle || 'INSTANT REPLAY') : SCENE === 'bracket' ? (st.bracketTitle || 'BRACKET')
-      : SCENE === 'pools' ? (st.poolsTitle || 'POOLS') : SCENE === 'custom' ? String((extraOf(L) || {}).name || '').toUpperCase() : (st.status || '');
+      : SCENE === 'pools' ? (st.poolsTitle || 'POOLS') : SCENE === 'custom' ? String((extraOf(L) || {}).name || '').toUpperCase() : SOON ? (st.soonTitle || 'STARTING SOON') : (st.status || '');
   }
   function textOf(st, b) {
     const bind = b.bind || 'custom';

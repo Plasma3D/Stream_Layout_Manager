@@ -261,6 +261,7 @@
     el.hlBtn.classList.add('busy');
     try {
       const c = await saveClip('highlight'); c.n = ++hlNo; hl.push(c); renderHl();
+      if (window.SLMTwitch) window.SLMTwitch.marker(`Highlight ${c.n}: ${setFolders()[1]}`);
       window.SF6Actions.toast(`Highlight ${hl.length} saved` + (el.hlAuto.checked ? ': it plays when the set ends' : ''));
     } catch (e) { bar('Highlight: ' + e.message, [['OK', null]], 8000); }
     finally { el.hlBtn.classList.remove('busy'); }
@@ -512,6 +513,7 @@
     } catch (e) { status('OBS error', 'err'); return; }
     if (!quiet) bar('Connected to OBS', [['OK', null]], 2500);
     if (window.SLMChannels) window.SLMChannels.connected();
+    if (window.SLMSoon) window.SLMSoon.loadScenes();
     start();
   }
   function start() {
