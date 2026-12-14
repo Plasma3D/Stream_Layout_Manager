@@ -176,18 +176,40 @@
     if (/^https:\/\//i.test(v)) return v; // any other chat page
     return '';
   }
-  let loaded = '';
+  let loaded = '', ytReq = 0;
   const HELP = el.chatEmpty.innerHTML;
+  // a YouTube channel (…/@name, …/channel/UC…, or @name): its chat is the one of the stream that is live now
+  const ytChannel = v => { const m = String(v || '').trim().match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/)?(@[\w.-]{3,30}|channel\/UC[\w-]{22})\/?(?:live|streams|featured)?\/?$/i); return m ? m[1] : ''; };
+  async function loadYt(ch) {
+    const id = ++ytReq;
+    el.frame.hidden = true; el.chatEmpty.hidden = false; el.chatEmpty.textContent = 'Finding the live stream on ' + ch.replace(/^channel\//, '') + '…';
+    let j = {};
+    try { j = await (await fetch('/api/ytlive?c=' + encodeURIComponent(ch))).json(); } catch { }
+    if (id !== ytReq) return;
+    if (!j.videoId) {
+      el.chatEmpty.innerHTML = '';
+      const p = document.createElement('span'); p.textContent = (j.error || 'Not live right now') + '. ';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.textContent = 'Try again';
+      b.addEventListener('click', () => { loaded = ''; loadChat(); });
+      el.chatEmpty.append(p, b); loaded = ''; return;
+    }
+    const url = chatUrl('https://www.youtube.com/watch?v=' + j.videoId);
+    loaded = 'yt:' + ch; el.chatEmpty.hidden = true; el.frame.hidden = false; el.frame.src = url;
+  }
   function loadChat() {
+    const yt = ytChannel(cfg.chatSrc);
+    if (yt) { if (loaded !== 'yt:' + yt) loadYt(yt); return; }
+    ytReq++;
     const url = chatUrl(cfg.chatSrc);
     el.chatEmpty.innerHTML = HELP;
     el.chatEmpty.hidden = !!url;
     el.frame.hidden = !url;
     if (url && url !== loaded) { loaded = url; el.frame.src = url; }
+    if (!url) loaded = '';
   }
   // sign in: opens the platform's login page in an app window; closing it reloads the chat
   function loginUrl() {
-    const url = chatUrl(cfg.chatSrc);
+    const url = ytChannel(cfg.chatSrc) ? 'https://www.youtube.com/' : chatUrl(cfg.chatSrc);
     if (/youtube\.com/.test(url)) return 'https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F';
     if (/kick\.com/.test(url)) return 'https://kick.com/';
     return 'https://www.twitch.tv/login';
@@ -198,10 +220,17 @@
   el.form.addEventListener('submit', e => {
     e.preventDefault();
     const v = el.input.value.trim();
-    if (v && !chatUrl(v)) { el.chatEmpty.hidden = false; el.chatEmpty.textContent = 'That is not a Twitch channel, or a YouTube / Kick link.'; return; }
+    if (v && !chatUrl(v) && !ytChannel(v)) { el.chatEmpty.hidden = false; el.chatEmpty.textContent = 'That is not a Twitch channel, or a YouTube / Kick link.'; return; }
     cfg.chatSrc = v; save(); loaded = ''; loadChat();
   });
 
+  // Stream channels (stream-channels.js): the OBS profile changed → its chat
+  window.SF6Actions.setChat = v => {
+    v = String(v || '').trim();
+    if (!v || v === cfg.chatSrc) return;
+    if (!chatUrl(v) && !ytChannel(v)) return;
+    cfg.chatSrc = v; el.input.value = v; save(); loaded = ''; loadChat();
+  };
   // layout presets (Settings tab): read / set the columns without touching the window size
   window.SF6Actions.getView = () => ({ preview: !!cfg.preview, chat: !!cfg.chat, panelW: cfg.panelW, chatW: cfg.chatW });
   window.SF6Actions.applyView = v => {

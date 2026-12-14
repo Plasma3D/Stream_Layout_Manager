@@ -107,6 +107,12 @@ Saved players, logos and settings are kept. **Later** hides the bar until the ne
 - **Window:** always on top, open when Windows starts, panel size (80–125 %).
 - **Match & OBS:** ask before **Reset** / **Next set** (on: press twice within 3 s; Next set only asks while the set isn't finished), a short sound when Auto score adds a point, connect to OBS when the app opens. All on by default.
 - **Shortcuts:** click a key, then press the new one, to change any hotkey below (Esc cancels, Backspace removes it).
+- **Stream channels:** pick where you stream from the app. Each OBS profile streams to one place (its service and stream key stay in OBS).
+  1. Connect to OBS, then press **Read from OBS**: your OBS profiles are listed, with where each one streams.
+  2. Next to each profile, type its chat once: a Twitch name, a YouTube channel link (`youtube.com/@name`) or a Kick link.
+  3. At the top of the **Chat** column, pick where you stream: OBS switches to that profile and the chat follows. Switching the profile in OBS moves the chat too.
+  - OBS can't change profile while streaming or recording; the app tells you to stop first.
+  - A YouTube channel link loads the chat of the stream that's live (or the next scheduled one).
 - **Updates:** automatic checks on/off, **Check now**.
 - **Move to another PC:** **Export all settings** saves one `.zip`. On the other PC, install the app, then **Import settings…** and pick that file. The app reloads with everything as it was.
   - **In the zip:** the overlay (names, colours, logo, style, titles, ticker), custom layouts, event presets, saved players, every upload (logos, photos, fonts, videos), set history, the OBS tab (scenes, replay and highlight settings, auto switch), Program and chat view, shortcuts, window layout presets, panel size and update settings.
@@ -263,7 +269,7 @@ Every time a scene goes live, its overlay plays its intro animation again (the p
 - **Preview**: what OBS is sending out (the live scene). Needs OBS connected in the OBS tab.
   - **Smooth** (default): smooth video through **OBS Virtual Camera**, at your OBS frame rate and with almost no extra load on OBS. The app turns the virtual camera on by itself, and off again when you close the preview.
   - **10 fps**: click the *Smooth* button to switch. Uses screenshots instead, about 10 a second, and keeps the virtual camera free for Discord, Zoom and so on. The app also uses this mode by itself if OBS Virtual Camera isn't available.
-- **Chat**: type your Twitch channel name, or paste a YouTube live or Kick link, then **Load**. To type in the chat, click **Log in**, sign in in the window that opens, then close it: the chat reloads logged in (the login is kept).
+- **Chat**: type your Twitch channel name, or paste a YouTube channel or live link, or a Kick link, then **Load**. With **Stream channels** set up (Settings), a picker at the top switches where you stream and its chat together. To type in the chat, click **Log in**, sign in in the window that opens, then close it: the chat reloads logged in (the login is kept).
 
 ### Instant replay
 

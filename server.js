@@ -359,6 +359,21 @@ async function handler(req, res) {
     }
     // a replay / highlight OBS just saved: move it to <its folder>/Replays by set/<day event>/<round - players>/
     // (moved, never deleted; OBS on another PC = the file isn't here, it stays where OBS put it)
+    // the live video on a YouTube channel (chat for "youtube.com/@name"): read from the channel's /live page
+    if (url.pathname === '/api/ytlive' && req.method === 'GET') {
+      if (!isLocal(req)) return send(res, 403, { error: 'Only on this PC' });
+      const c = String(url.searchParams.get('c') || '');
+      if (!/^(@[\w.-]{3,30}|channel\/UC[\w-]{22})$/.test(c)) return send(res, 400, { error: 'Not a YouTube channel' });
+      try {
+        const r = await fetch('https://www.youtube.com/' + c + '/live', { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'Accept-Language': 'en', Cookie: 'SOCS=CAI; CONSENT=YES+' }, redirect: 'follow', signal: AbortSignal.timeout(10000) });
+        if (r.status === 404) return send(res, 200, { error: 'No YouTube channel ' + c });
+        const html = await r.text();
+        const canon = (/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/.exec(html) || [])[1];
+        // live now, or the next scheduled stream (its chat opens before it starts)
+        if (canon) return send(res, 200, { videoId: canon, live: /"isLiveNow":true/.test(html) });
+        return send(res, 200, { error: 'Not live right now' });
+      } catch (e) { return send(res, 200, { error: 'Could not reach YouTube' }); }
+    }
     // a saved clip for the highlights review (preview in the panel): only clips the app filed itself, seekable
     if (url.pathname === '/api/clip/file' && req.method === 'GET') {
       if (!isLocal(req)) return send(res, 403, { error: 'Only on this PC' });

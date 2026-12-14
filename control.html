@@ -451,6 +451,13 @@
     </div>
 
     <div class="sec box">
+      <div class="sec-head"><h2>Stream channels</h2><button class="btn ghost sm" id="chRead" type="button">Read from OBS</button></div>
+      <p class="hint">Each OBS profile streams to one place (its service and stream key stay in OBS). Type that channel's chat next to it once. Then pick where you stream at the top of the <b>Chat</b> column: OBS switches profile and the chat follows. Switching the profile in OBS moves the chat too.</p>
+      <div class="ch-list" id="chList"></div>
+      <p class="hint" id="chMsg"></p>
+    </div>
+
+    <div class="sec box">
       <div class="sec-head"><h2>Updates</h2><span class="hint" id="setVersion"></span></div>
       <label class="switch"><input type="checkbox" id="setAutoUpd"><i></i><span>Check for updates automatically</span></label>
       <div class="upd-row"><button class="btn sm" id="setCheckUpd" type="button">Check now</button><span class="hint" id="setUpdMsg"></span></div>
@@ -523,6 +530,7 @@
 </section>
 <section class="sv-chat" id="svChat" hidden>
   <form class="sv-head sv-chat-form" id="svChatForm">
+    <select id="svChan" hidden aria-label="Where you stream"></select>
     <input id="svChatIn" placeholder="Twitch channel, or YouTube / Kick link" autocomplete="off" spellcheck="false" aria-label="Chat channel">
     <button class="btn sm" type="submit">Load</button>
     <button class="btn ghost sm" type="button" id="svLogin" title="Sign in so you can type in the chat">Log in</button>
@@ -555,5 +563,6 @@
 <script src="settings-ui.js"></script>
 <script src="backup-ui.js"></script>
 <script src="highlights-review.js"></script>
+<script src="stream-channels.js"></script>
 </body>
 </html>

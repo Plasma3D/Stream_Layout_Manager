@@ -490,11 +490,12 @@
     }
     cfg.conn = true; save();
     pill('OBS', 'on'); el.conn.open = false;
-    obs.onclose = () => { obs = null; loopId++; rp = null; el.rpBtn.classList.remove('live'); el.hlPlay.classList.remove('live'); renderHl(); pill('OBS off', 'err'); status(el.on.checked ? 'OBS closed' : 'Off', el.on.checked ? 'err' : ''); renderScenes(); scheduleRetry(); };
+    obs.onclose = () => { obs = null; loopId++; rp = null; el.rpBtn.classList.remove('live'); el.hlPlay.classList.remove('live'); renderHl(); pill('OBS off', 'err'); status(el.on.checked ? 'OBS closed' : 'Off', el.on.checked ? 'err' : ''); renderScenes(); scheduleRetry(); if (window.SLMChannels) window.SLMChannels.closed(); };
     obs.onevent = (type, d) => {
       if (type === 'CurrentProgramSceneChanged') { current = d.sceneName; renderScenes(); }
       else if (type === 'InputCreated' || type === 'InputRemoved' || type === 'InputNameChanged') loadInputs().catch(() => { });
       rpEvent(type, d);
+      if (window.SLMChannels) window.SLMChannels.event(type, d);
       if (type === 'SceneListChanged' || type === 'SceneNameChanged' || type === 'SceneCreated' || type === 'SceneRemoved') loadScenes().catch(() => { });
     };
     try {
@@ -510,6 +511,7 @@
       }
     } catch (e) { status('OBS error', 'err'); return; }
     if (!quiet) bar('Connected to OBS', [['OK', null]], 2500);
+    if (window.SLMChannels) window.SLMChannels.connected();
     start();
   }
   function start() {
