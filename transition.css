@@ -49,3 +49,12 @@ body.preview { background: #1a1a22; }
 .style-skate .mark-rule { width: 520px; height: 46px; margin-top: -40px; background: var(--accent); transform: rotate(-2.5deg);
   -webkit-mask: url(assets/skate/brush.png) 0 0 / 100% 100% no-repeat; mask: url(assets/skate/brush.png) 0 0 / 100% 100% no-repeat; }
 .style-skate .mark-name { font-weight: 400; font-size: 60px; letter-spacing: 6px; color: var(--bone); text-shadow: 5px 5px 0 rgba(0,0,0,.6); }
+
+/* 70s TV: brown cover crossed by the mustard / orange / rust stripes, slab type with stacked shadows */
+.style-tv70 { --t-font: 'Alfa Slab One', Georgia, serif; --ink: #2a1a10; }
+.style-tv70 .cover-lines { opacity: 1; background:
+    linear-gradient(transparent 0 46%, #e8a33d 46% 50%, #d45f2a 50% 54%, #a83a2a 54% 58%, transparent 58%),
+    repeating-conic-gradient(from 0deg at 50% 120%, #3a2515 0 5deg, #2a1a10 5deg 10deg); }
+.style-tv70 .logo-fallback { font-weight: 400; color: #f3e6c8; text-shadow: 6px 6px 0 #e8a33d, 12px 12px 0 #d45f2a, 18px 18px 0 #a83a2a; }
+.style-tv70 .mark-rule { height: 12px; width: 360px; border-radius: 6px; background: linear-gradient(#e8a33d 0 33.4%, #d45f2a 33.4% 66.7%, #a83a2a 66.7%); }
+.style-tv70 .mark-name { font-weight: 400; color: #f3e6c8; text-shadow: 4px 4px 0 #a83a2a; }

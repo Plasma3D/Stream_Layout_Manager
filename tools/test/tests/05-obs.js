@@ -16,12 +16,13 @@ module.exports = {
     };
     const a = await setup();
     t.check('makes a Starting soon scene', a.scenes.includes('Starting soon'), a.scenes);
+    t.check('makes a Be right back scene', a.scenes.includes('Be right back'), a.scenes);
     t.check('makes the screen scenes', ['In-game', 'Commentary', 'Play cam', 'Bracket'].every(s => a.scenes.includes(s)) && a.scenes.some(s => /Replay/.test(s)), a.scenes);
     const withTrans = a.scenes.filter(s => (a.items[s] || []).includes('Transition'));
     t.check('logo transition on top of the new scenes', ['In-game', 'Starting soon'].every(s => withTrans.includes(s)), a.items);
     t.check("OBS's transition set to Cut", a.curTrans === 'Cut', a.curTrans);
     const urls = Object.values(a.settings).map(s => s && s.url).filter(Boolean).join(' ');
-    t.check('overlay browser sources point at the app', /overlay\.html\?scene=soon/.test(urls) && /overlay\.html\?scene=break/.test(urls), urls);
+    t.check('overlay browser sources point at the app', /overlay\.html\?scene=soon/.test(urls) && /overlay\.html\?scene=brb/.test(urls) && /overlay\.html\?scene=break/.test(urls), urls);
     const b = await setup();
     t.check('running it again adds nothing', b.scenes.length === a.scenes.length && JSON.stringify(b.items) === JSON.stringify(a.items), b.scenes);
   },

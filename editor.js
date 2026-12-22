@@ -12,7 +12,7 @@
   let toastT;
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
 
-  const BASE_NAMES = { neon: 'Neon', retro: '16-bit', pro: 'Pro', skate: 'Skate', none: 'Blank' };
+  const BASE_NAMES = { neon: 'Neon', retro: '16-bit', pro: 'Pro', skate: 'Skate', tv70: '70s TV', none: 'Blank' };
   const DEFAULTS = {
     text: { name: 'Text', x: 760, y: 470, w: 400, h: 90, bind: 'custom', text: 'YOUR TEXT', font: 'Saira Condensed', size: 60, weight: 800, color: '#ffffff', align: 'center', italic: true, upper: true, shadow: true },
     image: { name: 'Image', x: 810, y: 390, w: 300, h: 300, bind: 'custom', src: '', fit: 'contain' },
@@ -242,7 +242,7 @@
     lay2.id = uid();
     lay2.name = String(lay2.name || 'Imported layout').slice(0, 50);
     if (layouts.some(x => x.name === lay2.name)) lay2.name += ' (imported)';
-    if (!['neon', 'retro', 'pro', 'skate', 'none'].includes(lay2.base)) lay2.base = 'neon';
+    if (!['neon', 'retro', 'pro', 'skate', 'tv70', 'none'].includes(lay2.base)) lay2.base = 'neon';
     if (await createLayout(lay2)) toast(`Imported "${lay2.name}"`);
   });
   $('#dupBtn').addEventListener('click', async () => {
@@ -963,7 +963,7 @@ You can bring it back later: + Add screen → Bring back.`)) return;
     const first = layouts.find(x => x.id === want) || layouts[0];
     if (first) open(first);
     else { // first visit: start from the style in use
-      const st = ['neon', 'retro', 'pro', 'skate'].includes(Sync.state.style) ? Sync.state.style : 'neon';
+      const st = ['neon', 'retro', 'pro', 'skate', 'tv70'].includes(Sync.state.style) ? Sync.state.style : 'neon';
       await createLayout(template(st));
       toast(`Started from your ${BASE_NAMES[st]} style: move, resize or hide its parts and add your own`);
     }

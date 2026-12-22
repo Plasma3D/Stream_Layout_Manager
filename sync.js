@@ -19,6 +19,8 @@
     replayTitle: 'INSTANT REPLAY', // title of the replay screen (?scene=replay)
     soonTitle: 'STARTING SOON',    // title of the starting soon screen (?scene=soon)
     soon: { at: 0, scene: '' },
+    brbTitle: 'BE RIGHT BACK',     // title of the be right back screen (?scene=brb)
+    brb: { at: 0, scene: '' },     // its countdown: back at (ms) and the OBS scene to switch to then
     chatmsg: { secs: 12, author: '', text: '', platform: '', color: '', id: 0, until: 0 }, // a chat message on stream (Alt+click in the Chat column)
     music: { on: false, cover: true, artist: '', title: '', art: '', playing: false }, // now playing (Spotify on this PC)    // countdown: when the stream starts (ms) and the OBS scene to switch to then
     replay: { slow: false, caption: '' },    // replay screen: SLOW MO tag (set by the panel when it plays a slowed clip)

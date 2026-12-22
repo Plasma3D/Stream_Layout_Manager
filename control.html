@@ -216,6 +216,18 @@
       <p class="hint">Shows on the <b>Starting soon</b> screen (Event tab → Browser sources, or <b>Set up OBS for me</b>) with the first match under it. The switch needs this app open and connected to OBS.</p>
     </div>
 
+    <div class="sec box" id="brbCard">
+      <div class="sec-head"><h2>Be right back</h2><span class="hint" id="brbLeft"></span></div>
+      <div class="soon-row">
+        <label class="fld"><span>Back at</span><input type="time" id="brbAt"></label>
+        <div class="soon-add"><button class="btn xs" data-brb="5" type="button">+5 min</button><button class="btn xs" data-brb="10" type="button">+10</button><button class="btn xs" data-brb="15" type="button">+15</button><button class="btn ghost xs" id="brbClear" type="button">Clear</button></div>
+      </div>
+      <label class="fld"><span>At zero, switch OBS to</span><select id="brbScene"><option value="">Don't switch</option></select></label>
+      <label class="fld"><span>Title</span><input data-k="brbTitle" placeholder="BE RIGHT BACK"></label>
+      <button class="btn sm" id="brbGo" type="button" title="Switch OBS to the Be right back scene (made by Set up OBS for me)">▶ Show Be right back now</button>
+      <p class="hint">A countdown on the <b>Be right back</b> screen. +5 min while on break, then pick your game scene above: OBS goes back by itself at zero.</p>
+    </div>
+
     <div class="sec box" id="rpCard">
       <div class="sec-head"><h2>Instant replay</h2><span class="hint app-only">Replay P · Highlight K</span></div>
       <div class="fld-2">
@@ -280,6 +292,7 @@
       <div class="obs-urls">
         <div><span>In-game</span><code id="urlGame"></code><button class="copy" data-copy="urlGame">Copy</button></div>
         <div><span>Starting soon</span><code id="urlSoon"></code><button class="copy" data-copy="urlSoon">Copy</button></div>
+        <div><span>Be right back</span><code id="urlBrb"></code><button class="copy" data-copy="urlBrb">Copy</button></div>
         <div><span>Break</span><code id="urlBreak"></code><button class="copy" data-copy="urlBreak">Copy</button></div>
         <div><span>Commentary</span><code id="urlCasters"></code><button class="copy" data-copy="urlCasters">Copy</button></div>
         <div><span>Play cam</span><code id="urlPlaycam"></code><button class="copy" data-copy="urlPlaycam">Copy</button></div>
@@ -405,7 +418,7 @@
 
     <div class="sec">
       <div class="sec-head"><h2>Style</h2></div>
-      <div class="seg wide" id="styleSeg"><button data-v="neon">Neon</button><button data-v="retro">16-bit</button><button data-v="pro">Pro</button><button data-v="skate">Skate</button><button data-v="custom">Custom</button></div>
+      <div class="seg wide" id="styleSeg"><button data-v="neon">Neon</button><button data-v="retro">16-bit</button><button data-v="pro">Pro</button><button data-v="skate">Skate</button><button data-v="tv70">70s TV</button><button data-v="custom">Custom</button></div>
       <div class="custom-row">
         <label class="fld"><span>Custom layout</span><select id="layoutPick"><option value="">No layouts yet</option></select></label>
         <button class="btn sm" id="openEditor" type="button">Layout editor…</button>

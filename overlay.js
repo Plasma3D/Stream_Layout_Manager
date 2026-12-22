@@ -8,11 +8,12 @@
   // playcam = the player camera, both players' names + score under it (commentary screen's layout)
   // replay = instant replay: the play cam layout, an OBS media source plays the clip in the hole
   // custom = a screen made in the layout editor (?scene=custom&screen=<id>): only the layout's own blocks
-  // ?scene=soon: the break screen with a countdown to the start (Starting soon)
-  const SOON = params.get('scene') === 'soon';
+  // ?scene=soon / ?scene=brb: the break screen with a countdown (Starting soon / Be right back)
+  const CD = ['soon', 'brb'].includes(params.get('scene')) ? params.get('scene') : '';
+  const SOON = !!CD;
   const SCENE = SOON ? 'break' : ['break', 'casters', 'bracket', 'pools', 'playcam', 'replay', 'custom'].includes(params.get('scene')) ? params.get('scene') : 'game';
   document.body.classList.add('scene-' + SCENE);
-  if (SOON) document.body.classList.add('scene-soon');
+  if (SOON) document.body.classList.add('scene-soon', 'scene-' + CD);
   const PC = SCENE === 'playcam' || SCENE === 'replay';
   if (PC) document.body.classList.add('scene-casters'); // same layout
   if (SCENE === 'replay') document.body.classList.add('scene-playcam');
@@ -681,15 +682,15 @@
       const t = left == null ? '' : left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'NOW';
       if (t === last) return; last = t;
       box.hidden = !t; clk.textContent = t;
-      lbl.textContent = left != null && left <= 0 ? 'STARTING' : 'STARTS IN';
+      lbl.textContent = CD === 'brb' ? (left != null && left <= 0 ? 'BACK' : 'BACK IN') : left != null && left <= 0 ? 'STARTING' : 'STARTS IN';
       box.classList.toggle('now', left != null && left <= 0);
       if (left != null && left <= 10 && left > 0) A(clk, [{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 400, easing: E.back });
     }, 250);
   }
   function renderBreak(st, prev, first) {
-    const title = SCENE === 'casters' ? (st.castersTitle || 'COMMENTARY') : SCENE === 'playcam' ? (st.playcamTitle || 'PLAYER CAM') : SCENE === 'replay' ? (st.replayTitle || 'INSTANT REPLAY') : SCENE === 'bracket' ? (st.bracketTitle || 'BRACKET') : SCENE === 'pools' ? (st.poolsTitle || 'POOLS') : SOON ? (st.soonTitle || 'STARTING SOON') : st.status;
+    const title = SCENE === 'casters' ? (st.castersTitle || 'COMMENTARY') : SCENE === 'playcam' ? (st.playcamTitle || 'PLAYER CAM') : SCENE === 'replay' ? (st.replayTitle || 'INSTANT REPLAY') : SCENE === 'bracket' ? (st.bracketTitle || 'BRACKET') : SCENE === 'pools' ? (st.poolsTitle || 'POOLS') : CD === 'brb' ? (st.brbTitle || 'BE RIGHT BACK') : SOON ? (st.soonTitle || 'STARTING SOON') : st.status;
     setText($('.status-text', brk), title, { animate: !first });
-    if (SOON) soonAt = Number(st.soon && st.soon.at) || 0;
+    if (SOON) soonAt = Number(st[CD] && st[CD].at) || 0;
     renderMusic(st.music || {}, first);
     setText($('.b-event', brk), st.event, { animate: !first });
     const words = `${st.event || ''} • `.repeat(4);
@@ -731,12 +732,13 @@
     // a custom layout (Style → Custom, layout.js) draws on top of its base style's parts
     const base = window.SLMLayout ? SLMLayout.baseOf(st) : null;
     const want = base || params.get('style') || st.style;
-    const style = ['retro', 'pro', 'skate'].includes(want) ? want : 'neon';
+    const style = ['retro', 'pro', 'skate', 'tv70'].includes(want) ? want : 'neon';
     if (style !== STYLE) {
       STYLE = style;
       document.body.classList.toggle('style-retro', style === 'retro');
       document.body.classList.toggle('style-pro', style === 'pro');
       document.body.classList.toggle('style-skate', style === 'skate');
+      document.body.classList.toggle('style-tv70', style === 'tv70');
       Object.assign(E, style === 'retro' ? E_PIXEL : E_SMOOTH);
       if (!first) { requestAnimationFrame(refitAll); setTimeout(refitAll, 600); }
       if (document.fonts) document.fonts.ready.then(refitAll);

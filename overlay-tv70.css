@@ -1,0 +1,175 @@
+/* =====================================================================
+   70s TV STYLE  (body.style-tv70)
+   1970s sports-broadcast look: chunky slab serifs, cream rounded plates,
+   the mustard / orange / rust triple stripe, warm brown sunburst behind the
+   break screen, hard offset drop shadows instead of glow.
+   ===================================================================== */
+body.style-tv70 {
+  --t7-slab: 'Alfa Slab One', 'Rockwell', Georgia, serif;
+  --t7-sub: 'Roboto Slab', 'Rockwell', Georgia, serif;
+  --t7-brown: #2a1a10;
+  --t7-brown2: #3d2817;
+  --t7-cream: #f3e6c8;
+  --t7-mustard: #e8a33d;
+  --t7-orange: #d45f2a;
+  --t7-rust: #a83a2a;
+  --t7-stripes: linear-gradient(var(--t7-mustard) 0 33.4%, var(--t7-orange) 33.4% 66.7%, var(--t7-rust) 66.7%);
+  --t7-stripes-v: linear-gradient(90deg, var(--t7-mustard) 0 33.4%, var(--t7-orange) 33.4% 66.7%, var(--t7-rust) 66.7%);
+  --t7-top: inset 0 4px 0 var(--t7-mustard), inset 0 8px 0 var(--t7-orange), inset 0 12px 0 var(--t7-rust);
+  --ink: #2a1a10;
+}
+.style-tv70 .digits .d, .style-tv70 .bo { font-variant-numeric: tabular-nums; }
+
+/* no neon decoration */
+.style-tv70 .plate-stripes, .style-tv70 .plate-bg::after,
+.style-tv70 .score-bg::after, .style-tv70 #bottom::before,
+.style-tv70 .bg-splat, .style-tv70 .bg-words, .style-tv70 .bg-stripes, .style-tv70 .bg-floor,
+.style-tv70 .b-names::before, .style-tv70 .vs-text::before, .style-tv70 .vs-text::after, .style-tv70 .b-status-bar,
+.style-tv70 .vs-ring { display: none; }
+
+/* ======================= IN-GAME ======================= */
+.style-tv70 .tp { filter: drop-shadow(4px 4px 0 rgba(42,26,16,.55)); height: 46px; }
+.style-tv70 .tp.p1 { left: 330px; } .style-tv70 .tp.p2 { right: 330px; }
+.style-tv70 .tp .plate { clip-path: none !important; width: 350px; border-radius: 12px 0 0 12px; overflow: hidden; }
+.style-tv70 .tp.p2 .plate { border-radius: 0 12px 12px 0; }
+.style-tv70 .plate-bg { background: var(--t7-cream); }
+/* the triple stripe on the outer edge */
+.style-tv70 .plate-bg::before { left: 0; right: auto; top: 0; bottom: 0; width: 18px; height: auto; box-shadow: none; background: var(--t7-stripes-v); }
+.style-tv70 .p2 .plate-bg::before { left: auto; right: 0; background: linear-gradient(90deg, var(--t7-rust) 0 33.4%, var(--t7-orange) 33.4% 66.7%, var(--t7-mustard) 66.7%); }
+.style-tv70 .tp .plate-content { inset: 0 14px 0 30px; gap: 10px; }
+.style-tv70 .tp.p2 .plate-content { inset: 0 30px 0 14px; }
+.style-tv70 .tp .name { font-family: var(--t7-slab); font-style: normal; font-weight: 400; font-size: 27px; letter-spacing: .5px; text-shadow: none; color: var(--t7-brown); }
+.style-tv70 .tp .name .inner { position: relative; top: -2px; }
+.style-tv70 .name .tm { font-family: var(--t7-sub); font-weight: 700; font-size: .66em; color: var(--t7-rust); letter-spacing: 1px; margin-right: 10px; vertical-align: .12em; }
+.style-tv70 .name .sep { display: inline-block; width: 0; margin: 0; overflow: hidden; color: transparent; }
+.style-tv70 .name .ch { color: var(--t7-orange); }
+.style-tv70 .name .wlt { font-family: var(--t7-sub); font-weight: 700; font-size: .62em; color: var(--t7-rust); margin-left: .45em; }
+.style-tv70 .flag { transform: none; width: 34px; height: 23px; border-radius: 3px; box-shadow: 0 0 0 2px var(--t7-brown); }
+.style-tv70 .flag .cc { font-family: var(--t7-sub); font-weight: 700; font-size: 14px; }
+.style-tv70 .tlogo img { filter: none; }
+
+/* score: the player's colour, cream digits, rounded */
+.style-tv70 .score { width: 60px; margin: 0; }
+.style-tv70 .score-bg { background: var(--c); }
+.style-tv70 .p1 .score-bg { border-radius: 0; } .style-tv70 .p2 .score-bg { border-radius: 0; }
+.style-tv70 .digits .d { font-family: var(--t7-slab); font-style: normal; font-weight: 400; font-size: 32px; color: var(--t7-cream); padding: 0 0 3px; text-shadow: 2px 2px 0 rgba(42,26,16,.45); }
+.style-tv70 .flash { mix-blend-mode: normal; background: var(--t7-mustard); }
+
+/* centre: brown box, stripes under it */
+.style-tv70 .tp-center { left: 870px; width: 180px; height: 46px; background: var(--t7-brown); border-bottom: 0; filter: drop-shadow(4px 4px 0 rgba(42,26,16,.55));
+  border-radius: 0 0 14px 14px; box-shadow: inset 0 -12px 0 var(--t7-rust), inset 0 -8px 0 var(--t7-orange), inset 0 -4px 0 var(--t7-mustard); padding-bottom: 12px; height: 58px; }
+.style-tv70 .tp-center .round-text { font-family: var(--t7-sub); font-weight: 700; font-size: 13px; letter-spacing: 1.5px; height: 17px; width: 170px; color: var(--t7-cream); }
+.style-tv70 .tp-center .bo { font-family: var(--t7-slab); font-style: normal; font-weight: 400; font-size: 19px; letter-spacing: 1px; line-height: 22px; color: var(--t7-mustard); }
+.style-tv70 .tp-center.mp { background: var(--t7-mustard); }
+.style-tv70 .tp-center.mp .round-text { color: var(--t7-brown); }
+.style-tv70 .tp-center.mp .bo { color: var(--t7-brown); animation: t7-mp 1.4s ease-in-out infinite; }
+@keyframes t7-mp { 50% { opacity: .5; } }
+
+.style-tv70 .win-ribbon { font-family: var(--t7-slab); font-weight: 400; font-size: 26px; letter-spacing: 6px; color: var(--t7-brown); background: var(--t7-mustard); border-radius: 0 0 10px 10px; }
+.style-tv70 .plate.winner .plate-bg { background: #fff3d6; }
+.style-tv70 .plate.winner .plate-bg::before { animation: none; box-shadow: none; }
+.style-tv70 .wl { font-family: var(--t7-slab); font-weight: 400; border-radius: 6px; }
+
+/* bottom strip + corners: brown bars with the stripes on top */
+.style-tv70 #bottom { height: 40px; background: var(--t7-brown); clip-path: none; border-radius: 14px 14px 0 0; padding: 12px 22px 0; gap: 12px; box-shadow: var(--t7-top); }
+.style-tv70 #bottom .event-text { font-family: var(--t7-slab); font-weight: 400; font-size: 17px; letter-spacing: 2px; height: 22px; color: var(--t7-cream); }
+.style-tv70 .logo-fallback { font-family: var(--t7-slab); font-weight: 400; color: var(--t7-mustard); letter-spacing: 0; }
+.style-tv70 .corner-info { height: 40px; padding: 12px 16px 0; background: var(--t7-brown); border-top: 0; box-shadow: var(--t7-top);
+  font-family: var(--t7-sub); font-weight: 700; font-size: 16px; letter-spacing: 1.5px; color: var(--t7-cream); }
+.style-tv70 .corner-info.cl { border-radius: 0 14px 0 0; } .style-tv70 .corner-info.cr { border-radius: 14px 0 0 0; }
+.style-tv70 .mic { background: var(--t7-mustard); }
+.style-tv70 .edge { background: var(--c) !important; animation: none; }
+.style-tv70 .dot { box-shadow: none; }
+
+/* ======================= BREAK SCREEN ======================= */
+.style-tv70 .bg { background: var(--t7-brown); }
+/* sunburst rising from below the screen */
+.style-tv70 .bg-base { background:
+    radial-gradient(ellipse 70% 60% at 50% 115%, rgba(232,163,61,.28), transparent 70%),
+    repeating-conic-gradient(from 0deg at 50% 118%, #3a2515 0 5deg, #2a1a10 5deg 10deg); }
+/* the big triple stripe across the screen, behind the VS */
+.style-tv70 .bg-vignette { opacity: 1; background:
+    linear-gradient(transparent 0 520px, var(--t7-mustard) 520px 538px, var(--t7-orange) 538px 556px, var(--t7-rust) 556px 574px, transparent 574px),
+    radial-gradient(ellipse 80% 70% at 50% 45%, transparent 55%, rgba(0,0,0,.45)); }
+
+.style-tv70 .b-head { top: 40px; height: 110px; }
+.style-tv70 .b-logo { border-radius: 50%; background: var(--t7-cream); box-shadow: 5px 5px 0 var(--t7-rust); }
+.style-tv70 .b-logo .logo-fallback { font-size: 38px; color: var(--t7-brown); }
+.style-tv70 .b-event { font-family: var(--t7-slab); font-style: normal; font-weight: 400; font-size: 38px; letter-spacing: 1px; height: 50px; color: var(--t7-cream); text-shadow: 3px 3px 0 var(--t7-rust); }
+.style-tv70 .b-status { top: 26px; }
+.style-tv70 .status-text { font-family: var(--t7-slab); font-weight: 400; font-size: 70px; letter-spacing: 4px; height: 84px; filter: none; }
+.style-tv70 .status-text .inner { background: none; color: var(--t7-cream); -webkit-text-fill-color: var(--t7-cream);
+  text-shadow: 4px 4px 0 var(--t7-mustard), 8px 8px 0 var(--t7-orange), 12px 12px 0 var(--t7-rust); }
+.style-tv70 .b-round { height: 46px; }
+.style-tv70 .b-round .round-text { font-family: var(--t7-slab); font-weight: 400; font-size: 22px; letter-spacing: 2px; width: 300px; color: var(--t7-brown);
+  background: var(--t7-cream); clip-path: none; border-bottom: 0; border-radius: 12px 0 0 12px; }
+.style-tv70 .b-round .bo { font-family: var(--t7-slab); font-weight: 400; font-size: 22px; padding: 0 18px; clip-path: none; background: var(--t7-mustard); color: var(--t7-brown); border-radius: 0 12px 12px 0; }
+
+/* player frames: cream frame, player colour along the bottom */
+.style-tv70 .b-cam .corner { display: none; }
+.style-tv70 .b-cam .edge { z-index: 3; background: var(--t7-cream) !important; animation: none; }
+.style-tv70 .b-cam .edge.t { height: 6px; top: 0; } .style-tv70 .b-cam .edge.l { width: 6px; left: 0; } .style-tv70 .b-cam .edge.r { width: 6px; right: 0; }
+.style-tv70 .b-cam .edge.b { height: 10px; bottom: 0; background: var(--c) !important; }
+.style-tv70 .b-nocam { background: repeating-linear-gradient(180deg, #34210f 0 4px, #2e1d0e 4px 8px); }
+.style-tv70 .b-nocam .initial { font-family: var(--t7-slab); font-weight: 400; font-size: 300px; color: rgba(243,230,200,.07); -webkit-text-stroke: 0; opacity: 1; }
+
+/* name plates: cream, rounded, slab names, rust team line, score in the player's colour */
+.style-tv70 .b-plate { filter: drop-shadow(6px 6px 0 rgba(0,0,0,.45)); margin-top: 0; height: 104px; }
+.style-tv70 .b-names { background: var(--t7-cream); border-bottom: 0; clip-path: none !important; padding: 0 26px !important; justify-content: center; }
+.style-tv70 .p1 .b-names { border-radius: 0 0 0 18px; } .style-tv70 .p2 .b-names { border-radius: 0 0 18px 0; }
+.style-tv70 .b-names .team { font-family: var(--t7-sub); font-weight: 700; font-size: 21px; letter-spacing: 2px; color: var(--t7-rust); height: 26px; }
+.style-tv70 .b-names .name { font-family: var(--t7-slab); font-style: normal; font-weight: 400; font-size: 52px; letter-spacing: .5px; height: 62px; color: var(--t7-brown); text-shadow: none; }
+.style-tv70 .b-names.no-team .name { height: 72px; }
+.style-tv70 .b-names.winner { background: #fff3d6; box-shadow: inset 0 -6px 0 var(--t7-mustard); }
+.style-tv70 .b-score { width: 104px; background: var(--c); }
+.style-tv70 .p1 .b-score { border-radius: 0 0 18px 0; } .style-tv70 .p2 .b-score { border-radius: 0 0 0 18px; }
+.style-tv70 .b-score .digits .d { font-size: 66px; padding: 0 0 6px; }
+
+/* VS: stacked offset shadows in the three stripe colours */
+.style-tv70 .vs-text { font-family: var(--t7-slab); font-style: normal; font-weight: 400; font-size: 120px; letter-spacing: 0;
+  background: none; color: var(--t7-cream); -webkit-text-fill-color: var(--t7-cream); filter: none;
+  text-shadow: 5px 5px 0 var(--t7-mustard), 10px 10px 0 var(--t7-orange), 15px 15px 0 var(--t7-rust), 22px 22px 0 rgba(0,0,0,.35); }
+
+.style-tv70 .b-casters { top: 650px; height: 48px; padding: 0 22px 0 18px; gap: 12px; background: var(--t7-brown2); clip-path: none; border-bottom: 0; border-radius: 24px;
+  box-shadow: inset 0 0 0 3px var(--t7-mustard), 5px 5px 0 rgba(0,0,0,.4); }
+.style-tv70 .casters-text { font-family: var(--t7-sub); font-weight: 700; font-size: 23px; letter-spacing: 1px; height: 32px; color: var(--t7-cream); }
+.style-tv70 .b-ondeck { top: 712px; height: 42px; gap: 0; }
+.style-tv70 .od-label { clip-path: none; height: 42px; display: grid; place-items: center; padding: 0 14px; font-family: var(--t7-slab); font-weight: 400; font-size: 15px; letter-spacing: 2px;
+  background: var(--t7-mustard); color: var(--t7-brown); border-radius: 21px 0 0 21px; }
+.style-tv70 .ondeck-text { font-family: var(--t7-sub); font-weight: 700; font-size: 21px; height: 42px; padding: 0 18px; background: var(--t7-cream); color: var(--t7-brown); border-radius: 0 21px 21px 0; }
+
+/* ticker: brown with the stripes on top */
+.style-tv70 .b-ticker { height: 60px; padding-top: 12px; background: var(--t7-brown); border-top: 0; box-shadow: var(--t7-top); }
+.style-tv70 .tick-label { clip-path: none; padding: 0 24px; font-family: var(--t7-slab); font-weight: 400; font-size: 20px; letter-spacing: 3px; background: var(--t7-cream); color: var(--t7-brown); border-radius: 0 24px 24px 0; }
+.style-tv70 .tick-label::before { background: var(--t7-rust); }
+.style-tv70 .tick-move { font-family: var(--t7-sub); font-weight: 700; font-size: 22px; letter-spacing: 1px; color: var(--t7-cream); }
+.style-tv70 .tick-move .item::after { transform: none; width: 10px; height: 10px; border-radius: 50%; margin: 0 30px; background: var(--t7-mustard); }
+
+/* hit effects: flat */
+.style-tv70 .sheen { animation: none; transform: translateX(-200%); }
+.style-tv70 .fx .shard, .style-tv70 .fx .ring { box-shadow: none; }
+
+/* commentary / play cam / replay */
+.style-tv70 .c-names { font-family: var(--t7-slab); }
+.style-tv70 .pc-side { background: var(--p1); border-radius: 8px; font-family: var(--t7-slab); font-weight: 400; color: var(--t7-cream); }
+.style-tv70 .pc-score { background: var(--t7-mustard); border-radius: 8px; font-family: var(--t7-slab); font-weight: 400; color: var(--t7-brown); }
+.style-tv70 .pc-team { font-family: var(--t7-sub); color: var(--t7-mustard); opacity: 1; }
+.style-tv70 .rp-slow { background: var(--t7-mustard); color: var(--t7-brown); border-radius: 6px; font-family: var(--t7-slab); font-weight: 400; }
+
+/* starting soon / be right back clock, chat card, now playing */
+.style-tv70 .soon-l { font-family: var(--t7-sub); font-weight: 700; color: var(--t7-cream); }
+.style-tv70 .soon-t { font-family: var(--t7-slab); font-weight: 400; color: var(--t7-mustard); text-shadow: 4px 4px 0 var(--t7-rust); }
+.style-tv70 .cm { background: var(--t7-cream); border-left: 0; border-radius: 14px; overflow: hidden; box-shadow: 6px 6px 0 rgba(42,26,16,.55); }
+.style-tv70 .cm-pf { background: var(--t7-stripes-v); color: var(--t7-brown); font-family: var(--t7-sub); }
+.style-tv70 .cm-a { font-family: var(--t7-slab); font-weight: 400; color: var(--t7-rust) !important; }
+.style-tv70 .cm-m { font-family: var(--t7-sub); color: var(--t7-brown); }
+.style-tv70 .np { font-family: var(--t7-sub); }
+.style-tv70 .np-l { color: var(--t7-mustard); }
+.style-tv70 .np-t { font-family: var(--t7-slab); font-weight: 400; color: var(--t7-cream); }
+.style-tv70 .np-art { border-radius: 8px; box-shadow: 4px 4px 0 var(--t7-rust); }
+
+/* bracket screen */
+.style-tv70 .bk-main { --bk-font: var(--t7-sub); --bk-card: #3d2817; --bk-edge: #5a3c22; }
+.style-tv70 .bk-set { box-shadow: none; border-radius: 10px; }
+.style-tv70 .bk-set.live { box-shadow: 0 0 0 3px var(--t7-mustard); }
+.style-tv70 .tick-track { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 120px, #000 calc(100% - 80px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 120px, #000 calc(100% - 80px), transparent); }

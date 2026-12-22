@@ -22,9 +22,10 @@ Get the latest version from **[Releases](https://github.com/Plasma3D/Stream_Layo
 - **Instant replay**: one key saves the last seconds from OBS, plays them (normal or slow motion) in a REPLAY frame, then goes back.
 - **Logo transition**: colour bands and your logo sweep across while OBS changes scene.
 - **Starting soon**: the break screen with a countdown to your start time; OBS switches to your game scene at zero.
+- **Be right back**: the same with BACK IN 4:59; OBS goes back to the game by itself.
 
 **Run the show from one place**
-- 4 styles, switched live: **Neon**, **16-bit**, **Pro**, **Skate**. Any colours.
+- 5 styles, switched live: **Neon**, **16-bit**, **Pro**, **Skate**, **70s TV**. Any colours.
 - **start.gg and Challonge**: paste a tournament link, load a set and both players and the round fill in. Import all entrants.
 - **Auto score** (SF6, Beta): reads the game's HUD from OBS and adds games to the score by itself.
 - **Custom layouts**: a layout editor to move and resize the built-in parts and add your own pictures, text, shapes and scores, for any game.
@@ -56,6 +57,14 @@ Get the latest version from **[Releases](https://github.com/Plasma3D/Stream_Layo
 | ![Commentary](screenshots/skate-commentary.jpg) Commentary | ![Play cam](screenshots/skate-playcam.jpg) Play cam |
 | ![Bracket](screenshots/skate-bracket.jpg) Bracket | ![Pools](screenshots/skate-pools.jpg) Pools |
 | ![Instant replay](screenshots/skate-replay.jpg) Instant replay | ![Transition](screenshots/transition.jpg) Logo transition (mid-sweep) |
+</details>
+
+<details><summary><b>70s TV style</b></summary>
+
+| | |
+|---|---|
+| ![In-game](screenshots/tv70-in-game.jpg) In-game | ![Break](screenshots/tv70-break.jpg) Break / versus |
+| ![Commentary](screenshots/tv70-commentary.jpg) Commentary | ![Play cam](screenshots/tv70-playcam.jpg) Play cam |
 </details>
 
 <details><summary><b>Neon style</b></summary>
@@ -188,6 +197,7 @@ Pick the game in *Event → Game*. The in-game overlay moves to fit that game's 
 - **16-bit:** pixel font, pixel window borders, stepped (frame-by-frame) animation, sunset break screen.
 - **Pro:** major-tournament broadcast look. Flat dark panels, condensed type on one alignment grid, white score boxes, player colour as a thin bar, flat hit effects.
 - **Skate:** 2000s street / skate look. Night concrete wall, worn block lettering, painted photo frames taped up with gaffer tape, torn paper labels, brush strokes.
+- **70s TV:** 1970s sports broadcast. Cream rounded plates, chunky slab type, the mustard / orange / rust stripes, a brown sunburst behind the break screen, stacked drop shadows on the titles.
 
 Color presets and pickers work with every style.
 
@@ -195,7 +205,7 @@ Color presets and pickers work with every style.
 
 *Style → Custom → **Layout editor…*** opens a big editor window. Build your own in-game layout:
 
-1. **Start from a style:** pick *From Neon / 16-bit / Pro / Skate* and **New**, or *Blank*, or a ready-made layout (*Clean top bar, Corner card, Esports bar*). The style's parts (name plates and scores, round, bottom bar, corners) keep their animations: drag them, resize them from a corner, or hide them.
+1. **Start from a style:** pick *From Neon / 16-bit / Pro / Skate / 70s TV* and **New**, or *Blank*, or a ready-made layout (*Clean top bar, Corner card, Esports bar*). The style's parts (name plates and scores, round, bottom bar, corners) keep their animations: drag them, resize them from a corner, or hide them.
 2. **Add blocks:** **Text** (any match field, like P1 name, round or tournament name, or your own text), **Image** (your picture, or the event logo, a team logo, photo or flag), **Shape** (bars and boxes in the player colours, gradients, slant, border, glow) and **Score** (a number, or dots for the games to win), **Ticker** (scrolling text, like the Event tab's ticker), **Clock** (time now, or a countdown to a start time) and **Video** (a looping WebM / MP4 background, no sound).
 3. **Any game:** under *Game screenshot*, upload a 1920 × 1080 screenshot of your game mid-fight and place everything clear of its own bars.
 4. **Every screen:** the tabs above the canvas switch between *In-game, Break, Commentary, Play cam, Replay, Bracket* and *Pools*. Each has its own parts to move, resize or hide (the break screen's background too, to use your own picture) and its own blocks.
@@ -276,6 +286,12 @@ Two more browser sources (*OBS tab → Browser sources for OBS*), 1920 × 1080, 
 3. Pick the scene to switch to at zero (e.g. your game scene). The screen shows **STARTS IN 4:59**, then **STARTING NOW**, and OBS switches by itself (the app must be open and connected).
 
 The screen is the break screen (the first match's players, ticker) with its own title (**Title** field).
+
+### Be right back
+
+1. **Set up OBS for me** adds a **Be right back** scene (or add the *Be right back* browser source yourself).
+2. OBS tab → **Be right back** → **▶ Show Be right back now**, then **+5 min** (or type the time).
+3. Pick the scene to go back to at zero (your game scene). The screen shows **BACK IN 4:59**, then **BACK NOW**, and OBS switches back by itself.
 
 ## Characters
 

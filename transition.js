@@ -56,7 +56,7 @@
   }
   let lastCmd = null, logoUrl = null;
   function render(st) {
-    const style = ['retro', 'pro', 'skate'].includes(params.get('style') || st.style) ? (params.get('style') || st.style) : 'neon';
+    const style = ['retro', 'pro', 'skate', 'tv70'].includes(params.get('style') || st.style) ? (params.get('style') || st.style) : 'neon';
     document.body.className = document.body.className.replace(/\bstyle-\w+/g, '').trim() + ' style-' + style;
     E = style === 'retro' ? PIXEL : SMOOTH;
     const t = st.theme || {};

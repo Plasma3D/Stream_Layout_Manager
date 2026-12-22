@@ -17,7 +17,8 @@ module.exports = {
     await P.ev(`document.querySelector('#cmHide').click(), 1`); await t.wait(1000);
     t.check('Hide now hides it', (await t.inOverlay(`d.querySelector('.cm').hidden`)) === true);
     await send(`document.querySelector('#svChatFrame').contentWindow`, 'short one');
-    await P.ev(`Sync.update({ chatmsg: { until: Date.now() + 1500 } }), 1`); await t.wait(2800);
-    t.check('hides by itself when the time is up', (await t.inOverlay(`d.querySelector('.cm').hidden`)) === true);
+    await P.ev(`Sync.update({ chatmsg: { until: Date.now() + 1500 } }), 1`); await t.wait(1000);
+    t.check('still up before the time is up', (await t.inOverlay(`d.querySelector('.cm').hidden`)) === false);
+    t.check('hides by itself when the time is up', await P.waitFor(`document.querySelector('#tf').contentDocument.querySelector('.cm').hidden`, 6000));
   },
 };
